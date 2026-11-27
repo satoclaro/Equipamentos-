@@ -1,3089 +1,669 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EMTA Config & Scanner Pro - Telecom Field Tool</title>
-  <!-- Biblioteca ZXing para leitura de QR Code / Códigos de barras via câmera -->
-  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-  <!-- Biblioteca Tesseract.js para OCR (leitura de texto em etiquetas/fotos) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <style>
-    :root {
-      --bg-dark: #0b1120;
-      --bg-card: #111827;
-      --bg-card-elevated: #1e293b;
-      --bg-input: #0f172a;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent-primary: #0ea5e9;
-      --accent-primary-hover: #0284c7;
-      --accent-secondary: #10b981;
-      --accent-secondary-hover: #059669;
-      --accent-warning: #f59e0b;
-      --accent-danger: #ef4444;
-      --border-color: #263349;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      font-family: var(--font-sans);
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      line-height: 1.5;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Header */
-    header {
-      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
-      border-bottom: 1px solid var(--border-color);
-      padding: 16px 20px;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      backdrop-filter: blur(8px);
-    }
-
-    .header-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 1.1rem;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
-    }
-
-    .brand h1 {
-      font-size: 1.2rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .brand p {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: var(--radius-md);
-      border: 1px solid transparent;
-      font-family: inherit;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      text-decoration: none;
-      user-select: none;
-    }
-
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary {
-      background-color: var(--accent-primary);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background-color: var(--accent-primary-hover);
-    }
-
-    .btn-success {
-      background-color: var(--accent-secondary);
-      color: #ffffff;
-    }
-
-    .btn-success:hover {
-      background-color: var(--accent-secondary-hover);
-    }
-
-    .btn-warning {
-      background-color: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border-color: rgba(245, 158, 11, 0.35);
-    }
-
-    .btn-warning:hover {
-      background-color: rgba(245, 158, 11, 0.25);
-    }
-
-    .btn-danger {
-      background-color: rgba(239, 68, 68, 0.16);
-      color: #f87171;
-      border-color: rgba(239, 68, 68, 0.35);
-    }
-
-    .btn-danger:hover {
-      background-color: rgba(239, 68, 68, 0.25);
-    }
-
-    .btn-ghost {
-      background-color: var(--bg-card-elevated);
-      color: var(--text-main);
-      border-color: var(--border-color);
-    }
-
-    .btn-ghost:hover {
-      background-color: #293852;
-    }
-
-    .btn-sm {
-      padding: 7px 11px;
-      font-size: 0.8rem;
-      border-radius: 8px;
-    }
-
-    /* Main Container */
-    main {
-      flex: 1;
-      max-width: 1120px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-    }
-
-    /* Quick Gateway Banner */
-    .gateway-banner {
-      background: linear-gradient(90deg, rgba(14, 165, 233, 0.14), rgba(16, 185, 129, 0.14));
-      border: 1px solid rgba(14, 165, 233, 0.35);
-      border-radius: var(--radius-lg);
-      padding: 14px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .gateway-info {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .gateway-ip {
-      font-family: var(--font-mono);
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: #38bdf8;
-      background: rgba(15, 23, 42, 0.75);
-      padding: 4px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(56, 189, 248, 0.3);
-    }
-
-    .gateway-buttons {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* Cards & Sections */
-    .card {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      box-shadow: var(--shadow-card);
-    }
-
-    .card-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .card-title {
-      font-size: 1.08rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Camera Section */
-    .camera-stage {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 18px;
-    }
-
-    @media (min-width: 820px) {
-      .camera-stage {
-        grid-template-columns: 1.15fr 0.85fr;
-      }
-    }
-
-    .video-box {
-      position: relative;
-      background-color: #020617;
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      min-height: 270px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    video#cameraPreview {
-      width: 100%;
-      max-height: 360px;
-      object-fit: cover;
-      display: none;
-    }
-
-    video#cameraPreview.active {
-      display: block;
-    }
-
-    .camera-placeholder {
-      text-align: center;
-      padding: 28px 18px;
-      color: var(--text-muted);
-    }
-
-    .camera-placeholder p {
-      font-size: 0.9rem;
-      margin-top: 8px;
-      max-width: 360px;
-      margin-left: auto;
-      margin-right: auto;
-    }
-
-    .scan-overlay {
-      position: absolute;
-      inset: 18px;
-      border: 2px dashed rgba(56, 189, 248, 0.55);
-      border-radius: 12px;
-      pointer-events: none;
-      display: none;
-    }
-
-    .scan-overlay.active {
-      display: block;
-    }
-
-    .camera-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .camera-diag-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background-color: var(--bg-input);
-      border: 1px solid var(--border-color);
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .parser-box {
-      background-color: var(--bg-input);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .parser-box label {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    textarea, input[type="text"], input[type="number"], select {
-      width: 100%;
-      background-color: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-family: var(--font-mono);
-      font-size: 0.88rem;
-      transition: border-color 0.15s ease;
-    }
-
-    textarea:focus, input[type="text"]:focus, input[type="number"]:focus, select:focus {
-      outline: none;
-      border-color: var(--accent-primary);
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 88px;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background-color: rgba(148, 163, 184, 0.15);
-      color: var(--text-muted);
-    }
-
-    .status-pill.live {
-      background-color: rgba(16, 185, 129, 0.16);
-      color: #34d399;
-    }
-
-    .status-pill.warn {
-      background-color: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-    }
-
-    .status-pill.bad {
-      background-color: rgba(239, 68, 68, 0.16);
-      color: #f87171;
-    }
-
-    /* Diagnostics Section */
-    .diag-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-
-    @media (min-width: 820px) {
-      .diag-grid {
-        grid-template-columns: 1.2fr 0.8fr;
-      }
-    }
-
-    .diag-panel {
-      background-color: var(--bg-input);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .diag-log {
-      background-color: #020617;
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: #cbd5e1;
-      min-height: 92px;
-      max-height: 170px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-    }
-
-    .claro-default-box {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(15, 23, 42, 0.85));
-      border: 1px solid rgba(248, 113, 113, 0.35);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    /* EMTA Copy & Configure Grid */
-    .fields-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-
-    @media (min-width: 640px) {
-      .fields-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    @media (min-width: 960px) {
-      .fields-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-
-    .field-card {
-      background-color: var(--bg-input);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: border-color 0.15s ease;
-    }
-
-    .field-card:hover {
-      border-color: #3b5278;
-    }
-
-    .field-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .field-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-    }
-
-    .field-input-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .field-input-row input {
-      flex: 1;
-      padding: 8px 10px;
-      font-size: 0.88rem;
-    }
-
-    .copy-btn {
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid rgba(14, 165, 233, 0.4);
-      background-color: rgba(14, 165, 233, 0.14);
-      color: #38bdf8;
-      font-weight: 600;
-      font-size: 0.8rem;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s ease;
-    }
-
-    .copy-btn:hover {
-      background-color: var(--accent-primary);
-      color: #ffffff;
-    }
-
-    .copy-btn.copied {
-      background-color: var(--accent-secondary);
-      border-color: var(--accent-secondary);
-      color: #ffffff;
-    }
-
-    /* RF Signals Section */
-    .rf-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-
-    @media (min-width: 640px) {
-      .rf-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    @media (min-width: 920px) {
-      .rf-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
-    }
-
-    .rf-card {
-      background-color: var(--bg-input);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .rf-status-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      font-weight: 700;
-      background-color: rgba(148, 163, 184, 0.12);
-      color: var(--text-muted);
-    }
-
-    .rf-status-badge.ok {
-      background-color: rgba(16, 185, 129, 0.16);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-
-    .rf-status-badge.warn {
-      background-color: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-
-    .rf-status-badge.bad {
-      background-color: rgba(239, 68, 68, 0.16);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-    }
-
-    .rf-summary-bar {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: var(--radius-md);
-      background-color: var(--bg-input);
-      border: 1px solid var(--border-color);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 0.85rem;
-    }
-
-    .action-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border-color);
-    }
-
-    /* Archive Section */
-    .archive-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-
-    .search-box {
-      flex: 1;
-      min-width: 220px;
-      max-width: 420px;
-    }
-
-    .archive-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .archive-item {
-      background-color: var(--bg-input);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .archive-item-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .archive-title {
-      font-weight: 700;
-      font-size: 0.98rem;
-      color: #f1f5f9;
-    }
-
-    .archive-meta {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-    }
-
-    .archive-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-    }
-
-    .tag {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-color);
-      padding: 3px 8px;
-      border-radius: 6px;
-      color: #cbd5e1;
-    }
-
-    .archive-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 32px 16px;
-      color: var(--text-muted);
-      border: 1px dashed var(--border-color);
-      border-radius: var(--radius-md);
-      font-size: 0.9rem;
-    }
-
-    /* Toast Notification */
-    .toast {
-      position: fixed;
-      bottom: 22px;
-      right: 22px;
-      background-color: #0f172a;
-      color: #f8fafc;
-      border: 1px solid var(--accent-secondary);
-      padding: 12px 18px;
-      border-radius: var(--radius-md);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-      font-size: 0.88rem;
-      font-weight: 600;
-      z-index: 100;
-      opacity: 0;
-      transform: translateY(12px);
-      transition: all 0.22s ease;
-      pointer-events: none;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* Footer */
-    footer {
-      background-color: #080d18;
-      border-top: 1px solid var(--border-color);
-      padding: 16px 20px;
-      text-align: center;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-    }
-
-    #footerStamp {
-      font-weight: 600;
-      color: #cbd5e1;
-      font-family: var(--font-mono);
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leitor de Etiqueta de Modem</title>
+<style>
+  :root{
+    --red:#e30613; --red-d:#b3050f; --bg:#f3f4f6; --card:#fff; --txt:#1f2937; --mut:#6b7280; --bd:#d1d5db; --ok:#15803d;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#111827; --card:#1f2937; --txt:#f3f4f6; --mut:#9ca3af; --bd:#374151; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;display:flex;flex-direction:column}
+  header{background:var(--red);color:#fff;padding:10px 14px;font-weight:700;font-size:1.05rem}
+  main{flex:1;width:100%;max-width:900px;margin:0 auto;padding:12px}
+  section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+  h2{margin:0 0 10px;font-size:1rem}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:560px){.fields{grid-template-columns:1fr}}
+  .field label{display:block;font-size:.78rem;color:var(--mut);margin-bottom:3px}
+  .field input{width:100%;padding:12px;font-size:1.05rem;font-family:ui-monospace,Consolas,monospace;border:2px solid var(--bd);border-radius:8px;background:transparent;color:var(--txt);cursor:copy}
+  .field input:focus{outline:none;border-color:var(--red)}
+  .field input.copied{border-color:var(--ok);background:rgba(21,128,61,.12)}
+  .hint{font-size:.75rem;color:var(--mut);margin-top:8px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button,.btn{background:var(--red);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:.92rem;font-weight:600;cursor:pointer}
+  button:hover,.btn:hover{background:var(--red-d)}
+  button.sec,.btn.sec{background:transparent;color:var(--txt);border:1px solid var(--bd)}
+  button.sec:hover,.btn.sec:hover{background:rgba(127,127,127,.15)}
+  button.danger{background:#7f1d1d}
+  button:disabled{opacity:.5;cursor:default}
+  #preview{max-width:100%;max-height:340px;border-radius:8px;margin-top:10px;display:none;border:1px solid var(--bd)}
+  #status{margin-top:8px;font-size:.88rem;min-height:1.2em}
+  progress{width:100%;height:10px;margin-top:6px;display:none}
+  details{margin-top:8px;font-size:.8rem}
+  pre{white-space:pre-wrap;word-break:break-word;background:rgba(127,127,127,.12);padding:8px;border-radius:6px;max-height:220px;overflow:auto}
+  .angle{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--mut);margin-top:8px}
+  .angle input{flex:1}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th,td{border-bottom:1px solid var(--bd);padding:6px 4px;text-align:left;vertical-align:middle}
+  td.cp{font-family:ui-monospace,Consolas,monospace;cursor:copy;word-break:break-all}
+  td.cp:hover{background:rgba(227,6,19,.1)}
+  .tablewrap{overflow-x:auto;margin-top:8px}
+  input.search{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:var(--txt);margin-top:8px}
+  footer{text-align:center;font-size:.78rem;color:var(--mut);padding:14px 8px}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:20px;font-size:.88rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90%}
+  #toast.show{opacity:.95}
+  #camModal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:40;padding:12px}
+  #camModal video{max-width:100%;max-height:70vh;border-radius:10px}
+</style>
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <div class="brand">
-        <div class="brand-badge">EMTA</div>
-        <div>
-          <h1>EMTA Config &amp; Scanner Pro</h1>
-          <p>Assistente de Campo Telecom • Diagnóstico, Sinais RF, Wi-Fi &amp; Arquivo EMTA</p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button id="btnToggleCamera" class="btn btn-primary" type="button">
-          📷 Abrir Câmera
-        </button>
-        <a href="http://192.168.0.1" target="_blank" rel="noopener noreferrer" class="btn btn-success">
-          🌐 Abrir 192.168.0.1
-        </a>
-      </div>
+<header>📡 Leitor de Etiqueta de Modem</header>
+
+<main>
+  <!-- ===== 4 CAMPOS NO TOPO: clique em qualquer um para copiar ===== -->
+  <section>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">Dados extraídos <span style="font-weight:400;color:var(--mut)">(toque no campo para copiar)</span></h2>
+      <a class="btn" id="btnOpenIp" href="http://192.168.0.1" target="_blank" rel="noopener" style="text-decoration:none">🌐 Abrir 192.168.0.1</a>
     </div>
-  </header>
+    <div class="fields">
+      <div class="field" style="grid-column:1/-1"><label for="f_fixo">Texto padrão</label><input id="f_fixo" value="CLARO_12456789" readonly autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="f_login">1) Login do IP 192.168.0.1</label><input id="f_login" data-key="login" readonly-copy autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="f_ipPwd">2) Senha do IP 192.168.0.1</label><input id="f_ipPwd" data-key="ipPwd" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="f_ssid">3) Usuário da rede Wi-Fi (SSID)</label><input id="f_ssid" data-key="ssid" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="f_wifiPwd">4) Senha da rede Wi-Fi</label><input id="f_wifiPwd" data-key="wifiPwd" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    </div>
+    <div class="hint">Os campos são editáveis (para corrigir algum caractere lido errado). Ao tocar, o valor é copiado automaticamente.</div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnArchive">💾 Arquivar</button>
+      <button id="btnClear" class="sec">Limpar campos</button>
+    </div>
+  </section>
 
-  <main>
-    <!-- Barra Rápida 192.168.0.1 + Campos Rápidos de Acesso e Wi-Fi -->
-    <section class="gateway-banner" aria-label="Acesso rápido ao gateway">
-      <div style="width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
-        <div class="gateway-info">
-          <span style="font-weight: 600; font-size: 0.92rem;">Página de Configuração do Modem / EMTA:</span>
-          <span id="gatewayUrlText" class="gateway-ip">http://192.168.0.1</span>
-        </div>
-        <div class="gateway-buttons">
-          <button type="button" class="btn btn-ghost btn-sm" data-copy-target="gatewayUrlText" data-copy-type="text">
-            📋 Copiar IP / URL
-          </button>
-          <a href="http://192.168.0.1" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
-            ↗ Acessar 192.168.0.1
-          </a>
-        </div>
-      </div>
+  <!-- ===== CAPTURA ===== -->
+  <section>
+    <h2>Capturar etiqueta</h2>
+    <div class="row">
+      <button id="btnCamera">📷 Abrir câmera</button>
+      <button id="btnFile" class="sec">🖼️ Galeria / arquivo</button>
+    </div>
+    <input type="file" id="inCamera" accept="image/*" capture="environment" hidden>
+    <input type="file" id="inFile" accept="image/*" hidden>
+    <img id="preview" alt="Foto da etiqueta">
+    <div class="angle" id="angleBox" style="display:none">
+      <span>Girar</span>
+      <input type="range" id="angle" min="-180" max="180" step="5" value="0">
+      <span id="angleVal">0°</span>
+      <button class="sec" id="btnReprocess">Reler</button>
+    </div>
+    <progress id="prog" max="100" value="0"></progress>
+    <div id="status"></div>
+    <details><summary>Texto bruto lido (diagnóstico)</summary><pre id="raw"></pre></details>
+    <div class="hint">Dica: enquadre só a etiqueta, com boa luz e sem reflexo. O texto precisa estar nítido e na horizontal; se a foto ficou inclinada, use o controle “Girar” e “Reler”.</div>
+  </section>
 
-      <div style="width:100%; margin-top:12px; padding-top:12px; border-top:1px solid rgba(148,163,184,0.22); display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
-        <div class="field-card" style="padding:10px;">
-          <span class="field-label">Usuário IP (192.168.0.1)</span>
-          <div class="field-input-row">
-            <input id="banner_adminLogin" type="text" value="admin" placeholder="Usuário do 192.168.0.1" />
-            <button type="button" class="copy-btn" data-copy-input="banner_adminLogin">Copiar</button>
-          </div>
-        </div>
+  <!-- ===== ARQUIVO ===== -->
+  <section>
+    <h2>Arquivo de registros <span id="count" style="font-weight:400;color:var(--mut)"></span></h2>
+    <div class="row">
+      <button class="sec" data-exp="csv">⬇️ CSV</button>
+      <button class="sec" data-exp="json">⬇️ JSON</button>
+      <button class="sec" data-exp="pdf">⬇️ PDF</button>
+      <button class="sec" id="btnImport">⬆️ Importar (CSV / JSON / PDF)</button>
+      <button class="danger" id="btnWipe">🗑️ Apagar tudo</button>
+    </div>
+    <input type="file" id="inImport" accept=".csv,.json,.pdf,application/pdf,application/json,text/csv" hidden>
+    <input class="search" id="search" placeholder="Buscar nos registros...">
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Data</th><th>Login IP</th><th>Senha IP</th><th>Wi-Fi</th><th>Senha Wi-Fi</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
 
-        <div class="field-card" style="padding:10px;">
-          <span class="field-label">Senha do Usuário</span>
-          <div class="field-input-row">
-            <input id="banner_adminPass" type="text" placeholder="Senha do usuário" />
-            <button type="button" class="copy-btn" data-copy-input="banner_adminPass">Copiar</button>
-          </div>
-        </div>
+<!-- RODAPÉ: montado a partir de BUILD (bloco abaixo). A versão/data/hora só muda quando ESTE ARQUIVO é revisado (a cada alteração pedida), nunca a cada visualização. -->
+<footer id="credit">Criado por: Fernando Sato - Versão 1.3 - 26/11/2026 22:57</footer>
+<script id="versao">
+  /* ATUALIZAR A CADA REVISÃO DO ARQUIVO */
+  const BUILD = { versao:'1.3', data:'26/11/2026', hora:'22:57' };
+  document.getElementById('credit').textContent = 'Criado por: Fernando Sato - Versão ' + BUILD.versao + ' - ' + BUILD.data + ' ' + BUILD.hora;
+</script>
 
-        <div class="field-card" style="padding:10px;">
-          <span class="field-label">Nome da Rede Wi-Fi</span>
-          <div class="field-input-row">
-            <input id="banner_wifiSsid" type="text" placeholder="Nome da rede Wi-Fi" />
-            <button type="button" class="copy-btn" data-copy-input="banner_wifiSsid">Copiar</button>
-          </div>
-        </div>
+<div id="toast"></div>
 
-        <div class="field-card" style="padding:10px;">
-          <span class="field-label">Senha Wi-Fi</span>
-          <div class="field-input-row">
-            <input id="banner_wifiPass" type="text" placeholder="Senha do Wi-Fi" />
-            <button type="button" class="copy-btn" data-copy-input="banner_wifiPass">Copiar</button>
-          </div>
-        </div>
-      </div>
-    </section>
+<div id="camModal">
+  <video id="camVideo" playsinline autoplay muted></video>
+  <div class="row">
+    <button id="camShot">📸 Capturar</button>
+    <button id="camClose" class="sec" style="color:#fff">Cancelar</button>
+  </div>
+</div>
 
-    <!-- 1. Diagnóstico, Teste de Conectividade / Ping / Reachability + Senha Padrão Claro -->
-    <section class="card" aria-label="Diagnóstico de conectividade e senha padrão Claro">
-      <div class="card-header">
-        <div class="card-title">
-          🩺 1. Diagnóstico de Conectividade (Ping / Reachability) &amp; Senha Padrão Claro
-        </div>
-        <span id="diagBadge" class="status-pill">Aguardando teste</span>
-      </div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
-      <div class="diag-grid">
-        <div class="diag-panel">
-          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <input id="diagTargetIp" type="text" value="192.168.0.1" placeholder="IP ou URL (ex: 192.168.0.1)" style="flex:1; min-width:170px;" />
-            <button id="btnPingTest" type="button" class="btn btn-primary btn-sm">📡 Testar Ping / Reachability</button>
-            <button id="btnClearDiag" type="button" class="btn btn-ghost btn-sm">Limpar</button>
-          </div>
-          <div id="diagLog" class="diag-log">Pronto para testar conectividade/alcance HTTP e latência (RTT) ao alvo (padrão: 192.168.0.1).
-Nota: em rede local/LAN, respostas dependem de bloqueio CORS/firewall do modem ou acesso direto pela página 192.168.0.1.</div>
-        </div>
+<!-- ===================== PARSER (puro, sem DOM) ===================== -->
+<script id="parser">
+const PFX = '(CLAR[O0Q]|N[E3]T)';
 
-        <div class="claro-default-box">
-          <div>
-            <span class="field-label" style="color:#fca5a5;">Senha Padrão Claro (Fixa)</span>
-            <p style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">
-              Campo fixo para cópia rápida durante configuração em campo:
-            </p>
-          </div>
-          <div class="field-input-row">
-            <input id="field_claroDefaultPass" type="text" value="Claro_123456789" readonly aria-label="Senha padrão Claro fixa" />
-            <button id="btnCopyClaroPass" type="button" class="copy-btn" data-copy-input="field_claroDefaultPass">Copiar</button>
-          </div>
-        </div>
-      </div>
-    </section>
+// Corrige confusões comuns do OCR em trechos que são hexadecimais (0-9 A-F)
+function hexFix(s){
+  return s.toUpperCase().replace(/[OQ]/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/Z/g,'2').replace(/G/g,'6');
+}
+function isHex(s){ return /^[0-9A-F]+$/.test(s); }
 
-    <!-- Seção Câmera + Leitor Wi-Fi / QR / Etiqueta -->
-    <section class="card" aria-label="Câmera e leitor de dados">
-      <div class="card-header">
-        <div class="card-title">
-          📷 Câmera &amp; Captura Imediata de Etiqueta / Login / Senha Wi-Fi / QR Code
-        </div>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span class="status-pill live">⚡ Auto-captura imediata ativa</span>
-          <span id="cameraStatus" class="status-pill">Câmera desligada</span>
-        </div>
-      </div>
+function findTokens(text){
+  const re = new RegExp('(?<![A-Za-z0-9])'+PFX+'[_\\s\\-]{0,2}(?:([25])[G6])?([0-9A-Za-z]{6})(?![0-9A-Za-z])','gi');
+  const out = []; let m;
+  while((m = re.exec(text))){
+    out.push({ idx:m.index, prefix:/^n/i.test(m[1])?'NET':'CLARO', band:m[2]||'', suffix:hexFix(m[3]) });
+  }
+  return out;
+}
+const mk = t => t.prefix + '_' + (t.band ? t.band+'G' : '') + t.suffix;
 
-      <div class="camera-stage">
-        <div>
-          <div id="videoBox" class="video-box" title="Toque na câmera para focar">
-            <video id="cameraPreview" playsinline webkit-playsinline muted autoplay></video>
-            <div id="scanOverlay" class="scan-overlay"></div>
-            <div id="cameraPlaceholder" class="camera-placeholder">
-              <div style="font-size: 2rem;">📸</div>
-              <strong>Câmera pronta para uso em campo</strong>
-              <p>Clique em <strong>Abrir Câmera</strong> para ler QR Codes Wi-Fi, códigos de barras ou capturar foto da etiqueta. Se necessário, use <strong>Câmera Nativa / Foto</strong> ou cole os dados ao lado.</p>
-            </div>
-          </div>
+function snapTail(pw, suf){
+  if(!suf) return pw;
+  const tail = pw.slice(-6);
+  if(tail.toUpperCase() === suf) return pw;
+  let d = 0; for(let i=0;i<6;i++) if(tail[i].toUpperCase() !== suf[i]) d++;
+  return d <= 2 ? pw.slice(0,-6) + suf : pw;
+}
 
-          <div class="camera-controls">
-            <button id="btnStartCam" class="btn btn-primary btn-sm" type="button">▶ Ligar Câmera</button>
-            <button id="btnStopCam" class="btn btn-danger btn-sm" type="button" disabled>⏹ Desligar</button>
-            <button id="btnSwitchCam" class="btn btn-ghost btn-sm" type="button" disabled>🔄 Trocar Câmera</button>
-            <button id="btnTorchCam" class="btn btn-ghost btn-sm" type="button" disabled>🔦 Luz</button>
-            <button id="btnCapturePhoto" class="btn btn-warning btn-sm" type="button" disabled>🖼 Capturar Foto</button>
-            <button id="btnNativePhotoPick" class="btn btn-ghost btn-sm" type="button">📱 Câmera Nativa / Foto</button>
-            <input id="nativePhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" />
-          </div>
+function parseLabel(raw){
+  const res = { login:null, ipPwd:null, ssid:null, ssid5:null, wifiPwd:null, derived:{} };
+  if(!raw) return res;
+  let text = raw.replace(/\u00a0/g,' ').replace(/[“”]/g,'"');
+  const toks = findTokens(text);
+  const ctx = (t,n) => text.slice(Math.max(0,t.idx-n), t.idx);
 
-          <div id="cameraDiagBox" class="camera-diag-box">
-            <strong>Diagnóstico da câmera:</strong> Clique em <em>Abrir Câmera</em> para iniciar o fluxo de vídeo.
-          </div>
+  // ---- Login do IP 192.168.0.1 (CLARO_xxxxxx / NET_xxxxxx), vem após "Usuário"/"Login"
+  const plain = toks.filter(t => !t.band);
+  let loginTok = plain.find(t => /US[UÚ]|LOGIN|USER/i.test(ctx(t,14)))
+              || plain.find(t => !/SSID|REDE/i.test(ctx(t,22)));
+  if(loginTok) res.login = mk(loginTok);
 
-          <canvas id="photoCanvas" style="display:none;"></canvas>
-          <div id="capturedPreviewBox" style="display:none; margin-top: 12px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:8px;">
-              <span class="field-label">Foto capturada da etiqueta (referência visual):</span>
-              <div style="display:flex; gap:6px;">
-                <button id="btnRotateCapturedImg" type="button" class="btn btn-ghost btn-sm">🔄 Girar</button>
-                <button id="btnScanCapturedImg" type="button" class="btn btn-primary btn-sm">🔍 Ler Etiqueta (OCR + Código)</button>
-                <button id="btnClearPhoto" type="button" class="btn btn-ghost btn-sm">Limpar foto</button>
-              </div>
-            </div>
-            <img id="capturedImage" alt="Foto capturada da etiqueta do EMTA" style="width:100%; max-height:220px; object-fit:contain; border-radius:10px; border:1px solid var(--border-color); background:#020617;" />
-          </div>
-        </div>
+  // ---- SSID Wi-Fi 2.4GHz (e 5GHz)
+  const s24 = toks.find(t => t.band === '2'), s5 = toks.find(t => t.band === '5');
+  if(s24) res.ssid = mk(s24);
+  if(s5)  res.ssid5 = mk(s5);
+  if(!res.ssid){
+    const t = plain.find(t => t !== loginTok && /SSID|2\.?4|REDE/i.test(ctx(t,22)));
+    if(t) res.ssid = mk(t);
+  }
+  if(!res.ssid && res.ssid5) res.ssid = res.ssid5;
+  const hasBandLabels = /2\.?4\s*G|2G|5\s*G/i.test(text);
+  // Modelos de SSID único: login e SSID são o mesmo texto
+  if(!res.login && res.ssid && !s24 && !s5) res.login = res.ssid;
+  if(!res.ssid && res.login && /SSID/i.test(text) && !hasBandLabels && !toks.some(t=>t.band)){ res.ssid = res.login; }
 
-        <div class="parser-box">
-          <div style="display:flex; align-items:center; justify-content:space-between;">
-            <label for="rawScanInput">Leitura / Colagem de Etiqueta, QR Wi-Fi ou Texto</label>
-            <button id="btnParseText" type="button" class="btn btn-primary btn-sm">⚡ Extrair Dados</button>
-          </div>
-          <textarea id="rawScanInput" placeholder="Cole aqui o conteúdo lido do QR Code, etiqueta do EMTA ou texto com SSID, Password, Login, MAC, Serial... Exemplo:
-WIFI:T:WPA;S:FIBRA_CASA_2G;P:SenhaForte123;;
-Admin User: admin | Admin Pass: @dm1n#2026 | MAC: A4:2B:8C:11:22:33"></textarea>
-          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border-radius:10px; background-color:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25);">
-            <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:#e2e8f0; font-size:0.82rem; font-weight:600;">
-              <input id="autoSaveCapturedCheckbox" type="checkbox" checked style="width:16px; height:16px; accent-color:#10b981;" />
-              Salvar direto no arquivo ao capturar
-            </label>
-            <button id="btnCaptureAndSaveNow" type="button" class="btn btn-success btn-sm">💾 Capturar e Salvar Agora</button>
-          </div>
-          <div style="font-size: 0.78rem; color: var(--text-muted);">
-            Captura imediatamente <code>MODEL / Modelo</code>, <code>REDE / SSID 2.4GHz / 5GHz</code>, <code>SENHA Wi-Fi</code>, <code>Usuário / Login</code>, <code>Senha Admin</code>, <code>IP</code>, <code>CM / EMTA MAC</code> e <code>S/N / Serial</code> ao colar, digitar ou ler código/foto.
-          </div>
-          <div id="lastScanBanner" style="font-size:0.8rem; color:#34d399; font-weight:600; min-height:22px;"></div>
-        </div>
-      </div>
-    </section>
+  // ---- Senhas (todas as que vêm após "Senha")
+  const re = /S[e3][nr][hn][aáàãâ4]\s*(?:W[i1l]-?F[i1l]\s*)?[:;.,=]?\s*([A-Za-z0-9]{6,20})/gi;
+  const cands = []; let m;
+  while((m = re.exec(text))){ if(!cands.some(c=>c.pw===m[1] && c.idx===m.index)) cands.push({ pw:m[1], idx:m.index }); }
+  const suf = (res.login || res.ssid || '').replace(/^(CLARO|NET)_(?:[25]G)?/,'');
+  const sufOk = /^[0-9A-F]{6}$/.test(suf) ? suf : '';
+  const loginIdx = loginTok ? loginTok.idx : -1;
+  const ssidTok = s24 || s5 || null;
+  const ssidIdx = ssidTok ? ssidTok.idx : -1;
 
-    <!-- 2. Indicador Rápido de Níveis RF (Tx / Rx / SNR DS / SNR UP) -->
-    <section class="card" aria-label="Indicador rápido de níveis RF da empresa">
-      <div class="card-header">
-        <div class="card-title">
-          📶 2. Indicador Rápido de Níveis RF — Padrão da Empresa
-        </div>
-        <button id="btnClearRf" type="button" class="btn btn-ghost btn-sm">🧹 Limpar Sinais</button>
-      </div>
+  const ipScore = c => { const L=c.pw.length; let s=0;
+    if(L===12) s+=4; else if(L>=13) s+=2;
+    if(sufOk && L>=10 && c.pw.toUpperCase().endsWith(sufOk)) s+=3;
+    if(loginIdx>=0 && c.idx>loginIdx && c.idx-loginIdx<90) s+=1;
+    return s; };
+  const wfScore = c => { const L=c.pw.length; let s=0;
+    if(L===8) s+=4; else if(L>=9 && L<=11) s+=2;
+    if(sufOk && L<=10 && c.pw.toUpperCase().endsWith(sufOk)) s+=3;
+    if(ssidIdx>=0 && c.idx>ssidIdx && c.idx-ssidIdx<120) s+=1;
+    return s; };
 
-      <div class="rf-grid">
-        <div class="rf-card">
-          <div class="field-card-top">
-            <label for="rf_tx" class="field-label">Tx / Upstream (dBmV)</label>
-            <button type="button" class="copy-btn" data-copy-input="rf_tx">Copiar</button>
-          </div>
-          <input id="rf_tx" type="number" step="0.1" placeholder="Ex: 44.0 (38 a 51 dBmV)" />
-          <div id="rf_tx_badge" class="rf-status-badge">
-            <span>Meta: 38 a 51 dBmV</span>
-            <span>Sem leitura</span>
-          </div>
-        </div>
+  let ip = null, wf = null, best = 1;
+  for(const c of cands){ const s = ipScore(c); if(s > best){ best = s; ip = c; } }
+  best = 1;
+  for(const c of cands){ if(c === ip) continue; const s = wfScore(c); if(s > best){ best = s; wf = c; } }
 
-        <div class="rf-card">
-          <div class="field-card-top">
-            <label for="rf_rx" class="field-label">Rx / Downstream (dBmV)</label>
-            <button type="button" class="copy-btn" data-copy-input="rf_rx">Copiar</button>
-          </div>
-          <input id="rf_rx" type="number" step="0.1" placeholder="Ex: 1.5 (-12 a +12 dBmV)" />
-          <div id="rf_rx_badge" class="rf-status-badge">
-            <span>Meta: -12 a +12 dBmV</span>
-            <span>Sem leitura</span>
-          </div>
-        </div>
+  let ipPwd = ip ? ip.pw : null, wifiPwd = wf ? wf.pw : null;
 
-        <div class="rf-card">
-          <div class="field-card-top">
-            <label for="rf_snr_ds" class="field-label">SNR DS (dB)</label>
-            <button type="button" class="copy-btn" data-copy-input="rf_snr_ds">Copiar</button>
-          </div>
-          <input id="rf_snr_ds" type="number" step="0.1" placeholder="Ex: 37.0 (> 35 dB)" />
-          <div id="rf_snr_ds_badge" class="rf-status-badge">
-            <span>Meta: &gt; 35 dB</span>
-            <span>Sem leitura</span>
-          </div>
-        </div>
+  // Fallbacks por padrão (senha do IP costuma terminar com o sufixo do usuário)
+  if(!ipPwd && sufOk){
+    const r = new RegExp('(?<![0-9A-Za-z])[0-9A-Fa-f]{6}'+sufOk+'(?![0-9A-Za-z])','i'); const x = text.match(r);
+    if(x) ipPwd = x[0];
+  }
+  if(!wifiPwd && sufOk){
+    const r = new RegExp('(?<![0-9A-Za-z])[0-9A-Fa-f]{2}'+sufOk+'(?![0-9A-Za-z])','i'); const x = text.match(r);
+    if(x && x[0].toUpperCase() !== (ipPwd||'').toUpperCase()) wifiPwd = x[0];
+  }
+  // Correção de OCR em senhas hexadecimais de 12 e 8 dígitos
+  // Sem "snap" aqui: B/8 e 6/G são decididos depois por votação entre todas as leituras
+  const fixPw = pw => { if(!pw) return pw; if(pw.length===12 || pw.length===8){ const h = hexFix(pw); if(isHex(h)) return h; } return pw; };
+  ipPwd = fixPw(ipPwd); wifiPwd = fixPw(wifiPwd);
 
-        <div class="rf-card">
-          <div class="field-card-top">
-            <label for="rf_snr_up" class="field-label">SNR UP (dB)</label>
-            <button type="button" class="copy-btn" data-copy-input="rf_snr_up">Copiar</button>
-          </div>
-          <input id="rf_snr_up" type="number" step="0.1" placeholder="Ex: 31.0 (> 27 dB)" />
-          <div id="rf_snr_up_badge" class="rf-status-badge">
-            <span>Meta: &gt; 27 dB</span>
-            <span>Sem leitura</span>
-          </div>
-        </div>
-      </div>
+  // Senha Wi-Fi = últimos 8 dígitos da senha do IP (padrão dos modems CLARO/NET)
+  if(!wifiPwd && ipPwd && ipPwd.length===12 && isHex(ipPwd.toUpperCase())){ wifiPwd = ipPwd.slice(-8).toUpperCase(); res.derived.wifiPwd = true; }
 
-      <div class="rf-summary-bar">
-        <div id="rfOverallStatus" style="font-weight:700; color:#cbd5e1;">
-          Diagnóstico RF (Empresa): Tx 38 a 51 dBmV | Rx -12 a +12 dBmV | SNR DS &gt; 35 dB | SNR UP &gt; 27 dB.
-        </div>
-        <button id="btnCopyRfSummary" type="button" class="btn btn-ghost btn-sm">📋 Copiar Níveis RF</button>
-      </div>
-    </section>
+  // CM MAC (12 hex): para esses modems é igual à senha do IP -> fonte extra de conferência
+  const mm = text.match(/CM\s*M[A4]C\s*[:;.]?\s*([0-9A-Za-z]{12})(?![0-9A-Za-z])/i);
+  res.mac = null;
+  if(mm){ const h = hexFix(mm[1]); if(isHex(h)) res.mac = h; }
+  if(!ipPwd && res.mac){ ipPwd = res.mac; res.derived.ipPwd = true; }
+  res.ipPwd = ipPwd; res.wifiPwd = wifiPwd;
+  return res;
+}
 
-    <!-- Seção Campos Copiáveis e Configuração do EMTA -->
-    <section class="card" aria-label="Campos copiáveis e configuração do EMTA">
-      <div class="card-header">
-        <div class="card-title">
-          ⚡ Campos de Configuração do EMTA &amp; Wi-Fi (Toque para Copiar)
-        </div>
-        <button id="btnClearFields" type="button" class="btn btn-ghost btn-sm">🧹 Limpar Campos</button>
-      </div>
+// ---- Votação caractere a caractere (resolve B/8, 6/G/8, 0/O...) ----
+function hamming(a,b){ let d=Math.abs(a.length-b.length); for(let i=0;i<Math.min(a.length,b.length);i++) if(a[i]!==b[i]) d++; return d; }
+function voteStr(arrs,len){
+  let res='';
+  for(let p=0;p<len;p++){
+    const c=new Map();
+    for(const a of arrs){ const i=p-a.off; if(i>=0 && i<a.s.length) c.set(a.s[i],(c.get(a.s[i])||0)+1); }
+    let b='',n=0; for(const [k,v] of c) if(v>n){ b=k; n=v; }
+    res += b || '?';
+  }
+  return res;
+}
+const hexIp = v => !!v && v.length===12 && isHex(v.toUpperCase());
+const SPLIT = /^((?:CLARO|NET)_(?:[25]G)?)([0-9A-F]{6})$/;
 
-      <div class="fields-grid">
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Página / Gateway EMTA</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_gateway" type="text" value="192.168.0.1" placeholder="192.168.0.1" />
-            <button type="button" class="copy-btn" data-copy-input="field_gateway">Copiar</button>
-          </div>
-        </div>
+function reconcile(out, list){
+  if(!list.some(r => hexIp(r.ipPwd) || hexIp(r.mac))) return out;
+  const srcs=[];
+  for(const r of list){ if(hexIp(r.ipPwd)) srcs.push({s:r.ipPwd.toUpperCase(),off:0}); if(hexIp(r.mac)) srcs.push({s:r.mac,off:0}); }
+  let cons = voteStr(srcs,12);
+  const extra=[];
+  for(const r of list){
+    if(r.wifiPwd && r.wifiPwd.length===8 && isHex(r.wifiPwd.toUpperCase()) && hamming(r.wifiPwd.toUpperCase().slice(-6),cons.slice(-6))<=2) extra.push({s:r.wifiPwd.toUpperCase(),off:4});
+    for(const k of ['login','ssid','ssid5']){
+      const m = r[k] && r[k].match(SPLIT);
+      if(m && hamming(m[2],cons.slice(-6))<=2) extra.push({s:m[2],off:6});
+    }
+  }
+  cons = voteStr(srcs.concat(extra),12);
+  if(cons.includes('?')) return out;
+  out.ipPwd = cons;
+  if(out.wifiPwd && out.wifiPwd.length===8 && hamming(out.wifiPwd.toUpperCase(),cons.slice(4))<=3) out.wifiPwd = cons.slice(4);
+  else if(!out.wifiPwd){ out.wifiPwd = cons.slice(4); out.derived.wifiPwd = true; }
+  for(const k of ['login','ssid','ssid5']){
+    const m = out[k] && out[k].match(SPLIT);
+    if(m && hamming(m[2],cons.slice(-6))<=2) out[k] = m[1] + cons.slice(-6);
+  }
+  return out;
+}
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Login Admin (Painel)</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_adminLogin" type="text" value="admin" placeholder="Ex: admin" />
-            <button type="button" class="copy-btn" data-copy-input="field_adminLogin">Copiar</button>
-          </div>
-        </div>
+// Votação entre várias leituras do OCR
+function mergeResults(list){
+  const out = { login:null, ipPwd:null, ssid:null, ssid5:null, wifiPwd:null, derived:{} };
+  for(const k of ['login','ipPwd','ssid','ssid5','wifiPwd']){
+    const cnt = new Map();
+    for(const r of list){ const v = r[k]; if(v) cnt.set(v, (cnt.get(v)||0) + 1); }
+    let best = null, n = 0; for(const [v,c] of cnt){ if(c > n){ best = v; n = c; } }
+    out[k] = best;
+  }
+  if(out.wifiPwd && list.every(r => !r.wifiPwd || r.derived.wifiPwd)) out.derived.wifiPwd = true;
+  return reconcile(out, list);
+}
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Password Admin (Painel)</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_adminPass" type="text" placeholder="Senha de acesso ao modem/EMTA" />
-            <button type="button" class="copy-btn" data-copy-input="field_adminPass">Copiar</button>
-          </div>
-        </div>
+// Leitura única já confiável? (todas as fontes concordam entre si)
+function selfConsistent(r){
+  if(!(r.login && r.ssid && hexIp(r.ipPwd) && r.wifiPwd && r.wifiPwd.length===8)) return false;
+  const ip = r.ipPwd.toUpperCase(), wf = r.wifiPwd.toUpperCase();
+  const ls = r.login.match(SPLIT), ss = r.ssid.match(SPLIT);
+  if(!ls || !ss) return false;
+  if(r.derived.wifiPwd || r.derived.ipPwd) return false;
+  if(!(ip.slice(4)===wf && ip.slice(-6)===ls[2] && ls[2]===ss[2])) return false;
+  if(r.mac && r.mac !== ip) return false;
+  return true;
+}
+// Duas leituras idênticas nos 4 campos (modelos com senha aleatória)
+function sameFour(a,b){ return ['login','ipPwd','ssid','wifiPwd'].every(k => a[k] && a[k]===b[k]); }
+</script>
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">SSID Wi-Fi (2.4 / Principal)</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_wifiSsid" type="text" placeholder="Nome da rede Wi-Fi" />
-            <button type="button" class="copy-btn" data-copy-input="field_wifiSsid">Copiar</button>
-          </div>
-        </div>
+<!-- ===================== APP ===================== -->
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const KEYS = ['login','ipPwd','ssid','wifiPwd'];
+  const LS = 'claro_leitor_registros_v1';
+  const inputs = {}; KEYS.forEach(k => inputs[k] = $('#f_'+k));
+  let toastT;
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Password Wi-Fi</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_wifiPass" type="text" placeholder="Senha da rede Wi-Fi" />
-            <button type="button" class="copy-btn" data-copy-input="field_wifiPass">Copiar</button>
-          </div>
-        </div>
+  function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1600); }
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Segurança Wi-Fi</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_wifiSecurity" type="text" value="WPA2/WPA3-PSK" placeholder="Ex: WPA2-PSK" />
-            <button type="button" class="copy-btn" data-copy-input="field_wifiSecurity">Copiar</button>
-          </div>
-        </div>
+  async function copyText(txt){
+    if(!txt) return false;
+    try{ await navigator.clipboard.writeText(txt); return true; }catch(e){}
+    try{
+      const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok;
+    }catch(e){ return false; }
+  }
+  async function copyAndFlash(el, txt){
+    const ok = await copyText(txt);
+    toast(ok ? 'Copiado: ' + txt : 'Não foi possível copiar');
+    if(el && ok){ el.classList.add('copied'); setTimeout(()=>el.classList.remove('copied'),700); }
+  }
+  KEYS.forEach(k => {
+    inputs[k].removeAttribute('readonly-copy');
+    inputs[k].addEventListener('click', () => { inputs[k].select(); copyAndFlash(inputs[k], inputs[k].value.trim()); });
+  });
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">SSID Wi-Fi 5GHz (Opcional)</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_wifi5gSsid" type="text" placeholder="Nome rede 5GHz" />
-            <button type="button" class="copy-btn" data-copy-input="field_wifi5gSsid">Copiar</button>
-          </div>
-        </div>
+  const fixo = $('#f_fixo');
+  fixo.addEventListener('click', () => { fixo.select(); copyAndFlash(fixo, fixo.value.trim()); });
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Password Wi-Fi 5GHz</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_wifi5gPass" type="text" placeholder="Senha rede 5GHz" />
-            <button type="button" class="copy-btn" data-copy-input="field_wifi5gPass">Copiar</button>
-          </div>
-        </div>
+  function setFields(r){
+    KEYS.forEach(k => inputs[k].value = (r && r[k]) || '');
+  }
+  function getFields(){ const o={}; KEYS.forEach(k=>o[k]=inputs[k].value.trim()); return o; }
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Modelo / Fabricante EMTA</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_emtaModel" type="text" placeholder="Ex: Technicolor / Arris / Cisco" />
-            <button type="button" class="copy-btn" data-copy-input="field_emtaModel">Copiar</button>
-          </div>
-        </div>
+  /* ---------- Imagem / pré-processamento ---------- */
+  let currentImg = null;
+  const preview = $('#preview');
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">MAC Address (CM / MTA)</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_macAddress" type="text" placeholder="Ex: AA:BB:CC:DD:EE:FF" />
-            <button type="button" class="copy-btn" data-copy-input="field_macAddress">Copiar</button>
-          </div>
-        </div>
+  function loadImage(src){ return new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; }); }
 
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Serial / S/N</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_serialNumber" type="text" placeholder="Número de série do equipamento" />
-            <button type="button" class="copy-btn" data-copy-input="field_serialNumber">Copiar</button>
-          </div>
-        </div>
-
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Linha VoIP / MTA / OS / Cliente</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_voipOrClient" type="text" placeholder="Ex: OS #12345 / Linha 1 / Cliente" />
-            <button type="button" class="copy-btn" data-copy-input="field_voipOrClient">Copiar</button>
-          </div>
-        </div>
-
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Fabricante</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_manufacturer" type="text" placeholder="Ex: CBN / ARRIS / Sagemcom / Humax" />
-            <button type="button" class="copy-btn" data-copy-input="field_manufacturer">Copiar</button>
-          </div>
-        </div>
-
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">DOCSIS</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_docsis" type="text" placeholder="Ex: DOCSIS 3.1 / D3.1 / DOCSIS 3.0" />
-            <button type="button" class="copy-btn" data-copy-input="field_docsis">Copiar</button>
-          </div>
-        </div>
-
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">P/N (Part Number)</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_partNumber" type="text" placeholder="Ex: TG02AA73442AB" />
-            <button type="button" class="copy-btn" data-copy-input="field_partNumber">Copiar</button>
-          </div>
-        </div>
-
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Fabricação (FABR)</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_fabDate" type="text" placeholder="Ex: 05/2023 ou 04/2021" />
-            <button type="button" class="copy-btn" data-copy-input="field_fabDate">Copiar</button>
-          </div>
-        </div>
-
-        <div class="field-card">
-          <div class="field-card-top">
-            <span class="field-label">Voltagem / Alimentação (Input)</span>
-          </div>
-          <div class="field-input-row">
-            <input id="field_voltage" type="text" placeholder="Ex: 12V DC 3.5A / 12V 2.5A" />
-            <button type="button" class="copy-btn" data-copy-input="field_voltage">Copiar</button>
-          </div>
-        </div>
-      </div>
-
-      <div style="margin-top: 14px;">
-        <label for="field_notes" class="field-label" style="display:block; margin-bottom:6px;">Observações Técnicas / Níveis de Sinal / Notas EMTA</label>
-        <input id="field_notes" type="text" placeholder="Ex: Tx / Rx / SNR, bridge/router, observação de instalação..." />
-      </div>
-
-      <div class="action-bar">
-        <div style="display:flex; flex-wrap:wrap; gap:10px;">
-          <button id="btnCopyAllEmta" type="button" class="btn btn-primary">
-            📋 Copiar Todas as Informações do EMTA
-          </button>
-          <button id="btnSaveEmtaArchive" type="button" class="btn btn-success">
-            💾 Arquivar EMTA para Pesquisa Futura
-          </button>
-        </div>
-        <span style="font-size:0.78rem; color:var(--text-muted);">
-          Salvo localmente no navegador (LocalStorage) para consulta rápida.
-        </span>
-      </div>
-    </section>
-
-    <!-- Seção Arquivo de EMTAs para Pesquisa Futura -->
-    <section class="card" aria-label="Arquivo de EMTAs para pesquisa futura">
-      <div class="card-header">
-        <div class="card-title">
-          🗂️ Arquivo de EMTAs Salvos (<span id="archiveCount">0</span>)
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button id="btnCopyArchiveAll" type="button" class="btn btn-ghost btn-sm">📋 Copiar Arquivo Filtrado</button>
-          <button id="btnImportJsonBtn" type="button" class="btn btn-ghost btn-sm">⬆ Importar JSON</button>
-          <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;" />
-          <button id="btnExportJson" type="button" class="btn btn-ghost btn-sm">⬇ Exportar JSON</button>
-          <button id="btnExportPdf" type="button" class="btn btn-ghost btn-sm">📄 Baixar PDF</button>
-          <button id="btnExportCsv" type="button" class="btn btn-ghost btn-sm">📊 Backup CSV</button>
-          <button id="btnClearArchive" type="button" class="btn btn-danger btn-sm">🗑 Limpar Tudo</button>
-        </div>
-      </div>
-
-      <div class="archive-toolbar">
-        <div class="search-box">
-          <input id="archiveSearch" type="text" placeholder="🔍 Pesquisar por SSID, MAC, Serial, Modelo, Login, OS..." />
-        </div>
-        <div style="font-size:0.8rem; color:var(--text-muted);">
-          Clique em <strong>Copiar Tudo</strong> em qualquer registro ou <strong>Carregar nos Campos</strong>.
-        </div>
-      </div>
-
-      <div id="archiveList" class="archive-list"></div>
-    </section>
-  </main>
-
-  <footer>
-    <span id="footerStamp">Criado por Fernando Sato - Versão 1.3 - 20.11.26 - 21:29</span>
-  </footer>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script>
-    (function () {
-      "use strict";
-
-      // Metadados automáticos de versão, data e hora no carregamento/atualização
-      const APP_VERSION = "3.2";
-      const AUTHOR_NAME = "Fernando Sato";
-
-      function formatBrazilDateTime(dateObj) {
-        const pad2 = (n) => String(n).padStart(2, "0");
-        const day = pad2(dateObj.getDate());
-        const month = pad2(dateObj.getMonth() + 1);
-        const year2 = String(dateObj.getFullYear()).slice(-2);
-        const hours = pad2(dateObj.getHours());
-        const minutes = pad2(dateObj.getMinutes());
-        return `${day}.${month}.${year2} - ${hours}:${minutes}`;
+  function makeBase(img, angle){
+    const MAXD=1500, MIND=1100;
+    let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+    const m=Math.max(w,h); let s=1; if(m>MAXD) s=MAXD/m; else if(m<MIND) s=MIND/m;
+    w=Math.round(w*s); h=Math.round(h*s);
+    const rad=angle*Math.PI/180;
+    const cw=Math.ceil(Math.abs(w*Math.cos(rad))+Math.abs(h*Math.sin(rad)));
+    const ch=Math.ceil(Math.abs(w*Math.sin(rad))+Math.abs(h*Math.cos(rad)));
+    const c=document.createElement('canvas'); c.width=cw; c.height=ch;
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cw,ch);
+    x.translate(cw/2,ch/2); x.rotate(rad); x.drawImage(img,-w/2,-h/2,w,h);
+    return c;
+  }
+  function grayOf(c){
+    const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data, n=c.width*c.height, g=new Uint8ClampedArray(n);
+    for(let i=0,j=0;j<n;i+=4,j++) g[j]=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    return g;
+  }
+  function grayToCanvas(g,w,h){
+    const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+    const id=x.createImageData(w,h);
+    for(let j=0;j<g.length;j++){ const o=j*4; id.data[o]=id.data[o+1]=id.data[o+2]=g[j]; id.data[o+3]=255; }
+    x.putImageData(id,0,0); return c;
+  }
+  function variantContrast(base){
+    const g=grayOf(base), hist=new Uint32Array(256); for(const v of g) hist[v|0]++;
+    const n=g.length; let lo=0,hi=255,acc=0;
+    for(let i=0;i<256;i++){ acc+=hist[i]; if(acc>n*0.02){ lo=i; break; } }
+    acc=0; for(let i=255;i>=0;i--){ acc+=hist[i]; if(acc>n*0.02){ hi=i; break; } }
+    const span=Math.max(1,hi-lo);
+    for(let j=0;j<n;j++){ g[j]=Math.max(0,Math.min(255,(g[j]-lo)*255/span)); }
+    return grayToCanvas(g,base.width,base.height);
+  }
+  function variantBinary(base){
+    const w=base.width,h=base.height,g=grayOf(base);
+    const s=Math.max(15,Math.round(w/12)>>1), t=0.10;
+    const I=new Float64Array((w+1)*(h+1));
+    for(let y=0;y<h;y++){ let row=0; for(let x=0;x<w;x++){ row+=g[y*w+x]; I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+row; } }
+    const out=new Uint8ClampedArray(w*h);
+    for(let y=0;y<h;y++){
+      const y1=Math.max(0,y-s), y2=Math.min(h-1,y+s);
+      for(let x=0;x<w;x++){
+        const x1=Math.max(0,x-s), x2=Math.min(w-1,x+s), cnt=(x2-x1+1)*(y2-y1+1);
+        const sum=I[(y2+1)*(w+1)+x2+1]-I[y1*(w+1)+x2+1]-I[(y2+1)*(w+1)+x1]+I[y1*(w+1)+x1];
+        out[y*w+x] = g[y*w+x]*cnt < sum*(1-t) ? 0 : 255;
       }
+    }
+    return grayToCanvas(out,w,h);
+  }
 
-      function updateFooterStamp() {
-        const now = new Date();
-        const stamp = `Criado por ${AUTHOR_NAME} - Versão ${APP_VERSION} - ${formatBrazilDateTime(now)}`;
-        const footerEl = document.getElementById("footerStamp");
-        if (footerEl) {
-          footerEl.textContent = stamp;
-        }
-        return stamp;
-      }
+  /* ---------- OCR ---------- */
+  const prog = $('#prog'), statusEl = $('#status'), rawEl = $('#raw');
+  let running = false;
+  const NWORK = 2;
+  const FAST = 'https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_fast';
+  const WL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_:.-/ ';
+  let poolP = null;
 
-      updateFooterStamp();
+  async function makeWorker(){
+    let w;
+    try{ w = await Tesseract.createWorker('eng', 1, { langPath: FAST }); }   // modelo "fast"
+    catch(e){ w = await Tesseract.createWorker('eng', 1); }                   // alternativa
+    await w.setParameters({ preserve_interword_spaces:'1', tessedit_char_whitelist: WL });
+    return w;
+  }
+  function getPool(){
+    if(!poolP){
+      poolP = Promise.all(Array.from({length:NWORK}, makeWorker));
+      poolP.catch(() => { poolP = null; });
+    }
+    return poolP;
+  }
 
-      // Toast helper
-      const toastEl = document.getElementById("toast");
-      let toastTimer = null;
-      function showToast(message) {
-        if (!toastEl) return;
-        toastEl.textContent = message;
-        toastEl.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toastEl.classList.remove("show");
-        }, 2800);
-      }
+  async function runPass(w, canvas, psm){
+    await w.setParameters({ tessedit_pageseg_mode: String(psm) });
+    const { data } = await w.recognize(canvas);
+    return data.text || '';
+  }
 
-      function escapeHtml(str) {
-        return (str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#039;");
-      }
+  async function process(img, angle){
+    if(running) return;
+    if(typeof Tesseract === 'undefined'){ statusEl.textContent = '❌ Biblioteca de OCR não carregou (verifique a internet e recarregue).'; return; }
+    running = true; prog.style.display='block'; prog.value=5; rawEl.textContent='';
+    $('#btnReprocess').disabled = true;
+    const t0 = performance.now();
+    const texts = [], results = [];
+    try{
+      statusEl.textContent = 'Preparando imagem...';
+      await new Promise(r => setTimeout(r,20));
+      const base = makeBase(img, angle);
+      const A = variantContrast(base); let B = null;
+      const getC = n => n === 'A' ? A : (B || (B = variantBinary(base)));
+      statusEl.textContent = 'Lendo etiqueta...';
+      const pool = await getPool();
+      const plan = [['A',6],['A',11],['B',6],['B',11],['A',3]];
+      let next = 0, done = false, closed = false, finished = 0;
 
-      // Clipboard helper
-      async function copyToClipboard(text, buttonEl = null, label = "Conteúdo") {
-        const value = (text ?? "").toString();
-        if (!value.trim()) {
-          showToast(`Campo "${label}" está vazio.`);
-          return false;
-        }
-        try {
-          if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(value);
-          } else {
-            const tempArea = document.createElement("textarea");
-            tempArea.value = value;
-            tempArea.style.position = "fixed";
-            tempArea.style.left = "-9999px";
-            document.body.appendChild(tempArea);
-            tempArea.select();
-            document.execCommand("copy");
-            document.body.removeChild(tempArea);
-          }
-
-          if (buttonEl) {
-            const originalText = buttonEl.textContent;
-            buttonEl.classList.add("copied");
-            buttonEl.textContent = "✓ Copiado";
-            setTimeout(() => {
-              buttonEl.classList.remove("copied");
-              buttonEl.textContent = originalText;
-            }, 1400);
-          }
-          showToast(`Copiado: ${label}`);
-          return true;
-        } catch (err) {
-          showToast("Não foi possível copiar automaticamente.");
-          return false;
-        }
-      }
-
-      // Botões de copiar por input ID
-      document.querySelectorAll("[data-copy-input]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const inputId = btn.getAttribute("data-copy-input");
-          const inputEl = document.getElementById(inputId);
-          const cardLabel = btn.closest(".field-card, .rf-card, .claro-default-box")?.querySelector(".field-label")?.textContent || inputId;
-          copyToClipboard(inputEl ? inputEl.value : "", btn, cardLabel);
+      // 2 motores em paralelo; termina assim que uma leitura confere em todas as fontes
+      await new Promise(resolve => {
+        let active = pool.length;
+        pool.forEach(async w => {
+          try{
+            while(!done && !closed && next < plan.length){
+              const i = next++;
+              const t = await runPass(w, getC(plan[i][0]), plan[i][1]);
+              if(closed) break;
+              const cur = parseLabel(t);
+              texts.push('--- leitura '+(i+1)+' ---\n'+t); results.push(cur);
+              finished++; prog.value = Math.min(95, 15 + finished*25);
+              if(selfConsistent(cur) || results.slice(0,-1).some(p => sameFour(p,cur))){ done = true; resolve(); }
+            }
+          }catch(e){ /* ignora falha de um motor */ }
+          finally{ if(--active === 0) resolve(); }
         });
       });
+      closed = true;
+      let merged = mergeResults(results);
 
-      // Botões de copiar por elemento de texto
-      document.querySelectorAll("[data-copy-target]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const targetId = btn.getAttribute("data-copy-target");
-          const targetEl = document.getElementById(targetId);
-          copyToClipboard(targetEl ? targetEl.textContent : "", btn, "192.168.0.1");
-        });
+      // Sem login? tenta girar a foto (90°, 270°, 180°) usando leitura rápida
+      if(!merged.login){
+        for(const rot of [90,270,180]){
+          statusEl.textContent = `Tentando girar ${rot}°...`;
+          const ac = variantContrast(makeBase(img, (angle + rot) % 360));
+          const t = await runPass(pool[0], ac, 11);
+          texts.push('--- giro '+rot+'° ---\n'+t); results.push(parseLabel(t));
+          merged = mergeResults(results);
+          if(merged.login) break;
+        }
+      }
+      rawEl.textContent = texts.join('\n\n');
+      setFields(merged);
+      const secs = ((performance.now() - t0)/1000).toFixed(1).replace('.',',');
+      const missing = KEYS.filter(k => !merged[k]);
+      if(!missing.length){
+        statusEl.innerHTML = '✅ Os 4 campos foram preenchidos em ' + secs + ' s.' + (merged.derived.wifiPwd ? ' <span style="color:var(--mut)">(senha Wi-Fi deduzida dos últimos 8 dígitos da senha do IP)</span>' : '') + (merged.ssid5 ? ' <span style="color:var(--mut)">· 5GHz: '+merged.ssid5+'</span>' : '');
+      }else{
+        const nm = {login:'login do IP',ipPwd:'senha do IP',ssid:'usuário Wi-Fi',wifiPwd:'senha Wi-Fi'};
+        statusEl.textContent = '⚠️ Não encontrei: ' + missing.map(k=>nm[k]).join(', ') + '. Tire outra foto mais nítida/de perto, use “Girar” + “Reler” ou digite manualmente.';
+      }
+    }catch(err){
+      statusEl.textContent = '❌ Erro na leitura: ' + (err && err.message ? err.message : err);
+    }finally{
+      running = false; prog.style.display='none'; $('#btnReprocess').disabled = false;
+    }
+  }
+
+  async function handleFile(file){
+    if(!file) return;
+    const url = URL.createObjectURL(file);
+    try{ currentImg = await loadImage(url); }catch(e){ statusEl.textContent='❌ Não consegui abrir a imagem.'; return; }
+    preview.src = url; preview.style.display='block';
+    $('#angleBox').style.display='flex'; $('#angle').value=0; $('#angleVal').textContent='0°';
+    setFields(null);
+    process(currentImg, 0);
+  }
+
+  $('#inCamera').addEventListener('change', e => { handleFile(e.target.files[0]); e.target.value=''; });
+  $('#inFile').addEventListener('change', e => { handleFile(e.target.files[0]); e.target.value=''; });
+  $('#btnFile').onclick = () => $('#inFile').click();
+  $('#angle').addEventListener('input', e => $('#angleVal').textContent = e.target.value + '°');
+  $('#btnReprocess').onclick = () => { if(currentImg) process(currentImg, +$('#angle').value); };
+
+  /* ---------- Câmera ---------- */
+  let stream = null;
+  async function openLive(){
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080} }, audio:false });
+      const v=$('#camVideo'); v.srcObject=stream; $('#camModal').style.display='flex';
+    }catch(e){ toast('Câmera indisponível, abrindo seletor de arquivo'); $('#inCamera').click(); }
+  }
+  function closeLive(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('#camModal').style.display='none'; }
+  $('#btnCamera').onclick = () => {
+    const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+    if(touch || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) $('#inCamera').click(); else openLive();
+  };
+  $('#camClose').onclick = closeLive;
+  $('#camShot').onclick = () => {
+    const v=$('#camVideo'); if(!v.videoWidth) return;
+    const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0);
+    c.toBlob(b => { closeLive(); handleFile(new File([b],'captura.jpg',{type:'image/jpeg'})); }, 'image/jpeg', 0.95);
+  };
+
+  /* ---------- Arquivo (localStorage) ---------- */
+  let recs = [];
+  function load(){ try{ recs = JSON.parse(localStorage.getItem(LS) || '[]'); }catch(e){ recs = []; } if(!Array.isArray(recs)) recs=[]; }
+  function save(){ try{ localStorage.setItem(LS, JSON.stringify(recs)); }catch(e){ toast('Falha ao salvar no navegador'); } }
+  const nowStr = () => new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const keyOf = r => [r.login,r.ipPwd,r.ssid,r.wifiPwd].join('|');
+  function norm(o){
+    const g = (...ks) => { for(const k of ks){ if(o[k]!=null && String(o[k]).trim() && String(o[k]).trim()!=='-') return String(o[k]).trim(); } return ''; };
+    return { login:g('login','usuario_ip','usuarioIp','Login IP'), ipPwd:g('ipPwd','senha_ip','senhaIp','Senha IP'),
+             ssid:g('ssid','usuario_wifi','usuarioWifi','Wi-Fi','wifi'), wifiPwd:g('wifiPwd','senha_wifi','senhaWifi','Senha Wi-Fi'),
+             date:g('date','data') || nowStr(), id:g('id') || (Date.now().toString(36)+Math.random().toString(36).slice(2,6)) };
+  }
+  function addRecs(list){
+    let added=0; const seen=new Set(recs.map(keyOf));
+    for(const o of list){ const r=norm(o); if(!(r.login||r.ipPwd||r.ssid||r.wifiPwd)) continue; if(seen.has(keyOf(r))) continue; seen.add(keyOf(r)); recs.unshift(r); added++; }
+    save(); render(); return added;
+  }
+
+  function render(){
+    const q = $('#search').value.trim().toLowerCase();
+    const tb = $('#tbody'); tb.innerHTML='';
+    const list = recs.filter(r => !q || (r.login+' '+r.ipPwd+' '+r.ssid+' '+r.wifiPwd+' '+r.date).toLowerCase().includes(q));
+    $('#count').textContent = '(' + recs.length + ')';
+    for(const r of list){
+      const tr=document.createElement('tr');
+      const d=document.createElement('td'); d.textContent=r.date; d.style.fontSize='.72rem'; tr.appendChild(d);
+      for(const k of KEYS){ const td=document.createElement('td'); td.className='cp'; td.textContent=r[k]||'-'; td.title='Clique para copiar'; td.onclick=()=>copyAndFlash(null,r[k]); tr.appendChild(td); }
+      const a=document.createElement('td'); a.style.whiteSpace='nowrap';
+      const b1=document.createElement('button'); b1.className='sec'; b1.textContent='↑'; b1.title='Carregar nos campos'; b1.style.padding='4px 8px'; b1.onclick=()=>{ setFields(r); window.scrollTo({top:0,behavior:'smooth'}); };
+      const b2=document.createElement('button'); b2.className='sec'; b2.textContent='✕'; b2.title='Excluir'; b2.style.padding='4px 8px'; b2.style.marginLeft='4px';
+      b2.onclick=()=>{ recs=recs.filter(x=>x.id!==r.id); save(); render(); };
+      a.append(b1,b2); tr.appendChild(a); tb.appendChild(tr);
+    }
+  }
+  $('#search').addEventListener('input', render);
+
+  $('#btnArchive').onclick = () => {
+    const f=getFields(); if(!(f.login||f.ipPwd||f.ssid||f.wifiPwd)){ toast('Nada para arquivar'); return; }
+    const n=addRecs([f]); toast(n ? 'Arquivado' : 'Registro já existe no arquivo');
+  };
+  $('#btnClear').onclick = () => { setFields(null); statusEl.textContent=''; };
+  $('#btnWipe').onclick = () => { if(recs.length && confirm('Apagar TODOS os '+recs.length+' registros arquivados?')){ recs=[]; save(); render(); } };
+
+  /* ---------- Exportar ---------- */
+  function download(name, blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+  const stamp = () => { const d=new Date(),p=n=>String(n).padStart(2,'0'); return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes()); };
+
+  function toCSV(){
+    const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+    const rows=[['usuario_ip','senha_ip','usuario_wifi','senha_wifi','data']];
+    recs.forEach(r=>rows.push([r.login,r.ipPwd,r.ssid,r.wifiPwd,r.date]));
+    return '\ufeff' + rows.map(r=>r.map(esc).join(',')).join('\r\n');
+  }
+  function exportAs(kind){
+    if(!recs.length){ toast('Não há registros para exportar'); return; }
+    if(kind==='csv') download('credenciais_'+stamp()+'.csv', new Blob([toCSV()],{type:'text/csv;charset=utf-8'}));
+    else if(kind==='json') download('credenciais_'+stamp()+'.json', new Blob([JSON.stringify(recs,null,2)],{type:'application/json'}));
+    else if(kind==='pdf'){
+      if(!window.jspdf){ toast('Biblioteca de PDF não carregou (internet?)'); return; }
+      const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+      doc.setFontSize(13); doc.text('Credenciais de modems - exportado em '+nowStr(), 10, 12);
+      doc.setFontSize(8.5); let y=20;
+      recs.forEach((r,i)=>{
+        if(y>198){ doc.addPage(); y=14; }
+        doc.text((i+1)+'. Login IP: '+(r.login||'-')+' | Senha IP: '+(r.ipPwd||'-')+' | Wi-Fi: '+(r.ssid||'-')+' | Senha Wi-Fi: '+(r.wifiPwd||'-')+' | Data: '+(r.date||'-'), 10, y);
+        y+=6;
       });
+      doc.save('credenciais_'+stamp()+'.pdf');
+    }
+  }
+  document.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => exportAs(b.dataset.exp));
 
-      // 1. Diagnóstico / Ping / Reachability
-      const diagTargetIp = document.getElementById("diagTargetIp");
-      const diagLog = document.getElementById("diagLog");
-      const diagBadge = document.getElementById("diagBadge");
-      const btnPingTest = document.getElementById("btnPingTest");
-      const btnClearDiag = document.getElementById("btnClearDiag");
-
-      function appendDiagLog(line) {
-        const ts = formatBrazilDateTime(new Date()).split(" - ")[1];
-        diagLog.textContent += "\n[" + ts + "] " + line;
-        diagLog.scrollTop = diagLog.scrollHeight;
+  /* ---------- Importar ---------- */
+  function parseCSV(text){
+    text = text.replace(/^\ufeff/,''); const rows=[]; let row=[],cur='',q=false;
+    const delim = (text.split('\n')[0].match(/;/g)||[]).length > (text.split('\n')[0].match(/,/g)||[]).length ? ';' : ',';
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+      else if(c==='"') q=true;
+      else if(c===delim){ row.push(cur); cur=''; }
+      else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(cur); cur=''; if(row.some(x=>x!=='')) rows.push(row); row=[]; }
+      else cur+=c;
+    }
+    row.push(cur); if(row.some(x=>x!=='')) rows.push(row);
+    if(!rows.length) return [];
+    const head = rows.shift().map(h=>h.trim());
+    return rows.map(r=>{ const o={}; head.forEach((h,i)=>o[h]=r[i]); return o; });
+  }
+  async function parsePDF(buf){
+    if(!window.pdfjsLib) throw new Error('Biblioteca de PDF não carregou (internet?)');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({data:buf}).promise; const out=[];
+    const re = /Login IP:\s*(\S+)\s*\|\s*Senha IP:\s*(\S+)\s*\|\s*Wi-Fi:\s*(\S+)\s*\|\s*Senha Wi-Fi:\s*(\S+)(?:\s*\|\s*Data:\s*(.*))?$/;
+    for(let p=1;p<=pdf.numPages;p++){
+      const tc = await (await pdf.getPage(p)).getTextContent(); const lines=new Map();
+      for(const it of tc.items){ const y=Math.round(it.transform[5]); if(!lines.has(y)) lines.set(y,[]); lines.get(y).push(it); }
+      for(const items of lines.values()){
+        items.sort((a,b)=>a.transform[4]-b.transform[4]);
+        const line = items.map(i=>i.str).join('').replace(/\s+/g,' ').trim(); const m=line.match(re);
+        if(m) out.push({login:m[1],ipPwd:m[2],ssid:m[3],wifiPwd:m[4],date:(m[5]||'').trim()});
       }
-
-      function normalizeTargetUrl(raw) {
-        const trimmed = (raw || "").trim() || "192.168.0.1";
-        if (/^https?:\/\//i.test(trimmed)) return trimmed;
-        return `http://${trimmed}`;
-      }
-
-      async function runSingleProbe(baseUrl, attemptNum) {
-        const start = performance.now();
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 2200);
-        const sep = baseUrl.includes("?") ? "&" : "?";
-        const probeUrl = `${baseUrl}${sep}_ping=${Date.now()}_${attemptNum}`;
-
-        try {
-          await fetch(probeUrl, {
-            method: "GET",
-            mode: "no-cors",
-            cache: "no-store",
-            signal: controller.signal
-          });
-          clearTimeout(timeout);
-          const rtt = Math.round(performance.now() - start);
-          return { ok: true, rtt };
-        } catch (err) {
-          clearTimeout(timeout);
-          const rtt = Math.round(performance.now() - start);
-          if (err && err.name === "AbortError") {
-            return { ok: false, rtt, reason: "Timeout (>2200ms)" };
-          }
-          return { ok: false, rtt, reason: err?.message || "Sem resposta / bloqueado" };
-        }
-      }
-
-      btnPingTest.addEventListener("click", async () => {
-        const url = normalizeTargetUrl(diagTargetIp.value);
-        btnPingTest.disabled = true;
-        diagBadge.textContent = "Testando...";
-        diagBadge.className = "status-pill warn";
-        appendDiagLog(`Iniciando teste de alcance (4 probes) para ${url}...`);
-
-        let successCount = 0;
-        const rtts = [];
-
-        for (let i = 1; i <= 4; i++) {
-          const res = await runSingleProbe(url, i);
-          if (res.ok) {
-            successCount++;
-            rtts.push(res.rtt);
-            appendDiagLog(`Probe #${i}: Resposta HTTP/TCP detectada em ${res.rtt} ms`);
-          } else {
-            appendDiagLog(`Probe #${i}: Falha (${res.reason}) em ${res.rtt} ms`);
-          }
-          if (i < 4) await new Promise((r) => setTimeout(r, 250));
-        }
-
-        const avgRtt = rtts.length ? Math.round(rtts.reduce((a, b) => a + b, 0) / rtts.length) : null;
-
-        if (successCount === 4) {
-          diagBadge.textContent = `Online (${avgRtt} ms)`;
-          diagBadge.className = "status-pill live";
-          appendDiagLog(`Resumo: 4/4 alcançáveis • RTT médio: ${avgRtt} ms.`);
-          showToast(`Alvo ${url} alcançável (${avgRtt} ms)`);
-        } else if (successCount > 0) {
-          diagBadge.textContent = `Instável (${successCount}/4 • ${avgRtt} ms)`;
-          diagBadge.className = "status-pill warn";
-          appendDiagLog(`Resumo: ${successCount}/4 alcançáveis • RTT médio: ${avgRtt} ms.`);
-          showToast(`Conectividade parcial (${successCount}/4)`);
-        } else {
-          diagBadge.textContent = "Sem alcance direto";
-          diagBadge.className = "status-pill bad";
-          appendDiagLog(`Resumo: 0/4 probes responderam. Verifique cabo/Wi-Fi, IP (${url}) ou abra em nova aba.`);
-          showToast("Sem resposta direta no teste de alcance.");
-        }
-
-        btnPingTest.disabled = false;
-      });
-
-      btnClearDiag.addEventListener("click", () => {
-        diagLog.textContent = "Log de diagnóstico limpo.";
-        diagBadge.textContent = "Aguardando teste";
-        diagBadge.className = "status-pill";
-      });
-
-      // Câmera e Leitor ZXing (com fallback getUserMedia + enumeração de dispositivos)
-      const videoBox = document.getElementById("videoBox");
-      const videoEl = document.getElementById("cameraPreview");
-      const placeholderEl = document.getElementById("cameraPlaceholder");
-      const scanOverlayEl = document.getElementById("scanOverlay");
-      const cameraStatusEl = document.getElementById("cameraStatus");
-      const cameraDiagBox = document.getElementById("cameraDiagBox");
-      const btnToggleCamera = document.getElementById("btnToggleCamera");
-      const btnStartCam = document.getElementById("btnStartCam");
-      const btnStopCam = document.getElementById("btnStopCam");
-      const btnSwitchCam = document.getElementById("btnSwitchCam");
-      const btnTorchCam = document.getElementById("btnTorchCam");
-      const btnCapturePhoto = document.getElementById("btnCapturePhoto");
-      const btnNativePhotoPick = document.getElementById("btnNativePhotoPick");
-      const nativePhotoInput = document.getElementById("nativePhotoInput");
-      const photoCanvas = document.getElementById("photoCanvas");
-      const capturedPreviewBox = document.getElementById("capturedPreviewBox");
-      const capturedImage = document.getElementById("capturedImage");
-      const btnScanCapturedImg = document.getElementById("btnScanCapturedImg");
-      const btnClearPhoto = document.getElementById("btnClearPhoto");
-      const rawScanInput = document.getElementById("rawScanInput");
-      const lastScanBanner = document.getElementById("lastScanBanner");
-
-      let currentStream = null;
-      let currentTrack = null;
-      let torchOn = false;
-      let codeReader = null;
-      let isCameraActive = false;
-      let facingMode = "environment";
-      let videoDevices = [];
-      let currentDeviceIndex = 0;
-
-      if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-        codeReader = new window.ZXing.BrowserMultiFormatReader();
-      }
-
-      function setCameraDiag(msg, type = "normal") {
-        if (!cameraDiagBox) return;
-        const color = type === "error" ? "#f87171" : type === "warn" ? "#fbbf24" : "#94a3b8";
-        cameraDiagBox.innerHTML = `<strong style="color:${color};">Diagnóstico da câmera:</strong> ${escapeHtml(msg)}`;
-      }
-
-      function setCameraUI(active, statusText = null) {
-        isCameraActive = active;
-        btnStopCam.disabled = !active;
-        btnSwitchCam.disabled = !active;
-        btnTorchCam.disabled = !active;
-        btnCapturePhoto.disabled = !active;
-        btnToggleCamera.textContent = active ? "✖ Fechar Câmera" : "📷 Abrir Câmera";
-        placeholderEl.style.display = active ? "none" : "block";
-        videoEl.classList.toggle("active", active);
-        scanOverlayEl.classList.toggle("active", active);
-
-        if (!active) {
-          torchOn = false;
-          btnTorchCam.textContent = "🔦 Luz";
-        }
-
-        if (statusText) {
-          cameraStatusEl.textContent = statusText;
-        } else {
-          cameraStatusEl.textContent = active ? "Câmera ativa (lendo códigos)" : "Câmera desligada";
-        }
-        cameraStatusEl.className = active ? "status-pill live" : "status-pill";
-      }
-
-      function getUserMediaCompat(constraints) {
-        if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
-          return navigator.mediaDevices.getUserMedia(constraints);
-        }
-        const legacyGetUserMedia =
-          navigator.getUserMedia ||
-          navigator.webkitGetUserMedia ||
-          navigator.mozGetUserMedia ||
-          navigator.msGetUserMedia;
-        if (legacyGetUserMedia) {
-          return new Promise((resolve, reject) => legacyGetUserMedia.call(navigator, constraints, resolve, reject));
-        }
-        return Promise.reject(new Error("API de câmera (getUserMedia) indisponível neste navegador."));
-      }
-
-      async function listVideoInputs() {
-        try {
-          if (navigator.mediaDevices && typeof navigator.mediaDevices.enumerateDevices === "function") {
-            const devices = await navigator.mediaDevices.enumerateDevices();
-            videoDevices = devices.filter((d) => d.kind === "videoinput");
-          }
-        } catch (_) {
-          videoDevices = [];
-        }
-      }
-
-      async function acquireCameraStream(forcedDeviceId = null) {
-        if (forcedDeviceId) {
-          return getUserMediaCompat({
-            audio: false,
-            video: {
-              deviceId: { exact: forcedDeviceId },
-              width: { ideal: 1280 },
-              height: { ideal: 720 }
-            }
-          });
-        }
-
-        const attempts = [
-          {
-            audio: false,
-            video: {
-              facingMode: { ideal: facingMode },
-              width: { ideal: 1280 },
-              height: { ideal: 720 }
-            }
-          },
-          {
-            audio: false,
-            video: {
-              facingMode: facingMode
-            }
-          },
-          {
-            audio: false,
-            video: true
-          }
-        ];
-
-        let lastErr = null;
-        for (const c of attempts) {
-          try {
-            return await getUserMediaCompat(c);
-          } catch (err) {
-            lastErr = err;
-          }
-        }
-
-        await listVideoInputs();
-        if (videoDevices.length > 0) {
-          const dev = videoDevices[currentDeviceIndex % videoDevices.length];
-          return getUserMediaCompat({
-            audio: false,
-            video: { deviceId: { ideal: dev.deviceId } }
-          });
-        }
-
-        throw lastErr || new Error("Não foi possível obter fluxo da câmera.");
-      }
-
-      async function startCamera(forcedDeviceId = null) {
-        const isLocalhost = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
-        if (!window.isSecureContext && !isLocalhost && window.location.protocol !== "https:") {
-          setCameraUI(false, "Requer HTTPS / Localhost");
-          setCameraDiag(
-            `Contexto não seguro (${window.location.protocol}//${window.location.hostname || "arquivo local"}). Navegadores bloqueiam a câmera fora de HTTPS ou localhost. Use o botão "Câmera Nativa / Foto" ou abra em HTTPS/localhost.`,
-            "warn"
-          );
-          showToast("Câmera bloqueada fora de HTTPS/localhost. Use 'Câmera Nativa / Foto'.");
-          return;
-        }
-
-        stopCamera(true);
-
-        try {
-          cameraStatusEl.textContent = "Abrindo câmera...";
-          cameraStatusEl.className = "status-pill warn";
-          setCameraDiag("Solicitando acesso direto à câmera (getUserMedia)...", "warn");
-
-          const stream = await acquireCameraStream(forcedDeviceId);
-          currentStream = stream;
-          currentTrack = stream.getVideoTracks()[0] || null;
-
-          if (currentTrack && typeof currentTrack.getCapabilities === "function" && typeof currentTrack.applyConstraints === "function") {
-            const caps = currentTrack.getCapabilities();
-            if (caps.focusMode && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous")) {
-              currentTrack.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
-            }
-          }
-
-          videoEl.srcObject = stream;
-          videoEl.muted = true;
-          videoEl.playsInline = true;
-          videoEl.setAttribute("playsinline", "");
-          videoEl.setAttribute("webkit-playsinline", "");
-
-          await new Promise((resolve) => {
-            if (videoEl.readyState >= 2) return resolve();
-            const onLoaded = () => {
-              videoEl.removeEventListener("loadedmetadata", onLoaded);
-              resolve();
-            };
-            videoEl.addEventListener("loadedmetadata", onLoaded);
-            setTimeout(resolve, 1500);
-          });
-
-          try {
-            await videoEl.play();
-          } catch (_) {}
-
-          setCameraUI(true, "Câmera ativa • Aponte para QR / Código");
-          const label = currentTrack?.label || "Câmera do dispositivo";
-          setCameraDiag(`Ativa: ${label} (${videoEl.videoWidth || "?"}x${videoEl.videoHeight || "?"}). Toque na imagem para focar.`);
-          showToast("Câmera aberta.");
-
-          await listVideoInputs();
-
-          if (codeReader) {
-            try {
-              const targetDeviceId = forcedDeviceId || currentTrack?.getSettings?.()?.deviceId || null;
-              if (targetDeviceId && typeof codeReader.decodeFromVideoDevice === "function") {
-                codeReader.decodeFromVideoDevice(targetDeviceId, videoEl, (result) => {
-                  if (result && result.getText) {
-                    const decoded = result.getText().trim();
-                    if (decoded && rawScanInput.value.trim() !== decoded) {
-                      rawScanInput.value = decoded;
-                      lastScanBanner.textContent = `Código lido às ${formatBrazilDateTime(new Date()).split(" - ")[1]}: ${decoded.slice(0, 90)}`;
-                      const cnt = parseRawInput(decoded, "auto"); if (cnt > 0) showToast(`Código lido e ${cnt} campo(s) preenchidos na hora!`);
-                      showToast("Código lido pela câmera e campos preenchidos!");
-                    }
-                  }
-                }).catch(() => {});
-              } else if (typeof codeReader.decodeFromStream === "function") {
-                codeReader.decodeFromStream(stream, videoEl, (result) => {
-                  if (result && result.getText) {
-                    const decoded = result.getText().trim();
-                    if (decoded && rawScanInput.value.trim() !== decoded) {
-                      rawScanInput.value = decoded;
-                      lastScanBanner.textContent = `Código lido às ${formatBrazilDateTime(new Date()).split(" - ")[1]}: ${decoded.slice(0, 90)}`;
-                      const cnt = parseRawInput(decoded, "auto"); if (cnt > 0) showToast(`Código lido e ${cnt} campo(s) preenchidos na hora!`);
-                      showToast("Código lido pela câmera e campos preenchidos!");
-                    }
-                  }
-                });
-              }
-            } catch (_) {}
-          }
-        } catch (err) {
-          console.error("Erro ao abrir câmera:", err);
-          setCameraUI(false, "Erro ao abrir câmera");
-          const errName = err?.name || "Erro";
-          const errMsg = err?.message || "Falha ao acessar a câmera.";
-          let friendly = `${errName}: ${errMsg}. `;
-          if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
-            friendly += "Permissão negada no navegador; libere o acesso à câmera nas configurações do site.";
-          } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
-            friendly += "Nenhuma câmera encontrada neste dispositivo.";
-          } else if (errName === "NotReadableError" || errName === "TrackStartError") {
-            friendly += "A câmera está ocupada por outro aplicativo ou aba.";
-          } else {
-            friendly += "Você também pode usar 'Câmera Nativa / Foto'.";
-          }
-          setCameraDiag(friendly, "error");
-          showToast("Não foi possível abrir a câmera.");
-        }
-      }
-
-      function stopCamera(silent = false) {
-        if (codeReader) {
-          try {
-            codeReader.reset();
-          } catch (_) {}
-        }
-        if (currentStream) {
-          currentStream.getTracks().forEach((track) => track.stop());
-          currentStream = null;
-        }
-        currentTrack = null;
-        if (videoEl) {
-          videoEl.pause();
-          videoEl.srcObject = null;
-        }
-        setCameraUI(false, "Câmera desligada");
-        if (!silent) {
-          setCameraDiag("Câmera desligada.");
-          showToast("Câmera desligada.");
-        }
-      }
-
-      btnToggleCamera.addEventListener("click", () => {
-        if (isCameraActive) {
-          stopCamera();
-        } else {
-          startCamera();
-        }
-      });
-
-      btnStartCam.addEventListener("click", () => startCamera());
-      btnStopCam.addEventListener("click", () => stopCamera());
-
-      btnSwitchCam.addEventListener("click", async () => {
-        await listVideoInputs();
-        if (videoDevices.length > 1) {
-          currentDeviceIndex = (currentDeviceIndex + 1) % videoDevices.length;
-          const nextDev = videoDevices[currentDeviceIndex];
-          facingMode = facingMode === "environment" ? "user" : "environment";
-          startCamera(nextDev.deviceId);
-        } else {
-          facingMode = facingMode === "environment" ? "user" : "environment";
-          startCamera();
-        }
-      });
-
-      btnTorchCam.addEventListener("click", async () => {
-        if (!currentTrack || typeof currentTrack.getCapabilities !== "function" || typeof currentTrack.applyConstraints !== "function") {
-          showToast("Lanterna não suportada neste dispositivo.");
-          return;
-        }
-        const caps = currentTrack.getCapabilities();
-        if (!caps.torch) {
-          showToast("Lanterna indisponível nesta câmera.");
-          return;
-        }
-        try {
-          torchOn = !torchOn;
-          await currentTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
-          btnTorchCam.textContent = torchOn ? "🔦 Apagar Luz" : "🔦 Luz";
-        } catch (_) {
-          showToast("Não foi possível alternar a luz.");
-        }
-      });
-
-      videoBox.addEventListener("click", () => {
-        if (!isCameraActive || !currentTrack || typeof currentTrack.getCapabilities !== "function" || typeof currentTrack.applyConstraints !== "function") {
-          return;
-        }
-        const caps = currentTrack.getCapabilities();
-        if (caps.focusMode && Array.isArray(caps.focusMode)) {
-          const mode = caps.focusMode.includes("single-shot") ? "single-shot" : (caps.focusMode.includes("continuous") ? "continuous" : null);
-          if (mode) {
-            currentTrack.applyConstraints({ advanced: [{ focusMode: mode }] }).then(() => {
-              showToast("Foco ajustado na etiqueta.");
-            }).catch(() => {});
-          }
-        }
-      });
-
-      let currentRotationDeg = 0;
-
-      function renderRotatedImage(sourceDataUrl, deg, targetImgEl) {
-        return new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            const rad = (deg * Math.PI) / 180;
-            const sin = Math.abs(Math.sin(rad));
-            const cos = Math.abs(Math.cos(rad));
-            const w = Math.round(img.width * cos + img.height * sin);
-            const h = Math.round(img.width * sin + img.height * cos);
-            const c = document.createElement("canvas");
-            c.width = w;
-            c.height = h;
-            const ctx = c.getContext("2d");
-            ctx.translate(w / 2, h / 2);
-            ctx.rotate(rad);
-            ctx.drawImage(img, -img.width / 2, -img.height / 2);
-            const out = c.toDataURL("image/jpeg", 0.9);
-            targetImgEl.src = out;
-            resolve(out);
-          };
-          img.src = sourceDataUrl;
-        });
-      }
-
-      async function extractFromImageDataUrl(dataUrl, sourceLabel = "foto") {
-        if (!dataUrl) return;
-        let combinedText = "";
-
-        if (codeReader && typeof codeReader.decodeFromImageUrl === "function") {
-          try {
-            const res = await codeReader.decodeFromImageUrl(dataUrl);
-            const decoded = (res?.getText() || "").trim();
-            if (decoded) combinedText += decoded + "\n";
-          } catch (_) {}
-        }
-
-        if (window.Tesseract && typeof window.Tesseract.recognize === "function") {
-          try {
-            setCameraDiag(`Lendo texto da etiqueta (${sourceLabel}) via OCR...`, "warn");
-            const ocrRes = await window.Tesseract.recognize(dataUrl, "por+eng");
-            const ocrText = (ocrRes?.data?.text || "").trim();
-            if (ocrText) {
-              combinedText += "\n" + ocrText;
-              if (rawScanInput && !rawScanInput.value.trim()) {
-                rawScanInput.value = ocrText;
-              }
-            }
-          } catch (_) {}
-        }
-
-        const finalText = combinedText.trim();
-        if (finalText) {
-          rawScanInput.value = finalText;
-          const cnt = parseRawInput(finalText, "auto");
-          if (cnt > 0) {
-            setCameraDiag(`Leitura concluída (${sourceLabel}): ${cnt} campo(s) preenchidos automaticamente.`);
-            showToast(`Etiqueta lida e ${cnt} campo(s) preenchidos!`);
-            return true;
-          }
-        }
-        setCameraDiag(`Foto carregada (${sourceLabel}). Se o texto estiver girado ou desfocado, use "🔄 Girar" ou cole ao lado.`, "warn");
-        return false;
-      }
-
-      btnCapturePhoto.addEventListener("click", async () => {
-        if (!isCameraActive || !videoEl.videoWidth) {
-          showToast("Aguarde o vídeo da câmera iniciar.");
-          return;
-        }
-        currentRotationDeg = 0;
-        photoCanvas.width = videoEl.videoWidth;
-        photoCanvas.height = videoEl.videoHeight;
-        const ctx = photoCanvas.getContext("2d");
-        ctx.drawImage(videoEl, 0, 0, photoCanvas.width, photoCanvas.height);
-        const dataUrl = photoCanvas.toDataURL("image/jpeg", 0.9);
-        capturedImage.src = dataUrl;
-        capturedPreviewBox.style.display = "block";
-        showToast("Foto capturada. Lendo etiqueta...");
-        await extractFromImageDataUrl(dataUrl, "câmera");
-      });
-
-      btnNativePhotoPick.addEventListener("click", () => {
-        nativePhotoInput.value = "";
-        nativePhotoInput.click();
-      });
-
-      nativePhotoInput.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-          currentRotationDeg = 0;
-          const dataUrl = String(ev.target.result || "");
-          capturedImage.src = dataUrl;
-          capturedPreviewBox.style.display = "block";
-          await extractFromImageDataUrl(dataUrl, file.name);
-        };
-        reader.readAsDataURL(file);
-      });
-
-      document.getElementById("btnRotateCapturedImg").addEventListener("click", async () => {
-        if (!capturedImage.src) {
-          showToast("Nenhuma foto carregada para girar.");
-          return;
-        }
-        currentRotationDeg = (currentRotationDeg + 90) % 360;
-        const rotated = await renderRotatedImage(capturedImage.src, 90, capturedImage);
-        await extractFromImageDataUrl(rotated, `girada ${currentRotationDeg}°`);
-      });
-
-      btnScanCapturedImg.addEventListener("click", async () => {
-        if (!capturedImage.src) {
-          showToast("Nenhuma foto carregada para ler.");
-          return;
-        }
-        const ok = await extractFromImageDataUrl(capturedImage.src, "foto");
-        if (!ok) {
-          showToast("Não foi possível extrair campos automaticamente desta imagem.");
-        }
-      });
-
-      btnClearPhoto.addEventListener("click", () => {
-        capturedImage.src = "";
-        capturedPreviewBox.style.display = "none";
-      });
-
-      // Parser inteligente de captura imediata: QR Wi-Fi, Etiquetas EMTA (CBN, ARRIS, Sagemcom, Humax) e OCR/Texto livre
-      function unescapeWifiField(str) {
-        return (str || "").replace(/\\([\\;,:"'])/g, "$1").trim();
-      }
-
-      function normalizeMac(rawMac) {
-        const clean = (rawMac || "").replace(/[^0-9A-Fa-f]/g, "").toUpperCase();
-        if (clean.length === 12) {
-          return clean.match(/.{1,2}/g).join(":");
-        }
-        return (rawMac || "").trim().toUpperCase();
-      }
-
-      function parseRawInput(rawText, mode = "manual") {
-        const text = (rawText || "").trim();
-        if (!text) {
-          if (mode === "manual") showToast("Cole ou digite algum texto para extrair.");
-          return 0;
-        }
-
-        const updatedFields = new Set();
-        const setIfFound = (inputId, val, overwrite = true) => {
-          if (!val) return;
-          const cleanVal = String(val).trim();
-          if (!cleanVal) return;
-          const el = document.getElementById(inputId);
-          if (el) {
-            if (!overwrite && el.value.trim() !== "") return;
-            el.value = cleanVal;
-            updatedFields.add(inputId);
-          }
-        };
-
-        // 1. Formato padrão QR WIFI:T:WPA;S:...;P:...;;
-        if (/^WIFI:/i.test(text)) {
-          const body = text.replace(/^WIFI:/i, "");
-          const typeMatch = body.match(/(?:^|;)T:([^;]*)/i);
-          const ssidMatch = body.match(/(?:^|;)S:((?:\\;|[^;])*)/i);
-          const passMatch = body.match(/(?:^|;)P:((?:\\;|[^;])*)/i);
-
-          if (ssidMatch) setIfFound("field_wifiSsid", unescapeWifiField(ssidMatch[1]), true);
-          if (passMatch) setIfFound("field_wifiPass", unescapeWifiField(passMatch[1]), true);
-          if (typeMatch && typeMatch[1]) {
-            const t = typeMatch[1].trim().toUpperCase();
-            setIfFound("field_wifiSecurity", t === "NOPASS" ? "Aberta (NOPASS)" : `${t}-PSK`, true);
-          }
-        }
-
-        // 2. Fabricante (cbn / CBN, ARRIS, Sagemcom, Humax, Technicolor, Cisco)
-        const mfgMatch = text.match(/\b(cbn|ARRIS|Sagemcom|HUMAX|Technicolor|Cisco)\b/i);
-        if (mfgMatch) {
-          const rawMfg = mfgMatch[1];
-          const formattedMfg = /^cbn$/i.test(rawMfg) ? "CBN" : (/^arris$/i.test(rawMfg) ? "ARRIS" : rawMfg.charAt(0).toUpperCase() + rawMfg.slice(1));
-          setIfFound("field_manufacturer", formattedMfg, true);
-        }
-
-        // 3. DOCSIS (sempre D3.1 ou D3.0)
-        const docsisMatch = text.match(/\b(?:DOCSIS\s*3\.(1|0)|D3\.(1|0))\b/i);
-        if (docsisMatch) {
-          const ver = docsisMatch[1] || docsisMatch[2];
-          setIfFound("field_docsis", `D3.${ver}`, true);
-        }
-
-        // 4. Modelo / EMTA (ex: MODEL: CH8568 DOCSIS 3 1 HW 1.0, Model: TG3442, MODEL F@ST3895, HGB10R-02)
-        const modelLineMatch = text.match(/(?:MODEL(?:O)?|EMTA)\s*[:;=-]?\s*([^\r\n|]+)/i);
-        if (modelLineMatch) {
-          const cleanModel = modelLineMatch[1].replace(/\b(INPUT|FABR|S\/N|CM\s*MAC|EMTA\s*MAC)\b.*$/i, "").trim();
-          setIfFound("field_emtaModel", cleanModel || modelLineMatch[1].trim(), true);
-        } else {
-          const docsisModelMatch = text.match(/\b((?:F@ST|ST|TG|CH|HGB|CG)[A-Z0-9@-]{2,}(?:\s+(?:Claro|NET|DOCSIS\s*3\.[01]|D3\.[01]|HW\s*[0-9.]+))*)\b/i);
-          if (docsisModelMatch) {
-            setIfFound("field_emtaModel", docsisModelMatch[1].trim(), true);
-          } else if (mfgMatch) {
-            setIfFound("field_emtaModel", mfgMatch[1].trim(), false);
-          }
-        }
-
-        // 5. P/N (Part Number)
-        const pnMatch = text.match(/\bP\/?N\s*[:=#-]?\s*([A-Za-z0-9_-]{4,})/i);
-        if (pnMatch) {
-          setIfFound("field_partNumber", pnMatch[1].trim().toUpperCase(), true);
-        }
-
-        // 6. Fabricação (FABR: 05/2023 ou FABR: 04/2021)
-        const fabrMatch = text.match(/\bFABR(?:ICA[ÇC][ÃA]O)?\s*[:=#-]?\s*(\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/i);
-        if (fabrMatch) {
-          setIfFound("field_fabDate", fabrMatch[1].trim(), true);
-        }
-
-        // 7. Voltagem / Alimentação (INPUT 12V DC 42W, 3.5A ou 12V 2.5A)
-        const voltInputMatch = text.match(/INPUT\s*[:;=-]?\s*(\d+\s*V(?:\s*DC)?(?:\s*,?\s*[\d.]+\s*W)?(?:\s*,?\s*[\d.]+\s*A)?)/i);
-        const voltSimpleMatch = text.match(/\b(\d{1,2}\s*V(?:\s*DC)?\s*[\d.]+\s*A)\b/i);
-        if (voltInputMatch) {
-          setIfFound("field_voltage", voltInputMatch[1].trim().replace(/\s+/g, " "), true);
-        } else if (voltSimpleMatch) {
-          setIfFound("field_voltage", voltSimpleMatch[1].trim().replace(/\s+/g, " "), true);
-        }
-
-        // 8. IP Padrão (ex: IP: 192.168.0.1 ou IP 192 168 0 1)
-        const ipDotMatch = text.match(/\b((?:192\.168|10|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2,3})\b/);
-        if (ipDotMatch) {
-          setIfFound("field_gateway", ipDotMatch[1].replace(/\s+/g, "."), true);
-        } else {
-          const ipSpaceMatch = text.match(/IP[^\d\n]{0,30}((?:192|10|172)(?:[\s.]+\d{1,3}){2,3})/i);
-          if (ipSpaceMatch) {
-            setIfFound("field_gateway", ipSpaceMatch[1].trim().replace(/[\s.]+/g, "."), true);
-          }
-        }
-
-        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-
-        // 9. Usuário do EMTA: procura "usuário" e ":", e pega o token começando com Claro_ ou NET_
-        let capturedUser = "";
-        const lowerFull = text.toLowerCase();
-        const extractClaroOrNetFromSlice = (sliceStr, allow2G5G = true) => {
-          const s = String(sliceStr || "");
-          const low = s.toLowerCase();
-          for (const tag of ["claro_", "claro ", "claro-", "net_", "net ", "net-"]) {
-            const p = low.indexOf(tag);
-            if (p !== -1) {
-              const isClaro = tag.startsWith("claro");
-              const restStart = p + tag.length;
-              let rest = "";
-              for (let k = restStart; k < s.length; k++) {
-                const ch = s[k];
-                if (/[A-Za-z0-9_-]/.test(ch)) {
-                  rest += ch;
-                } else {
-                  break;
-                }
-              }
-              if (rest.length >= 2) {
-                if (!allow2G5G && /^(?:2g|5g)/i.test(rest)) continue;
-                return (isClaro ? "Claro_" : "NET_") + rest;
-              }
-            }
-          }
-          return "";
-        };
-
-        let uPos = lowerFull.indexOf("usuário");
-        if (uPos === -1) uPos = lowerFull.indexOf("usuario");
-        if (uPos === -1) uPos = lowerFull.indexOf("usu");
-        if (uPos !== -1) {
-          const afterU = text.slice(uPos, uPos + 90);
-          capturedUser = extractClaroOrNetFromSlice(afterU, false);
-        }
-        if (capturedUser) {
-          setIfFound("field_adminLogin", capturedUser, true);
-        }
-
-        // 10. Wi-Fi: após 2.4, 5.0 ou ghz, pega o token começando com Claro_ ou NET_
-        let adminPassCaptured = "";
-        let wifi24Ssid = "";
-        let wifi24Pass = "";
-        let wifi5gSsid = "";
-        let wifi5gPass = "";
-
-        for (const anchor of ["2.4", "5.0", "ghz"]) {
-          let searchFrom = 0;
-          while (searchFrom < lowerFull.length) {
-            const idxA = lowerFull.indexOf(anchor, searchFrom);
-            if (idxA === -1) break;
-            const win = text.slice(idxA, idxA + 70);
-            const foundWifi = extractClaroOrNetFromSlice(win, true);
-            if (foundWifi) {
-              const is5g = anchor === "5.0" || /5g/i.test(foundWifi);
-              if (is5g && !wifi5gSsid) {
-                wifi5gSsid = foundWifi;
-              } else if (!wifi24Ssid) {
-                wifi24Ssid = foundWifi;
-              } else if (!wifi5gSsid && foundWifi !== wifi24Ssid) {
-                wifi5gSsid = foundWifi;
-              }
-            }
-            searchFrom = idxA + anchor.length;
-          }
-        }
-
-        // Senhas: > 8 dígitos (9+) para Senha do EMTA; <= 8 dígitos (ou restante) para Senha Wi-Fi
-        const passList = [];
-        let pSearch = 0;
-        while (pSearch < lowerFull.length) {
-          const pIdx = lowerFull.indexOf("senha", pSearch);
-          if (pIdx === -1) break;
-          let k = pIdx + 5;
-          while (k < text.length && /[:;=-\s]/.test(text[k])) k++;
-          let token = "";
-          while (k < text.length && /[A-Za-z0-9_@.-]/.test(text[k])) {
-            token += text[k];
-            k++;
-          }
-          if (token.length >= 6) {
-            passList.push({ val: token, pos: pIdx });
-          }
-          pSearch = pIdx + 5;
-        }
-
-        const afterUserPass = passList.find((item) => uPos !== -1 && item.pos > uPos && item.val.length > 8);
-        if (afterUserPass) {
-          adminPassCaptured = afterUserPass.val;
-        } else {
-          const anyLong = passList.find((item) => item.val.length > 8);
-          if (anyLong) adminPassCaptured = anyLong.val;
-        }
-
-        const wifiPassCandidate = passList.find((item) => item.val !== adminPassCaptured && item.val.length <= 8)
-          || passList.find((item) => item.val !== adminPassCaptured)
-          || null;
-        if (wifiPassCandidate) {
-          wifi24Pass = wifiPassCandidate.val;
-          wifi5gPass = wifiPassCandidate.val;
-        }
-
-        if (adminPassCaptured) {
-          setIfFound("field_adminPass", adminPassCaptured, true);
-        }
-
-        if (wifi24Ssid) {
-          setIfFound("field_wifiSsid", wifi24Ssid, true);
-        } else if (wifi5gSsid) {
-          setIfFound("field_wifiSsid", wifi5gSsid, true);
-        }
-
-        const chosenWifiPass = wifi24Pass || wifi5gPass;
-        if (chosenWifiPass) setIfFound("field_wifiPass", chosenWifiPass, true);
-
-        if (wifi5gSsid) setIfFound("field_wifi5gSsid", wifi5gSsid, true);
-        if (chosenWifiPass) setIfFound("field_wifi5gPass", chosenWifiPass, true);
-
-        // 11. MAC Address (CM MAC vs EMTA MAC)
-        const cmMacMatch = text.match(/CM\s*MAC\s*[:=]?\s*([0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}|[0-9A-Fa-f]{12})/i);
-        const emtaMacMatch = text.match(/EMTA\s*MAC\s*[:=]?\s*([0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}|[0-9A-Fa-f]{12})/i);
-        const anyMacMatch = text.match(/\b([0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5})\b/) || text.match(/\b([0-9A-Fa-f]{12})\b/);
-
-        if (cmMacMatch) {
-          setIfFound("field_macAddress", normalizeMac(cmMacMatch[1]), true);
-        } else if (emtaMacMatch) {
-          setIfFound("field_macAddress", normalizeMac(emtaMacMatch[1]), true);
-        } else if (anyMacMatch) {
-          setIfFound("field_macAddress", normalizeMac(anyMacMatch[1]), true);
-        }
-
-        // 12. Serial / S/N / BOX S/N / SN
-        const serialMatch = text.match(/(?:BOX\s*S\/N|S\/N|Serial(?:\s*(?:No|Number|Num))?|\bSN\b)\s*[:=#-]?\s*([A-Za-z0-9_-]{5,})/i);
-        if (serialMatch) {
-          setIfFound("field_serialNumber", serialMatch[1].trim(), true);
-        }
-
-        // Observações complementares quando houver EMTA MAC ou 5GHz extra
-        const extraObs = [];
-        if (emtaMacMatch) {
-          extraObs.push(`EMTA MAC: ${normalizeMac(emtaMacMatch[1])}`);
-        }
-        if (wifi5gSsid) {
-          extraObs.push(`5GHz: ${wifi5gSsid}${wifi5gPass ? " / Senha: " + wifi5gPass : ""}`);
-        }
-        if (extraObs.length) {
-          const notesEl = document.getElementById("field_notes");
-          if (notesEl) {
-            const obsStr = extraObs.join(" | ");
-            if (!notesEl.value.includes(obsStr)) {
-              notesEl.value = notesEl.value ? `${notesEl.value} | ${obsStr}` : obsStr;
-            }
-          }
-        }
-
-        if (updatedFields.size > 0) {
-          if (typeof BANNER_SYNC_PAIRS !== "undefined") {
-            BANNER_SYNC_PAIRS.forEach(([bannerId, fieldId]) => {
-              const bannerEl = document.getElementById(bannerId);
-              const fieldEl = document.getElementById(fieldId);
-              if (bannerEl && fieldEl) bannerEl.value = fieldEl.value;
-            });
-          }
-          const timeStr = formatBrazilDateTime(new Date()).split(" - ")[1];
-          const summaryText = formatEmtaSummary(collectEmtaData());
-          if (summaryText && summaryText.trim()) {
-            copyToClipboard(summaryText, null, "Dados do EMTA").catch(() => {});
-          }
-          let savedDirect = false;
-          if (mode === "auto" && autoSaveCapturedCheckbox && autoSaveCapturedCheckbox.checked) {
-            savedDirect = saveCurrentEmtaToArchive({ silent: true, allowDuplicate: false });
-          }
-          lastScanBanner.textContent = savedDirect
-            ? `⚡ Capturado, copiado e salvo às ${timeStr}: ${updatedFields.size} campo(s) preenchido(s).`
-            : `⚡ Capturado e copiado às ${timeStr}: ${updatedFields.size} campo(s) preenchido(s) automaticamente.`;
-          if (mode === "manual") {
-            showToast(`Capturado e copiado (${updatedFields.size} campo(s)).`);
-          }
-        } else if (mode === "manual") {
-          const notesEl = document.getElementById("field_notes");
-          if (notesEl) {
-            notesEl.value = notesEl.value ? `${notesEl.value} | ${text}` : text;
-            showToast("Texto adicionado às observações do EMTA.");
-          }
-        }
-
-        return updatedFields.size;
-      }
-
-      let immediateParseTimer = null;
-      function scheduleImmediateParse(mode = "auto") {
-        const currentNow = rawScanInput.value.trim();
-        if (currentNow) {
-          parseRawInput(currentNow, mode);
-        }
-        clearTimeout(immediateParseTimer);
-        immediateParseTimer = setTimeout(() => {
-          const current = rawScanInput.value.trim();
-          if (current) {
-            parseRawInput(current, mode);
-          }
-        }, 80);
-      }
-
-      rawScanInput.addEventListener("input", () => scheduleImmediateParse("auto"));
-      rawScanInput.addEventListener("change", () => scheduleImmediateParse("auto"));
-      rawScanInput.addEventListener("paste", () => {
-        setTimeout(() => {
-          const current = rawScanInput.value.trim();
-          if (current) {
-            const count = parseRawInput(current, "auto");
-            if (count > 0) showToast(`Dados capturados imediatamente (${count} campo(s)).`);
-          }
-        }, 40);
-      });
-
-      document.getElementById("btnParseText").addEventListener("click", () => {
-        parseRawInput(rawScanInput.value, "manual");
-      });
-
-      // 2. Indicador Rápido de Níveis RF — Padrão da Empresa:
-      // Tx: 38 dBmV à 51 dBmV
-      // Rx: -12 dBmV à 12 dBmV
-      // SNR DS: > 35 dB
-      // SNR UP: > 27 dB
-      const rfTxInput = document.getElementById("rf_tx");
-      const rfRxInput = document.getElementById("rf_rx");
-      const rfSnrDsInput = document.getElementById("rf_snr_ds");
-      const rfSnrUpInput = document.getElementById("rf_snr_up");
-
-      const rfTxBadge = document.getElementById("rf_tx_badge");
-      const rfRxBadge = document.getElementById("rf_rx_badge");
-      const rfSnrDsBadge = document.getElementById("rf_snr_ds_badge");
-      const rfSnrUpBadge = document.getElementById("rf_snr_up_badge");
-      const rfOverallStatus = document.getElementById("rfOverallStatus");
-
-      function evaluateRfLevels() {
-        const txRaw = rfTxInput.value.trim();
-        const rxRaw = rfRxInput.value.trim();
-        const snrDsRaw = rfSnrDsInput.value.trim();
-        const snrUpRaw = rfSnrUpInput.value.trim();
-
-        const statuses = [];
-
-        if (txRaw === "") {
-          rfTxBadge.className = "rf-status-badge";
-          rfTxBadge.innerHTML = `<span>Meta: 38 a 51 dBmV</span><span>Sem leitura</span>`;
-        } else {
-          const val = parseFloat(txRaw);
-          if (Number.isNaN(val)) {
-            rfTxBadge.className = "rf-status-badge warn";
-            rfTxBadge.innerHTML = `<span>Tx</span><span>Valor inválido</span>`;
-          } else if (val >= 38 && val <= 51) {
-            rfTxBadge.className = "rf-status-badge ok";
-            rfTxBadge.innerHTML = `<span>${val.toFixed(1)} dBmV</span><span>OK (38-51)</span>`;
-            statuses.push("ok");
-          } else {
-            rfTxBadge.className = "rf-status-badge bad";
-            rfTxBadge.innerHTML = `<span>${val.toFixed(1)} dBmV</span><span>FORA (38-51)</span>`;
-            statuses.push("bad");
-          }
-        }
-
-        if (rxRaw === "") {
-          rfRxBadge.className = "rf-status-badge";
-          rfRxBadge.innerHTML = `<span>Meta: -12 a +12 dBmV</span><span>Sem leitura</span>`;
-        } else {
-          const val = parseFloat(rxRaw);
-          if (Number.isNaN(val)) {
-            rfRxBadge.className = "rf-status-badge warn";
-            rfRxBadge.innerHTML = `<span>Rx</span><span>Valor inválido</span>`;
-          } else if (val >= -12 && val <= 12) {
-            rfRxBadge.className = "rf-status-badge ok";
-            rfRxBadge.innerHTML = `<span>${val.toFixed(1)} dBmV</span><span>OK (-12 a +12)</span>`;
-            statuses.push("ok");
-          } else {
-            rfRxBadge.className = "rf-status-badge bad";
-            rfRxBadge.innerHTML = `<span>${val.toFixed(1)} dBmV</span><span>FORA (-12 a +12)</span>`;
-            statuses.push("bad");
-          }
-        }
-
-        if (snrDsRaw === "") {
-          rfSnrDsBadge.className = "rf-status-badge";
-          rfSnrDsBadge.innerHTML = `<span>Meta: &gt; 35 dB</span><span>Sem leitura</span>`;
-        } else {
-          const val = parseFloat(snrDsRaw);
-          if (Number.isNaN(val)) {
-            rfSnrDsBadge.className = "rf-status-badge warn";
-            rfSnrDsBadge.innerHTML = `<span>SNR DS</span><span>Valor inválido</span>`;
-          } else if (val > 35) {
-            rfSnrDsBadge.className = "rf-status-badge ok";
-            rfSnrDsBadge.innerHTML = `<span>${val.toFixed(1)} dB</span><span>OK (&gt; 35)</span>`;
-            statuses.push("ok");
-          } else {
-            rfSnrDsBadge.className = "rf-status-badge bad";
-            rfSnrDsBadge.innerHTML = `<span>${val.toFixed(1)} dB</span><span>BAIXO (&lt;= 35)</span>`;
-            statuses.push("bad");
-          }
-        }
-
-        if (snrUpRaw === "") {
-          rfSnrUpBadge.className = "rf-status-badge";
-          rfSnrUpBadge.innerHTML = `<span>Meta: &gt; 27 dB</span><span>Sem leitura</span>`;
-        } else {
-          const val = parseFloat(snrUpRaw);
-          if (Number.isNaN(val)) {
-            rfSnrUpBadge.className = "rf-status-badge warn";
-            rfSnrUpBadge.innerHTML = `<span>SNR UP</span><span>Valor inválido</span>`;
-          } else if (val > 27) {
-            rfSnrUpBadge.className = "rf-status-badge ok";
-            rfSnrUpBadge.innerHTML = `<span>${val.toFixed(1)} dB</span><span>OK (&gt; 27)</span>`;
-            statuses.push("ok");
-          } else {
-            rfSnrUpBadge.className = "rf-status-badge bad";
-            rfSnrUpBadge.innerHTML = `<span>${val.toFixed(1)} dB</span><span>BAIXO (&lt;= 27)</span>`;
-            statuses.push("bad");
-          }
-        }
-
-        if (!statuses.length) {
-          rfOverallStatus.textContent = "Diagnóstico RF (Empresa): Tx 38 a 51 dBmV | Rx -12 a +12 dBmV | SNR DS > 35 dB | SNR UP > 27 dB.";
-          rfOverallStatus.style.color = "#cbd5e1";
-        } else if (statuses.includes("bad")) {
-          rfOverallStatus.textContent = "Diagnóstico RF: FORA DO PADRÃO DA EMPRESA — Verifique níveis Tx/Rx e SNR DS/UP.";
-          rfOverallStatus.style.color = "#f87171";
-        } else {
-          rfOverallStatus.textContent = "Diagnóstico RF: DENTRO DO PADRÃO DA EMPRESA.";
-          rfOverallStatus.style.color = "#34d399";
-        }
-      }
-
-      [rfTxInput, rfRxInput, rfSnrDsInput, rfSnrUpInput].forEach((el) => {
-        el.addEventListener("input", evaluateRfLevels);
-      });
-
-      document.getElementById("btnClearRf").addEventListener("click", () => {
-        rfTxInput.value = "";
-        rfRxInput.value = "";
-        rfSnrDsInput.value = "";
-        rfSnrUpInput.value = "";
-        evaluateRfLevels();
-        showToast("Campos de níveis RF limpos.");
-      });
-
-      function getRfSummaryText() {
-        const parts = [];
-        if (rfTxInput.value.trim() !== "") parts.push(`Tx: ${rfTxInput.value.trim()} dBmV`);
-        if (rfRxInput.value.trim() !== "") parts.push(`Rx: ${rfRxInput.value.trim()} dBmV`);
-        if (rfSnrDsInput.value.trim() !== "") parts.push(`SNR DS: ${rfSnrDsInput.value.trim()} dB`);
-        if (rfSnrUpInput.value.trim() !== "") parts.push(`SNR UP: ${rfSnrUpInput.value.trim()} dB`);
-        return parts.join(" | ");
-      }
-
-      document.getElementById("btnCopyRfSummary").addEventListener("click", function () {
-        const txt = getRfSummaryText();
-        copyToClipboard(txt, this, "Níveis RF");
-      });
-
-      // Coleta de todos os campos EMTA
-      const FIELD_IDS = [
-        "field_gateway",
-        "field_adminLogin",
-        "field_adminPass",
-        "field_wifiSsid",
-        "field_wifiPass",
-        "field_wifiSecurity",
-        "field_wifi5gSsid",
-        "field_wifi5gPass",
-        "field_emtaModel",
-        "field_macAddress",
-        "field_serialNumber",
-        "field_voipOrClient",
-        "field_manufacturer",
-        "field_docsis",
-        "field_partNumber",
-        "field_fabDate",
-        "field_voltage",
-        "field_notes"
-      ];
-
-      function collectEmtaData() {
-        const getVal = (id) => (document.getElementById(id)?.value || "").trim();
-        const rfText = getRfSummaryText();
-        const baseNotes = getVal("field_notes");
-        const combinedNotes = [rfText, baseNotes].filter(Boolean).join(" | ");
-
-        return {
-          gateway: getVal("field_gateway") || "192.168.0.1",
-          adminLogin: getVal("field_adminLogin"),
-          adminPass: getVal("field_adminPass"),
-          wifiSsid: getVal("field_wifiSsid"),
-          wifiPass: getVal("field_wifiPass"),
-          wifiSecurity: getVal("field_wifiSecurity"),
-          wifi5gSsid: getVal("field_wifi5gSsid"),
-          wifi5gPass: getVal("field_wifi5gPass"),
-          emtaModel: getVal("field_emtaModel"),
-          macAddress: getVal("field_macAddress"),
-          serialNumber: getVal("field_serialNumber"),
-          voipOrClient: getVal("field_voipOrClient"),
-          manufacturer: getVal("field_manufacturer"),
-          docsis: getVal("field_docsis"),
-          partNumber: getVal("field_partNumber"),
-          fabDate: getVal("field_fabDate"),
-          voltage: getVal("field_voltage"),
-          rfTx: rfTxInput.value.trim(),
-          rfRx: rfRxInput.value.trim(),
-          rfSnrDs: rfSnrDsInput.value.trim(),
-          rfSnrUp: rfSnrUpInput.value.trim(),
-          notes: combinedNotes
-        };
-      }
-
-      function populateEmtaData(data) {
-        const map = {
-          field_gateway: data.gateway || "192.168.0.1",
-          field_adminLogin: data.adminLogin || "",
-          field_adminPass: data.adminPass || "",
-          field_wifiSsid: data.wifiSsid || "",
-          field_wifiPass: data.wifiPass || "",
-          field_wifiSecurity: data.wifiSecurity || "",
-          field_wifi5gSsid: data.wifi5gSsid || "",
-          field_wifi5gPass: data.wifi5gPass || "",
-          field_emtaModel: data.emtaModel || "",
-          field_macAddress: data.macAddress || "",
-          field_serialNumber: data.serialNumber || "",
-          field_voipOrClient: data.voipOrClient || "",
-          field_manufacturer: data.manufacturer || "",
-          field_docsis: data.docsis || "",
-          field_partNumber: data.partNumber || "",
-          field_fabDate: data.fabDate || "",
-          field_voltage: data.voltage || "",
-          field_notes: data.notes || ""
-        };
-        Object.entries(map).forEach(([id, val]) => {
-          const el = document.getElementById(id);
-          if (el) el.value = val;
-        });
-
-        rfTxInput.value = data.rfTx || data.rfUpstream || "";
-        rfRxInput.value = data.rfRx || data.rfDownstream || "";
-        rfSnrDsInput.value = data.rfSnrDs || data.rfSnr || "";
-        rfSnrUpInput.value = data.rfSnrUp || "";
-        evaluateRfLevels();
-
-        BANNER_SYNC_PAIRS.forEach(([bannerId, fieldId]) => {
-          const bannerEl = document.getElementById(bannerId);
-          const fieldEl = document.getElementById(fieldId);
-          if (bannerEl && fieldEl) bannerEl.value = fieldEl.value;
-        });
-      }
-
-      function formatEmtaSummary(data, savedAt = null) {
-        const rfParts = [];
-        if (data.rfTx || data.rfUpstream) rfParts.push(`Tx: ${data.rfTx || data.rfUpstream} dBmV`);
-        if (data.rfRx || data.rfDownstream) rfParts.push(`Rx: ${data.rfRx || data.rfDownstream} dBmV`);
-        if (data.rfSnrDs || data.rfSnr) rfParts.push(`SNR DS: ${data.rfSnrDs || data.rfSnr} dB`);
-        if (data.rfSnrUp) rfParts.push(`SNR UP: ${data.rfSnrUp} dB`);
-
-        const lines = [
-          "=== DADOS EMTA / WI-FI ===",
-          savedAt ? `Registrado em: ${savedAt}` : null,
-          data.voipOrClient ? `OS / Linha / Cliente: ${data.voipOrClient}` : null,
-          `Página / IP: http://${data.gateway.replace(/^https?:\/\//i, "")}`,
-          data.manufacturer ? `Fabricante: ${data.manufacturer}` : null,
-          data.emtaModel ? `Modelo EMTA: ${data.emtaModel}` : null,
-          data.docsis ? `DOCSIS: ${data.docsis}` : null,
-          data.partNumber ? `P/N: ${data.partNumber}` : null,
-          data.fabDate ? `Fabricação: ${data.fabDate}` : null,
-          data.voltage ? `Voltagem / Input: ${data.voltage}` : null,
-          data.adminLogin ? `Login Admin: ${data.adminLogin}` : null,
-          data.adminPass ? `Password Admin: ${data.adminPass}` : null,
-          data.wifiSsid ? `SSID Wi-Fi (2.4G): ${data.wifiSsid}` : null,
-          data.wifiPass ? `Password Wi-Fi (2.4G): ${data.wifiPass}` : null,
-          data.wifiSecurity ? `Segurança Wi-Fi: ${data.wifiSecurity}` : null,
-          data.wifi5gSsid ? `SSID Wi-Fi 5GHz: ${data.wifi5gSsid}` : null,
-          data.wifi5gPass ? `Password Wi-Fi 5GHz: ${data.wifi5gPass}` : null,
-          data.macAddress ? `MAC Address: ${data.macAddress}` : null,
-          data.serialNumber ? `Serial / S/N: ${data.serialNumber}` : null,
-          rfParts.length ? `Níveis RF: ${rfParts.join(" | ")}` : null,
-          data.notes ? `Observações: ${data.notes}` : null
-        ].filter(Boolean);
-        return lines.join("\n");
-      }
-
-      document.getElementById("btnCopyAllEmta").addEventListener("click", function () {
-        const summary = formatEmtaSummary(collectEmtaData());
-        copyToClipboard(summary, this, "Todas as informações do EMTA");
-      });
-
-      document.getElementById("btnClearFields").addEventListener("click", () => {
-        resetAllInputsForNextConsult();
-        showToast("Campos resetados para padrão.");
-      });
-
-      // Arquivo LocalStorage para pesquisa futura
-      const STORAGE_KEY = "emta_field_archive_v1";
-      const archiveListEl = document.getElementById("archiveList");
-      const archiveCountEl = document.getElementById("archiveCount");
-      const archiveSearchEl = document.getElementById("archiveSearch");
-      const importJsonInput = document.getElementById("importJsonInput");
-
-      function loadArchive() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : [];
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (err) {
-          return [];
-        }
-      }
-
-      function saveArchive(items) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-        } catch (err) {
-          showToast("Erro ao salvar no armazenamento local.");
-        }
-      }
-
-      function getFilteredArchive() {
-        const query = (archiveSearchEl.value || "").trim().toLowerCase();
-        const items = loadArchive();
-        if (!query) return items;
-        return items.filter((item) => {
-          const haystack = [
-            item.savedAt,
-            item.voipOrClient,
-            item.gateway,
-            item.adminLogin,
-            item.adminPass,
-            item.wifiSsid,
-            item.wifiPass,
-            item.wifi5gSsid,
-            item.emtaModel,
-            item.macAddress,
-            item.serialNumber,
-            item.rfTx,
-            item.rfRx,
-            item.rfSnrDs,
-            item.rfSnrUp,
-            item.notes
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          return haystack.includes(query);
-        });
-      }
-
-      function renderArchive() {
-        const allItems = loadArchive();
-        const filtered = getFilteredArchive();
-        archiveCountEl.textContent = String(allItems.length);
-
-        if (!filtered.length) {
-          archiveListEl.innerHTML = allItems.length
-            ? `<div class="empty-state">Nenhum registro encontrado para "${escapeHtml(archiveSearchEl.value)}".</div>`
-            : `<div class="empty-state">Nenhum EMTA arquivado ainda. Preencha os campos acima e clique em <strong>Arquivar EMTA para Pesquisa Futura</strong>.</div>`;
-          return;
-        }
-
-        archiveListEl.innerHTML = filtered
-          .map((item) => {
-            const title =
-              item.voipOrClient ||
-              item.wifiSsid ||
-              item.macAddress ||
-              item.serialNumber ||
-              item.emtaModel ||
-              "Registro EMTA";
-
-            const txVal = item.rfTx || item.rfUpstream || "";
-            const rxVal = item.rfRx || item.rfDownstream || "";
-            const snrDsVal = item.rfSnrDs || item.rfSnr || "";
-            const snrUpVal = item.rfSnrUp || "";
-
-            const badges = [
-              item.gateway ? `IP: ${item.gateway}` : null,
-              item.adminLogin ? `Login: ${item.adminLogin}` : null,
-              item.adminPass ? `Pass Admin: ${item.adminPass}` : null,
-              item.wifiSsid ? `SSID: ${item.wifiSsid}` : null,
-              item.wifiPass ? `Senha Wi-Fi: ${item.wifiPass}` : null,
-              item.macAddress ? `MAC: ${item.macAddress}` : null,
-              item.serialNumber ? `S/N: ${item.serialNumber}` : null,
-              item.emtaModel ? `Modelo: ${item.emtaModel}` : null,
-              txVal ? `Tx: ${txVal}dBmV` : null,
-              rxVal ? `Rx: ${rxVal}dBmV` : null,
-              snrDsVal ? `SNR DS: ${snrDsVal}dB` : null,
-              snrUpVal ? `SNR UP: ${snrUpVal}dB` : null
-            ].filter(Boolean);
-
-            return `
-              <article class="archive-item" data-id="${escapeHtml(item.id)}">
-                <div class="archive-item-header">
-                  <div class="archive-title">${escapeHtml(title)}</div>
-                  <div class="archive-meta">${escapeHtml(item.savedAt || "")}</div>
-                </div>
-                <div class="archive-tags">
-                  ${badges.map((b) => `<span class="tag">${escapeHtml(b)}</span>`).join("")}
-                </div>
-                ${item.notes ? `<div style="font-size:0.82rem; color:var(--text-muted);">Obs: ${escapeHtml(item.notes)}</div>` : ""}
-                <div class="archive-actions">
-                  <button type="button" class="btn btn-primary btn-sm" data-action="copy" data-id="${escapeHtml(item.id)}">📋 Copiar Tudo</button>
-                  <button type="button" class="btn btn-ghost btn-sm" data-action="load" data-id="${escapeHtml(item.id)}">↩ Carregar nos Campos</button>
-                  <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(item.id)}">✕ Excluir</button>
-                </div>
-              </article>
-            `;
-          })
-          .join("");
-      }
-
-      const autoSaveCapturedCheckbox = document.getElementById("autoSaveCapturedCheckbox");
-      let lastAutoSaveSignature = "";
-
-      function saveCurrentEmtaToArchive(options = {}) {
-        const { silent = false, allowDuplicate = false } = options;
-        const data = collectEmtaData();
-        const hasAnyMeaningful =
-          data.wifiSsid || data.wifiPass || data.adminPass || data.macAddress || data.serialNumber || data.emtaModel || data.voipOrClient || data.notes || data.rfTx || data.rfRx || data.rfSnrDs || data.rfSnrUp;
-        if (!hasAnyMeaningful) {
-          if (!silent) {
-            showToast("Preencha ao menos SSID, senha, MAC, Serial, Sinais RF ou OS antes de arquivar.");
-          }
-          return false;
-        }
-
-        const signature = JSON.stringify({
-          gateway: data.gateway,
-          adminLogin: data.adminLogin,
-          adminPass: data.adminPass,
-          wifiSsid: data.wifiSsid,
-          wifiPass: data.wifiPass,
-          wifi5gSsid: data.wifi5gSsid,
-          wifi5gPass: data.wifi5gPass,
-          emtaModel: data.emtaModel,
-          macAddress: data.macAddress,
-          serialNumber: data.serialNumber,
-          voipOrClient: data.voipOrClient
-        });
-
-        if (!allowDuplicate && signature === lastAutoSaveSignature) {
-          return false;
-        }
-
-        const items = loadArchive();
-        const entry = {
-          id: "emta_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-          savedAt: formatBrazilDateTime(new Date()),
-          ...data
-        };
-        items.unshift(entry);
-        saveArchive(items);
-        renderArchive();
-        lastAutoSaveSignature = signature;
-
-        if (!silent) {
-          showToast("EMTA arquivado para pesquisa futura!");
-        }
-        return true;
-      }
-
-      // Sincronização bidirecional entre campos rápidos junto ao 192.168.0.1 e campos principais
-      const BANNER_SYNC_PAIRS = [
-        ["banner_adminLogin", "field_adminLogin"],
-        ["banner_adminPass", "field_adminPass"],
-        ["banner_wifiSsid", "field_wifiSsid"],
-        ["banner_wifiPass", "field_wifiPass"]
-      ];
-
-      let isSyncingBannerFields = false;
-      function syncPairValues(sourceEl, targetEl) {
-        if (!sourceEl || !targetEl || isSyncingBannerFields) return;
-        isSyncingBannerFields = true;
-        targetEl.value = sourceEl.value;
-        isSyncingBannerFields = false;
-      }
-
-      BANNER_SYNC_PAIRS.forEach(([bannerId, fieldId]) => {
-        const bannerEl = document.getElementById(bannerId);
-        const fieldEl = document.getElementById(fieldId);
-        if (bannerEl && fieldEl) {
-          bannerEl.addEventListener("input", () => syncPairValues(bannerEl, fieldEl));
-          fieldEl.addEventListener("input", () => syncPairValues(fieldEl, bannerEl));
-        }
-      });
-
-      function resetAllInputsForNextConsult() {
-        FIELD_IDS.forEach((id) => {
-          const el = document.getElementById(id);
-          if (!el) return;
-          if (id === "field_gateway") el.value = "192.168.0.1";
-          else if (id === "field_adminLogin") el.value = "admin";
-          else if (id === "field_wifiSecurity") el.value = "WPA2/WPA3-PSK";
-          else el.value = "";
-        });
-
-        BANNER_SYNC_PAIRS.forEach(([bannerId, fieldId]) => {
-          const bannerEl = document.getElementById(bannerId);
-          const fieldEl = document.getElementById(fieldId);
-          if (bannerEl && fieldEl) {
-            bannerEl.value = fieldEl.value;
-          }
-        });
-
-        rfTxInput.value = "";
-        rfRxInput.value = "";
-        rfSnrDsInput.value = "";
-        rfSnrUpInput.value = "";
-        evaluateRfLevels();
-
-        rawScanInput.value = "";
-        lastScanBanner.textContent = "";
-        capturedImage.src = "";
-        capturedPreviewBox.style.display = "none";
-        lastAutoSaveSignature = "";
-      }
-
-      document.getElementById("btnSaveEmtaArchive").addEventListener("click", () => {
-        const saved = saveCurrentEmtaToArchive({ silent: true, allowDuplicate: true });
-        if (!saved) {
-          showToast("Preencha ao menos SSID, senha, MAC, Serial, Sinais RF ou OS antes de arquivar.");
-          return;
-        }
-        resetAllInputsForNextConsult();
-        showToast("EMTA arquivado e campos limpos para nova consulta!");
-      });
-
-      document.getElementById("btnCaptureAndSaveNow").addEventListener("click", () => {
-        const current = rawScanInput.value.trim();
-        if (current) {
-          parseRawInput(current, "auto");
-        }
-        const saved = saveCurrentEmtaToArchive({ silent: true, allowDuplicate: true });
-        if (saved) {
-          lastScanBanner.textContent = `⚡ Capturado e salvo no arquivo às ${formatBrazilDateTime(new Date()).split(" - ")[1]}.`;
-          showToast("Capturado e salvo diretamente no arquivo!");
-        } else {
-          showToast("Nenhum dado válido para capturar e salvar.");
-        }
-      });
-
-      archiveListEl.addEventListener("click", (e) => {
-        const btn = e.target.closest("button[data-action]");
-        if (!btn) return;
-        const action = btn.getAttribute("data-action");
-        const id = btn.getAttribute("data-id");
-        const items = loadArchive();
-        const item = items.find((x) => x.id === id);
-
-        if (action === "copy" && item) {
-          copyToClipboard(formatEmtaSummary(item, item.savedAt), btn, "Registro EMTA");
-        } else if (action === "load" && item) {
-          populateEmtaData(item);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          showToast("Dados carregados nos campos.");
-        } else if (action === "delete") {
-          const remaining = items.filter((x) => x.id !== id);
-          saveArchive(remaining);
-          renderArchive();
-          showToast("Registro removido do arquivo.");
-        }
-      });
-
-      archiveSearchEl.addEventListener("input", renderArchive);
-
-      document.getElementById("btnCopyArchiveAll").addEventListener("click", function () {
-        const filtered = getFilteredArchive();
-        if (!filtered.length) {
-          showToast("Nenhum registro no arquivo para copiar.");
-          return;
-        }
-        const fullText = filtered.map((item) => formatEmtaSummary(item, item.savedAt)).join("\n\n----------------------------------------\n\n");
-        copyToClipboard(fullText, this, `${filtered.length} registro(s) arquivado(s)`);
-      });
-
-      // Importar JSON
-      document.getElementById("btnImportJsonBtn").addEventListener("click", () => {
-        importJsonInput.value = "";
-        importJsonInput.click();
-      });
-
-      importJsonInput.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
-            const parsed = JSON.parse(String(ev.target.result || "[]"));
-            const incoming = Array.isArray(parsed) ? parsed : [parsed];
-            const validItems = incoming.filter((x) => x && typeof x === "object").map((x) => ({
-              id: x.id || ("emta_imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
-              savedAt: x.savedAt || formatBrazilDateTime(new Date()),
-              gateway: x.gateway || "192.168.0.1",
-              adminLogin: x.adminLogin || "",
-              adminPass: x.adminPass || "",
-              wifiSsid: x.wifiSsid || "",
-              wifiPass: x.wifiPass || "",
-              wifiSecurity: x.wifiSecurity || "",
-              wifi5gSsid: x.wifi5gSsid || "",
-              wifi5gPass: x.wifi5gPass || "",
-              emtaModel: x.emtaModel || "",
-              macAddress: x.macAddress || "",
-              serialNumber: x.serialNumber || "",
-              voipOrClient: x.voipOrClient || "",
-              rfTx: x.rfTx || x.rfUpstream || "",
-              rfRx: x.rfRx || x.rfDownstream || "",
-              rfSnrDs: x.rfSnrDs || x.rfSnr || "",
-              rfSnrUp: x.rfSnrUp || "",
-              notes: x.notes || ""
-            }));
-
-            if (!validItems.length) {
-              showToast("JSON sem registros válidos.");
-              return;
-            }
-
-            const existing = loadArchive();
-            const existingIds = new Set(existing.map((i) => i.id));
-            const merged = [...validItems.filter((i) => !existingIds.has(i.id)), ...existing];
-            saveArchive(merged);
-            renderArchive();
-            showToast(`Importado(s) ${validItems.length} registro(s) JSON.`);
-          } catch (err) {
-            showToast("Arquivo JSON inválido.");
-          }
-        };
-        reader.readAsText(file, "utf-8");
-      });
-
-      // Exportar JSON
-      document.getElementById("btnExportJson").addEventListener("click", () => {
-        const items = loadArchive();
-        if (!items.length) {
-          showToast("Arquivo vazio para exportar.");
-          return;
-        }
-        const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        const stamp = formatBrazilDateTime(new Date()).replace(/[^\d]/g, "");
-        a.href = url;
-        a.download = `arquivo-emta-${stamp}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast("Arquivo JSON exportado.");
-      });
-
-      // Backup CSV
-      function csvEscape(val) {
-        const s = (val ?? "").toString().replace(/"/g, '""');
-        return `"${s}"`;
-      }
-
-      document.getElementById("btnExportCsv").addEventListener("click", () => {
-        const items = loadArchive();
-        if (!items.length) {
-          showToast("Arquivo vazio para backup CSV.");
-          return;
-        }
-        const headers = [
-          "id", "savedAt", "voipOrClient", "gateway", "adminLogin", "adminPass",
-          "wifiSsid", "wifiPass", "wifiSecurity", "wifi5gSsid", "wifi5gPass",
-          "emtaModel", "macAddress", "serialNumber", "rfTx", "rfRx", "rfSnrDs", "rfSnrUp", "notes"
-        ];
-        const csvLines = [
-          headers.map(csvEscape).join(";"),
-          ...items.map((item) => headers.map((h) => csvEscape(item[h])).join(";"))
-        ];
-        const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        const stamp = formatBrazilDateTime(new Date()).replace(/[^\d]/g, "");
-        a.href = url;
-        a.download = `backup-emta-${stamp}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast("Backup CSV gerado e baixado.");
-      });
-
-      
-      // Baixar PDF do Arquivo EMTA (geração direta no navegador, sem depender de internet ou pop-up)
-      function sanitizePdfAscii(str) {
-        return String(str || "")
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .replace(/[^\x20-\x7E]/g, " ")
-          .replace(/\\/g, "\\\\")
-          .replace(/\(/g, "\\(")
-          .replace(/\)/g, "\\)");
-      }
-
-      function wrapPdfText(text, maxChars = 88) {
-        const words = String(text || "").split(/\s+/).filter(Boolean);
-        if (!words.length) return [""];
-        const lines = [];
-        let cur = "";
-        for (const w of words) {
-          if (!cur) {
-            cur = w;
-          } else if ((cur + " " + w).length <= maxChars) {
-            cur += " " + w;
-          } else {
-            lines.push(cur);
-            cur = w;
-          }
-        }
-        if (cur) lines.push(cur);
-        return lines;
-      }
-
-      function buildArchivePdfBytes(items, filterQuery = "") {
-        const pageWidth = 595.28; // A4 portrait (pt)
-        const pageHeight = 841.89;
-        const marginX = 40;
-        const topY = 800;
-        const bottomY = 48;
-        const lineHeight = 14;
-
-        const pagesLines = [];
-        let currentLines = [];
-        let y = topY;
-
-        const pushLine = (txt, font = "F1", size = 10, colorRgb = "0.1 0.14 0.2") => {
-          if (y < bottomY) {
-            pagesLines.push(currentLines);
-            currentLines = [];
-            y = topY;
-          }
-          const safe = sanitizePdfAscii(txt);
-          currentLines.push(`BT /${font} ${size} Tf ${colorRgb} rg ${marginX} ${y.toFixed(2)} Td (${safe}) Tj ET`);
-          y -= lineHeight;
-        };
-
-        const stampNow = formatBrazilDateTime(new Date());
-        pushLine(`EMTA CONFIG & SCANNER PRO - ARQUIVO DE EMTAS (v${APP_VERSION})`, "F2", 13, "0.05 0.25 0.55");
-        pushLine(`Gerado em: ${stampNow}  |  Autor: ${AUTHOR_NAME}  |  Total exibido: ${items.length}`, "F1", 9, "0.35 0.4 0.48");
-        if (filterQuery) {
-          pushLine(`Filtro aplicado: ${filterQuery}`, "F1", 9, "0.1 0.45 0.35");
-        }
-        pushLine("----------------------------------------------------------------------------------------", "F1", 9, "0.65 0.7 0.75");
-        y -= 4;
-
-        items.forEach((item, idx) => {
-          const title = item.voipOrClient || item.wifiSsid || item.macAddress || item.serialNumber || item.emtaModel || `Registro #${idx + 1}`;
-          for (const wl of wrapPdfText(`#${idx + 1} - ${title}  [${item.savedAt || ""}]`, 82)) {
-            pushLine(wl, "F2", 10.5, "0.06 0.1 0.18");
-          }
-
-          const detailLines = [
-            `IP/Gateway: ${item.gateway || "192.168.0.1"}  |  Login: ${item.adminLogin || "-"}  |  Pass Admin: ${item.adminPass || "-"}`,
-            `Wi-Fi 2.4G: ${item.wifiSsid || "-"}  |  Senha Wi-Fi: ${item.wifiPass || "-"}  |  Seguranca: ${item.wifiSecurity || "-"}`,
-            item.wifi5gSsid || item.wifi5gPass ? `Wi-Fi 5GHz: ${item.wifi5gSsid || "-"}  |  Senha 5GHz: ${item.wifi5gPass || "-"}` : null,
-            `MAC: ${item.macAddress || "-"}  |  Serial/SN: ${item.serialNumber || "-"}  |  Modelo: ${item.emtaModel || "-"}`,
-            (item.rfTx || item.rfRx || item.rfSnrDs || item.rfSnrUp)
-              ? `Niveis RF -> Tx: ${item.rfTx || "-"} dBmV | Rx: ${item.rfRx || "-"} dBmV | SNR DS: ${item.rfSnrDs || "-"} dB | SNR UP: ${item.rfSnrUp || "-"} dB`
-              : null,
-            item.notes ? `Obs: ${item.notes}` : null
-          ].filter(Boolean);
-
-          for (const dl of detailLines) {
-            for (const wl of wrapPdfText(dl, 90)) {
-              pushLine(wl, "F1", 9.5, "0.18 0.22 0.28");
-            }
-          }
-
-          y -= 6;
-          pushLine("........................................................................................", "F1", 8.5, "0.75 0.78 0.82");
-          y -= 4;
-        });
-
-        if (currentLines.length) {
-          pagesLines.push(currentLines);
-        }
-
-        // Monta estrutura PDF 1.4 válida
-        const objects = [];
-        // obj 1: Catalog
-        objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        // obj 2: Pages (placeholder, preenchido após criar páginas)
-        objects.push("");
-        // obj 3: Font Helvetica
-        objects.push("3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
-        // obj 4: Font Helvetica-Bold
-        objects.push("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n");
-
-        const pageObjIds = [];
-        let nextObjId = 5;
-
-        for (const pLines of pagesLines) {
-          const contentStream = pLines.join("\n");
-          const contentBytesLen = new TextEncoder().encode(contentStream).length;
-          const contentObjId = nextObjId++;
-          const pageObjId = nextObjId++;
-          pageObjIds.push(pageObjId);
-
-          objects.push(
-            `${contentObjId} 0 obj\n<< /Length ${contentBytesLen} >>\nstream\n${contentStream}\nendstream\nendobj\n`
-          );
-          objects.push(
-            `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth.toFixed(2)} ${pageHeight.toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjId} 0 R >>\nendobj\n`
-          );
-        }
-
-        objects[1] = `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageObjIds.length} >>\nendobj\n`;
-
-        let pdfStr = "%PDF-1.4\n";
-        const offsets = [0];
-        const encoder = new TextEncoder();
-
-        for (const obj of objects) {
-          offsets.push(encoder.encode(pdfStr).length);
-          pdfStr += obj;
-        }
-
-        const xrefStart = encoder.encode(pdfStr).length;
-        pdfStr += `xref\n0 ${objects.length + 1}\n`;
-        pdfStr += "0000000000 65535 f \n";
-        for (let i = 1; i <= objects.length; i++) {
-          const offStr = String(offsets[i]).padStart(10, "0");
-          pdfStr += `${offStr} 00000 n \n`;
-        }
-        pdfStr += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
-
-        return encoder.encode(pdfStr);
-      }
-
-      document.getElementById("btnExportPdf")?.addEventListener("click", () => {
-        const filtered = getFilteredArchive();
-        if (!filtered.length) {
-          showToast("Nenhum registro no arquivo para gerar PDF.");
-          return;
-        }
-        const pdfBytes = buildArchivePdfBytes(filtered, (archiveSearchEl?.value || "").trim());
-        const blob = new Blob([pdfBytes], { type: "application/pdf" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        const stamp = formatBrazilDateTime(new Date()).replace(/[^\d]/g, "");
-        a.href = url;
-        a.download = `arquivo-emta-${stamp}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-        showToast(`PDF gerado com ${filtered.length} registro(s).`);
-      });
-
-      document.getElementById("btnClearArchive").addEventListener("click", () => {
-        const items = loadArchive();
-        if (!items.length) {
-          showToast("O arquivo já está vazio.");
-          return;
-        }
-        if (confirm("Deseja realmente apagar todos os EMTAs arquivados?")) {
-          saveArchive([]);
-          renderArchive();
-          showToast("Todo o arquivo EMTA foi apagado.");
-        }
-      });
-
-      evaluateRfLevels();
-      renderArchive();
-    })();
-  </script>
+    }
+    return out;
+  }
+  $('#btnImport').onclick = () => $('#inImport').click();
+  $('#inImport').addEventListener('change', async e => {
+    const f=e.target.files[0]; e.target.value=''; if(!f) return;
+    try{
+      const ext=(f.name.split('.').pop()||'').toLowerCase(); let list=[];
+      if(ext==='json'){ const j=JSON.parse(await f.text()); list = Array.isArray(j) ? j : (j.registros || j.records || []); }
+      else if(ext==='csv') list = parseCSV(await f.text());
+      else if(ext==='pdf') list = await parsePDF(await f.arrayBuffer());
+      else { toast('Formato não suportado'); return; }
+      const n = addRecs(list); toast(n + ' registro(s) importado(s)');
+    }catch(err){ toast('Erro ao importar: ' + (err.message||err)); }
+  });
+
+  load(); render();
+  // Pré-carrega o motor de OCR para a primeira leitura ser mais rápida
+  setTimeout(() => { if(typeof Tesseract !== 'undefined') getPool().catch(() => {}); }, 200);
+})();
+</script>
 </body>
 </html>

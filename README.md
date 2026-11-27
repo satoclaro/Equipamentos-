@@ -1,38 +1,60 @@
-# EMTA Config & Scanner Pro — v3.2
+# Leitor de Etiqueta de Modem
 
-Ferramenta de campo para técnicos de telecomunicações focada em leitura de etiquetas/códigos de modems e EMTAs, acesso rápido ao gateway (`192.168.0.1`), validação de níveis RF, cópia rápida de credenciais e arquivamento local com exportação.
+Página HTML única (funciona no celular e no computador) que abre a câmera, fotografa a etiqueta do modem e extrai:
 
-## Funcionalidades Principais
+0. **Texto padrão** `CLARO_12456789` (campo fixo no topo; ao tocar, copia) e botão **Abrir 192.168.0.1** (abre o modem em nova aba)
+1. **Login do IP 192.168.0.1** (começa com `CLARO_` ou `NET_`)
+2. **Senha do IP 192.168.0.1** (normalmente 12 caracteres)
+3. **Usuário da rede Wi-Fi** (SSID 2.4 GHz)
+4. **Senha da rede Wi-Fi** (normalmente 8 caracteres)
 
-- **Acesso Rápido & Campos Sincronizados**:
-  - Atalho direto para `http://192.168.0.1` e cópia rápida de IP/URL.
-  - Sincronização em tempo real entre os campos da barra superior e os campos principais (`Usuário IP`, `Senha do Usuário`, `Nome da Rede Wi-Fi`, `Senha Wi-Fi`).
-  - Campo fixo de **Senha Padrão Claro** (`Claro_123456789`) com botão de copiar.
+Os 4 campos ficam no topo. **Tocar/clicar em qualquer campo copia o valor para a área de transferência.**
 
-- **Diagnóstico de Conectividade (Ping / Reachability)**:
-  - Execução de probes HTTP/TCP com medição de latência média (RTT) e status visual (`Online`, `Instável` ou `Sem alcance direto`).
+Criado por: Fernando Sato
 
-- **Câmera, QR Code, Código de Barras & OCR**:
-  - Leitura contínua via câmera (`ZXing`) com troca de câmera, controle de lanterna (quando suportado), foco ao toque e captura de foto.
-  - Suporte a **Câmera Nativa / Foto**, rotação de imagem em 90° e reconhecimento de texto via **OCR (`Tesseract.js`)**.
-  - Extração automática para campos como Modelo/EMTA, Fabricante, DOCSIS, P/N, Fabricação, Voltagem, IP, Usuário (`Claro_` / `NET_`), Redes Wi-Fi (`2.4`, `5.0`, `GHz`), Senhas, MAC (`CM MAC` / `EMTA MAC`) e Serial (`S/N`).
+## Como usar
 
-- **Indicador de Níveis RF (Padrão da Empresa)**:
-  - **Tx / Upstream**: `38` a `51 dBmV`
-  - **Rx / Downstream**: `-12` a `+12 dBmV`
-  - **SNR DS**: `> 35 dB`
-  - **SNR UP**: `> 27 dB`
+1. Abra `index.html` no navegador (Chrome recomendado). **É necessária internet**, pois o OCR (Tesseract.js), o gerador de PDF (jsPDF) e o leitor de PDF (pdf.js) são carregados por CDN.
+2. Toque em **📷 Abrir câmera** (no celular abre a câmera nativa; no PC abre a webcam) ou em **🖼️ Galeria / arquivo**.
+3. Aguarde a leitura. Os campos são preenchidos automaticamente.
+4. Toque no campo desejado para copiar.
+5. Se algum caractere vier errado, edite direto no campo. Se a foto estiver inclinada, use o controle **Girar** e clique em **Reler**.
 
-- **Arquivo de EMTAs & Exportação**:
-  - Armazenamento local (`LocalStorage`) com busca instantânea, carregamento nos campos, cópia individual ou em lote.
-  - Exportação e importação em **JSON**, backup em **CSV** e geração local de **PDF** (`📄 Baixar PDF`) respeitando o filtro ativo.
+Dica de foto: só a etiqueta no enquadramento, boa luz, sem reflexo, texto na horizontal e de perto.
 
-## Como Usar
+## Como a leitura funciona
 
-1. Abra o arquivo `index.html` em um navegador moderno (de preferência em `localhost` ou `https://` para uso da câmera ao vivo).
-2. Utilize a câmera, carregue uma foto da etiqueta ou cole/digite os dados no campo de leitura para preencher os campos.
-3. Confira os níveis RF, copie os dados necessários ou salve o registro no **Arquivo de EMTAs**.
-4. Exporte os registros salvos em **PDF**, **CSV** ou **JSON** conforme necessário.
+- A leitura para assim que todas as fontes concordam (login, SSID, senha do IP, senha Wi-Fi e CM MAC). Se houver divergência, faz até 5 leituras e vota **caractere a caractere**, usando o fato de o mesmo final (ex.: `3430B5`) aparecer em várias partes da etiqueta. Isso evita confundir `B` com `8` e `6` com `8`.
+- Se o login não for encontrado, a foto é girada automaticamente (90°, 270°, 180°) e relida.
+- O login é o texto `CLARO_xxxxxx` / `NET_xxxxxx` logo após "Usuário"/"Login"; o SSID é o que vem após "SSID", "2.4GHz" etc. (`CLARO_2G…`, `NET_2G…`).
+- Senhas: aceita as que vêm após "Senha". Prefere 12 caracteres (IP) e 8 caracteres (Wi-Fi), mas também reconhece etiquetas novas com senhas aleatórias de outro tamanho (ex.: 15/16 e 10 caracteres).
+- Correções automáticas: confusões `O/0`, `I/1`, `S/5` em trechos hexadecimais e conferência com o final do usuário (ex.: `CLARO_3430B5` → senhas terminam em `3430B5`).
+- Se a senha Wi-Fi não for lida mas a senha do IP tiver 12 caracteres, a senha Wi-Fi é deduzida dos **últimos 8 dígitos** da senha do IP (padrão desses modems). A página avisa quando isso acontece.
+- Em "Texto bruto lido" você vê o que o OCR enxergou, útil para diagnóstico.
 
----
-Criado por Fernando Sato — Versão 3.2
+## Arquivo, exportar e importar
+
+- **💾 Arquivar**: salva os 4 campos no arquivo local (armazenado no navegador do aparelho, via `localStorage`).
+- **Exportar**: CSV, JSON ou PDF.
+- **Importar**: CSV, JSON ou PDF. O PDF precisa ter sido gerado por esta página (formato próprio). Registros repetidos são ignorados.
+- Busca, carregar registro nos campos, excluir um registro e apagar tudo.
+
+## Versão do rodapé
+
+O rodapé é montado a partir da constante `BUILD` no HTML (`versao`, `data`, `hora`). Ele **não usa a data/hora de quem abre a página**: só muda quando o arquivo é revisado, e a cada alteração a versão, a data e a hora são atualizadas.
+
+Histórico:
+- 1.1 - 24/11/2026 20:37 - versão inicial
+- 1.2 - 26/11/2026 22:43 - rodapé atualizado por revisão; votação caractere a caractere (B/8, 6/8); leitura mais rápida
+- 1.3 - 26/11/2026 22:57 - botão "Abrir 192.168.0.1"; 5º campo "CLARO_12456789" (copia ao clicar) no topo; OCR mais rápido (2 motores em paralelo, modelo leve, imagem menor, parada antecipada)
+
+## Privacidade e cuidados
+
+- A leitura da foto é feita **no próprio aparelho**; a imagem não é enviada para servidor (só as bibliotecas são baixadas dos CDNs).
+- Os registros arquivados contêm senhas em texto puro no armazenamento do navegador e nos arquivos exportados. Use apenas em equipamento autorizado, guarde/compartilhe os arquivos com cuidado e apague registros que não precisar mais.
+- Use somente em equipamentos sob sua responsabilidade de atendimento.
+
+## Limitações
+
+- Fotos desfocadas, com reflexo ou muito inclinadas podem gerar leitura errada: confira os campos antes de usar.
+- O OCR precisa de internet na primeira leitura para baixar o motor e o idioma.
