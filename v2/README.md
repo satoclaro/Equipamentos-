@@ -1,19 +1,17 @@
-# Registro de Fotos + GPS — Ultra Leve & Google Drive
+# Print + GPS — Ultra Leve & Google Drive
 
-Versão otimizada para máxima leveza tanto no carregamento da página quanto no tamanho das fotos enviadas e armazenadas no **Google Drive**.
+Pacote (`index.html`, `Code.gs` e `README.md`) configurado para:
+- Salvar o arquivo na pasta do Google Drive (`11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4`) com o nome **`print`** (`print.webp` ou `print.jpg`).
+- Oferecer os botões **Tirar foto** e **Carregar arquivo** na tela principal.
+- Incluir no campo **Histórico** os botões **Importar**, **Exportar CSV**, **Exportar JSON** e **Exportar PDF**.
 
-## O que foi otimizado para ficar o mais leve possível
+## Passo a passo para atualizar no Google Apps Script
 
-- **Compactação agressiva da foto no navegador:** redimensiona automaticamente para no máximo `800px` e converte para **WebP** (com fallback JPEG) na qualidade `0.58`, reduzindo fotos de 4 MB do celular para cerca de **30 KB a 65 KB** (envio quase instantâneo mesmo em sinal móvel fraco).
-- **HTML e CSS enxutos:** código limpo e sem dependências externas (~14 KB total).
-- **Pasta do Google Drive pré-configurada:** tanto o `index.html` quanto o `Code.gs` já apontam para a pasta `11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4`.
-
-## Como atualizar o Google Apps Script
-
-1. Abra a sua planilha > **Extensões > Apps Script**.
-2. Substitua o conteúdo pelo código de `Code.gs` e salve.
-3. Clique em **Implantar > Gerenciar implantações > Editar (ícone de lápis) > Nova versão > Implantar** para atualizar a URL `/exec` e autorizar a gravação no Google Drive.
+1. Abra sua planilha > **Extensões > Apps Script**.
+2. Cole o código de `Code.gs` (garantindo que não haja outro `doPost` duplicado no projeto) e clique em **Salvar**.
+3. Selecione `autorizarPermissoes` na barra superior e clique em **Executar** (se ainda não autorizou o Drive na conta).
+4. Clique em **Implantar > Gerenciar implantações > Editar (lápis) > Nova versão > Implantar**.
 
 ## Versão
 
-- Versão 1.1 — Atualizado em 09/12/2026 21:03.
+- Versão 1.3 — Atualizado em 09/12/2026 22:13.

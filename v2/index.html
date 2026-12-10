@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Registro de Fotos + GPS — Ultra Leve & Drive</title>
+  <title>Print + GPS — Ultra Leve & Drive</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -44,7 +44,7 @@
     p.sub { margin: 0; color: var(--muted); font-size: 0.85rem; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 3px; }
-    input[type="text"], input[type="url"], input[type="number"], input[type="file"] {
+    input[type="text"], input[type="url"], input[type="number"] {
       width: 100%;
       padding: 9px 10px;
       border-radius: 8px;
@@ -57,8 +57,8 @@
     button {
       border: 0;
       border-radius: 8px;
-      padding: 11px 14px;
-      font-size: 0.92rem;
+      padding: 10px 13px;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       color: #052e16;
@@ -67,11 +67,12 @@
     button:hover { background: var(--accent-hover); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.secondary { background: #334155; color: var(--text); }
+    button.secondary:hover { background: #475569; }
     button.danger {
       background: rgba(239, 68, 68, 0.16);
       color: #fca5a5;
       border: 1px solid rgba(239, 68, 68, 0.4);
-      padding: 5px 9px;
+      padding: 6px 10px;
       font-size: 0.8rem;
     }
     .btn-save-main { width: 100%; padding: 13px; font-size: 1rem; }
@@ -174,25 +175,27 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Fotos + GPS — Ultra Leve & Drive</h1>
-      <p class="sub">Compactação máxima automática (WebP/JPEG leve) para envio rápido mesmo em 3G/4G fraco e economia de espaço no Google Drive.</p>
+      <h1>Print + GPS — Ultra Leve & Drive</h1>
+      <p class="sub">Tire foto pela câmera ou carregue arquivo/print da galeria, capture o GPS e salve o arquivo como <strong>print</strong> na pasta do Google Drive.</p>
+
+      <!-- Inputs ocultos: um para tirar foto com câmera e outro para carregar arquivo/galeria -->
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+      <input id="fileInput" type="file" accept="image/*" style="display:none;" />
 
       <div class="row">
-        <div class="field">
-          <label for="photoInput">1. Tirar foto ou escolher imagem</label>
-          <input id="photoInput" type="file" accept="image/*" capture="environment" />
-        </div>
+        <button id="btnTakePhoto" type="button" style="flex:1 1 160px;">Tirar foto</button>
+        <button id="btnLoadFile" class="secondary" type="button" style="flex:1 1 160px;">Carregar arquivo</button>
       </div>
 
       <div id="draftPhotoBox" class="draft-photo-box">
-        <img id="draftPhotoImg" alt="Pré-visualização" />
+        <img id="draftPhotoImg" alt="Pré-visualização do print" />
         <div class="meta" id="draftPhotoInfo">Nenhuma imagem preparada.</div>
       </div>
 
       <div class="row">
         <div class="field">
-          <label for="placeName">2. Descrição / Nome (opcional)</label>
-          <input id="placeName" type="text" placeholder="Ex.: CTO-04, Poste, Fachada..." />
+          <label for="placeName">Descrição / Nome do registro (opcional)</label>
+          <input id="placeName" type="text" placeholder="Ex.: Copo, CTO-04, Poste, Fachada..." />
         </div>
       </div>
 
@@ -200,7 +203,7 @@
         <button id="btnSavePhotoGps" class="btn-save-main" type="button">Salvar Foto + GPS agora</button>
       </div>
 
-      <div id="statusBox" class="status">Pronto. Pasta do Google Drive e Web App já configurados.</div>
+      <div id="statusBox" class="status">Pronto. Arquivos enviados ao Drive serão salvos como <strong>print</strong>.</div>
     </div>
 
     <div class="card">
@@ -209,7 +212,7 @@
         <span class="preview-badge">CARD DE VISUALIZAÇÃO</span>
         <img id="previewImg" class="preview-img" style="display:none;" alt="Foto em destaque" />
         <p class="preview-title" id="previewTitle">Nenhuma foto selecionada ainda</p>
-        <div class="preview-meta" id="previewMeta">Tire uma foto ou toque em "Ver no card" no histórico.</div>
+        <div class="preview-meta" id="previewMeta">Tire uma foto, carregue um arquivo ou toque em "Ver no card".</div>
         <div class="preview-coords" id="previewCoords">Coordenadas: —</div>
         <div class="actions-row" id="previewActions"></div>
       </div>
@@ -251,7 +254,7 @@
         </div>
         <div class="row">
           <div class="field">
-            <label for="driveFolderId">ID da pasta do Google Drive</label>
+            <label for="driveFolderId">ID ou link da pasta do Google Drive</label>
             <input id="driveFolderId" type="text" />
           </div>
         </div>
@@ -265,16 +268,23 @@
     <div class="card">
       <div class="item-top" style="margin-bottom: 8px;">
         <h2 style="margin: 0;">Histórico (<span id="countBadge">0</span>)</h2>
-        <div class="actions-row" style="margin: 0;">
-          <button id="btnExportJson" class="secondary" type="button" style="padding: 6px 10px; font-size: 0.8rem;">JSON</button>
-          <button id="btnClearLocal" class="danger" type="button">Limpar</button>
-        </div>
+        <button id="btnClearLocal" class="danger" type="button">Limpar</button>
       </div>
+
+      <input id="importFileInput" type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" />
+
+      <div class="actions-row" style="margin-bottom: 10px;">
+        <button id="btnImportFile" class="secondary" type="button" style="padding: 6px 10px; font-size: 0.78rem;">Importar</button>
+        <button id="btnExportCsv" class="secondary" type="button" style="padding: 6px 10px; font-size: 0.78rem;">Exportar CSV</button>
+        <button id="btnExportJson" class="secondary" type="button" style="padding: 6px 10px; font-size: 0.78rem;">Exportar JSON</button>
+        <button id="btnExportPdf" class="secondary" type="button" style="padding: 6px 10px; font-size: 0.78rem;">Exportar PDF</button>
+      </div>
+
       <div id="historyList" class="list"></div>
     </div>
 
     <footer>
-      Fotos + GPS Ultra Leve • Versão 1.1 • Atualizado em 09/12/2026 21:03
+      Print + GPS Ultra Leve • Versão 1.3 • Atualizado em 09/12/2026 22:13
     </footer>
   </div>
 
@@ -285,7 +295,12 @@
     const STORAGE_WEBHOOK_KEY = "foto_gps_webhook_v1";
     const STORAGE_FOLDER_KEY = "foto_gps_drive_folder_v1";
 
-    const photoInputEl = document.getElementById("photoInput");
+    const cameraInputEl = document.getElementById("cameraInput");
+    const fileInputEl = document.getElementById("fileInput");
+    const importFileInputEl = document.getElementById("importFileInput");
+    const btnTakePhotoEl = document.getElementById("btnTakePhoto");
+    const btnLoadFileEl = document.getElementById("btnLoadFile");
+
     const draftPhotoBoxEl = document.getElementById("draftPhotoBox");
     const draftPhotoImgEl = document.getElementById("draftPhotoImg");
     const draftPhotoInfoEl = document.getElementById("draftPhotoInfo");
@@ -304,7 +319,10 @@
     const btnSaveManualWithPhoto = document.getElementById("btnSaveManualWithPhoto");
     const btnSaveConfig = document.getElementById("btnSaveConfig");
     const btnTestPing = document.getElementById("btnTestPing");
+    const btnImportFile = document.getElementById("btnImportFile");
+    const btnExportCsv = document.getElementById("btnExportCsv");
     const btnExportJson = document.getElementById("btnExportJson");
+    const btnExportPdf = document.getElementById("btnExportPdf");
     const btnClearLocal = document.getElementById("btnClearLocal");
 
     const previewImgEl = document.getElementById("previewImg");
@@ -316,8 +334,15 @@
     let currentDraftPhoto = null;
 
     function setStatus(msg, type = "") {
-      statusBoxEl.textContent = msg;
+      statusBoxEl.innerHTML = msg;
       statusBoxEl.className = "status" + (type ? " " + type : "");
+    }
+
+    function normalizeFolderId(input) {
+      const raw = String(input || "").trim();
+      if (!raw) return "";
+      const match = raw.match(/folders\/([a-zA-Z0-9_-]+)/);
+      return match ? match[1] : raw;
     }
 
     function loadRecords() {
@@ -328,7 +353,6 @@
     }
 
     function saveRecords(records) {
-      // Como as fotos são ultra leves (~35-65 KB), cabem dezenas sem pesar no navegador
       const capped = records.slice(0, 30);
       try {
         localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(capped));
@@ -344,7 +368,8 @@
 
     function getDriveFolderId() {
       const saved = localStorage.getItem(STORAGE_FOLDER_KEY);
-      return saved === null ? DEFAULT_FOLDER_ID : saved.trim();
+      const val = saved === null ? DEFAULT_FOLDER_ID : saved.trim();
+      return normalizeFolderId(val);
     }
 
     function formatDateBr(isoStr) {
@@ -378,7 +403,7 @@
       }
     });
 
-    // Compressão ultra leve: máx 800px e qualidade 0.58 (WebP com fallback JPEG, ~30 a 65 KB por foto)
+    // Salva o arquivo no Drive com o nome "print" (ex.: print.webp ou print.jpg)
     function compressUltraLight(file, maxDim = 800, quality = 0.58) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -403,7 +428,6 @@
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
 
-            // Tenta WebP primeiro (mais leve que JPEG mantendo nitidez); se não suportar, usa JPEG
             let mimeType = "image/webp";
             let dataUrl = canvas.toDataURL(mimeType, quality);
             let ext = "webp";
@@ -415,8 +439,7 @@
 
             const base64 = dataUrl.split(",")[1];
             const sizeKB = Math.max(1, Math.round((base64.length * 3) / 4 / 1024));
-            const safeBase = (file.name || "foto").replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 24);
-            const fileName = `${safeBase}_${Date.now()}.${ext}`;
+            const fileName = `print.${ext}`;
 
             resolve({ dataUrl, base64, mimeType, fileName, sizeKB, width, height });
           };
@@ -426,29 +449,33 @@
       });
     }
 
-    photoInputEl.addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
+    async function handleSelectedImageFile(file) {
       if (!file) return;
-      setStatus("Compactando imagem no modo ultra leve...", "");
+      setStatus("Compactando imagem como <strong>print</strong>...", "");
       try {
         currentDraftPhoto = await compressUltraLight(file);
         draftPhotoImgEl.src = currentDraftPhoto.dataUrl;
         draftPhotoInfoEl.textContent = `${currentDraftPhoto.fileName} • ${currentDraftPhoto.width}×${currentDraftPhoto.height} • ${currentDraftPhoto.sizeKB} KB`;
         draftPhotoBoxEl.classList.add("active");
-        setStatus(`Foto compactada (${currentDraftPhoto.sizeKB} KB)! Toque em "Salvar Foto + GPS agora".`, "ok");
+        setStatus(`Imagem pronta como <strong>${currentDraftPhoto.fileName}</strong> (${currentDraftPhoto.sizeKB} KB)! Toque em "Salvar Foto + GPS agora".`, "ok");
       } catch (err) {
         currentDraftPhoto = null;
         draftPhotoBoxEl.classList.remove("active");
-        setStatus(err.message, "err");
+        setStatus(escapeHtml(err.message), "err");
       }
-    });
+    }
+
+    btnTakePhotoEl.addEventListener("click", () => cameraInputEl.click());
+    btnLoadFileEl.addEventListener("click", () => fileInputEl.click());
+    cameraInputEl.addEventListener("change", (e) => handleSelectedImageFile(e.target.files && e.target.files[0]));
+    fileInputEl.addEventListener("change", (e) => handleSelectedImageFile(e.target.files && e.target.files[0]));
 
     function renderPreviewCard(item) {
       if (!item) {
         previewImgEl.style.display = "none";
         previewImgEl.removeAttribute("src");
         previewTitleEl.textContent = "Nenhuma foto selecionada ainda";
-        previewMetaEl.textContent = 'Tire uma foto ou toque em "Ver no card" no histórico.';
+        previewMetaEl.textContent = 'Tire uma foto, carregue um arquivo ou toque em "Ver no card".';
         previewCoordsEl.textContent = "Coordenadas: —";
         previewActionsEl.innerHTML = "";
         return;
@@ -461,7 +488,7 @@
         previewImgEl.style.display = "none";
       }
 
-      const title = item.label ? escapeHtml(item.label) : escapeHtml(item.fileName || "Foto");
+      const title = item.label ? escapeHtml(item.label) : escapeHtml(item.fileName || "print");
       const syncBadge = item.onlineSynced ? "Enviado ao Drive" : "Local";
       const hasCoords = typeof item.lat === "number" && typeof item.lng === "number";
       const accText = !hasCoords ? "Sem GPS" : (item.manual ? "Manual" : `±${Math.round(item.accuracy || 0)}m`);
@@ -481,7 +508,7 @@
         links.push(`<a class="map-link" href="${escapeHtml(item.driveUrl)}" target="_blank" rel="noopener noreferrer">Drive</a>`);
       }
       if (item.photoDataUrl) {
-        links.push(`<a class="map-link" href="${item.photoDataUrl}" download="${escapeHtml(item.fileName || "foto.webp")}">Baixar</a>`);
+        links.push(`<a class="map-link" href="${item.photoDataUrl}" download="${escapeHtml(item.fileName || "print.webp")}">Baixar</a>`);
       }
       previewActionsEl.innerHTML = links.join(" • ");
     }
@@ -510,7 +537,7 @@
       renderPreviewCard(records[0]);
 
       historyListEl.innerHTML = records.map((item) => {
-        const title = item.label ? escapeHtml(item.label) : escapeHtml(item.fileName || "Foto");
+        const title = item.label ? escapeHtml(item.label) : escapeHtml(item.fileName || "print");
         const syncBadge = item.onlineSynced ? "Drive" : "Local";
         const hasCoords = typeof item.lat === "number" && typeof item.lng === "number";
         const coordsLine = hasCoords ? `${item.lat.toFixed(6)}, ${item.lng.toFixed(6)}` : "Sem GPS";
@@ -570,14 +597,14 @@
 
     async function persistPhotoRecord(coordsObj) {
       if (!currentDraftPhoto) {
-        setStatus("Primeiro tire ou escolha uma foto.", "err");
+        setStatus("Primeiro tire uma foto ou carregue um arquivo.", "err");
         return;
       }
 
       const webhook = getWebhookUrl();
       const folderId = getDriveFolderId();
       const nowIso = new Date().toISOString();
-      const recId = "foto_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const recId = "print_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
 
       const record = {
         id: recId,
@@ -597,7 +624,7 @@
       };
 
       if (webhook) {
-        setStatus(`Enviando ${record.sizeKB} KB para o Google Drive...`, "");
+        setStatus(`Enviando <strong>${escapeHtml(record.fileName)}</strong> (${record.sizeKB} KB) para o Google Drive...`, "");
         try {
           const result = await sendToWebhook(webhook, {
             type: "foto_gps",
@@ -615,9 +642,9 @@
           });
           record.onlineSynced = true;
           if (result.data && result.data.fileUrl) record.driveUrl = result.data.fileUrl;
-          setStatus(`Foto (${record.sizeKB} KB) enviada para a pasta do Google Drive!`, "ok");
+          setStatus(`Enviado como <strong>${escapeHtml(record.fileName)}</strong> (${record.sizeKB} KB) para a pasta do Drive!`, "ok");
         } catch (err) {
-          setStatus("Salvo localmente, mas falhou o envio online (" + err.message + ").", "err");
+          setStatus("Salvo localmente, mas falhou o envio online (" + escapeHtml(err.message) + ").", "err");
         }
       } else {
         setStatus("Salvo no histórico local.", "ok");
@@ -628,7 +655,8 @@
       saveRecords(current);
 
       currentDraftPhoto = null;
-      photoInputEl.value = "";
+      cameraInputEl.value = "";
+      fileInputEl.value = "";
       placeNameEl.value = "";
       draftPhotoBoxEl.classList.remove("active");
       renderHistory();
@@ -636,7 +664,7 @@
 
     btnSavePhotoGps.addEventListener("click", () => {
       if (!currentDraftPhoto) {
-        setStatus("Selecione ou tire uma foto primeiro.", "err");
+        setStatus("Tire uma foto ou carregue um arquivo primeiro.", "err");
         return;
       }
 
@@ -670,7 +698,7 @@
             await persistPhotoRecord({ lat: mLat, lng: mLng, accuracy: null, manual: true });
           } else {
             if ((err && err.message || "").toLowerCase().includes("permissions policy")) manualDetailsEl.open = true;
-            setStatus("GPS indisponível (" + (err.message || "erro") + "). Enviando foto sem GPS...", "warn");
+            setStatus("GPS indisponível (" + escapeHtml(err.message || "erro") + "). Enviando sem GPS...", "warn");
             await persistPhotoRecord(null);
           }
         },
@@ -680,7 +708,7 @@
 
     btnSaveManualWithPhoto.addEventListener("click", async () => {
       if (!currentDraftPhoto) {
-        setStatus("Selecione ou tire uma foto primeiro.", "err");
+        setStatus("Tire uma foto ou carregue um arquivo primeiro.", "err");
         return;
       }
       const pasted = parseCoordsFromText(coordsPasteEl.value);
@@ -695,7 +723,8 @@
 
     btnSaveConfig.addEventListener("click", () => {
       localStorage.setItem(STORAGE_WEBHOOK_KEY, webhookUrlEl.value.trim());
-      localStorage.setItem(STORAGE_FOLDER_KEY, driveFolderIdEl.value.trim());
+      localStorage.setItem(STORAGE_FOLDER_KEY, normalizeFolderId(driveFolderIdEl.value));
+      driveFolderIdEl.value = getDriveFolderId();
       setStatus("Configurações salvas.", "ok");
     });
 
@@ -707,18 +736,184 @@
         await sendToWebhook(val, { type: "ping_teste", timestamp: new Date().toISOString() });
         setStatus("Teste enviado! Confira a planilha.", "ok");
       } catch (err) {
-        setStatus("Falha no teste: " + err.message, "err");
+        setStatus("Falha no teste: " + escapeHtml(err.message), "err");
       }
     });
 
+    // Importar JSON ou CSV
+    function parseCsvLine(line) {
+      const result = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if ((ch === "," || ch === ";") && !inQuotes) {
+          result.push(cur);
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur);
+      return result;
+    }
+
+    function parseCsvRecords(csvText) {
+      const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = cols[idx] !== undefined ? cols[idx] : ""; });
+        const latNum = parseFloat(String(obj.lat || obj.latitude || "").replace(",", "."));
+        const lngNum = parseFloat(String(obj.lng || obj.longitude || "").replace(",", "."));
+        rows.push({
+          id: obj.id || ("imp_" + Date.now() + "_" + i),
+          type: "foto_gps",
+          label: obj.label || obj.descricao || "",
+          fileName: obj.filename || "print.webp",
+          mimeType: obj.mimetype || "image/webp",
+          sizeKB: obj.sizekb ? Number(obj.sizekb) : null,
+          photoDataUrl: obj.photodataurl && obj.photodataurl.startsWith("data:image/") ? obj.photodataurl : "",
+          lat: Number.isNaN(latNum) ? null : latNum,
+          lng: Number.isNaN(lngNum) ? null : lngNum,
+          accuracy: obj.accuracy ? Number(obj.accuracy) : null,
+          manual: String(obj.manual).toLowerCase() === "true",
+          timestamp: obj.timestamp || new Date().toISOString(),
+          onlineSynced: String(obj.onlinesynced).toLowerCase() === "true",
+          driveUrl: obj.driveurl || ""
+        });
+      }
+      return rows;
+    }
+
+    btnImportFile.addEventListener("click", () => importFileInputEl.click());
+    importFileInputEl.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || "");
+          let imported = [];
+          if (file.name.toLowerCase().endsWith(".csv") || (!text.trim().startsWith("[") && !text.trim().startsWith("{"))) {
+            imported = parseCsvRecords(text);
+          } else {
+            const parsed = JSON.parse(text);
+            imported = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
+          }
+          if (!imported.length) {
+            setStatus("Nenhum registro válido encontrado no arquivo importado.", "warn");
+            return;
+          }
+          const existing = loadRecords();
+          const map = new Map();
+          [...imported, ...existing].forEach((r) => {
+            if (r && r.id) map.set(r.id, r);
+          });
+          const merged = Array.from(map.values()).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+          saveRecords(merged);
+          renderHistory();
+          setStatus(`Importados ${imported.length} registro(s) com sucesso!`, "ok");
+        } catch (err) {
+          setStatus("Falha ao importar arquivo: " + escapeHtml(err.message), "err");
+        } finally {
+          importFileInputEl.value = "";
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    // Exportar CSV
+    function csvCell(val) {
+      const s = String(val === undefined || val === null ? "" : val);
+      return '"' + s.replaceAll('"', '""') + '"';
+    }
+
+    btnExportCsv.addEventListener("click", () => {
+      const records = loadRecords();
+      const headers = ["id", "timestamp", "label", "fileName", "sizeKB", "lat", "lng", "accuracy", "manual", "onlineSynced", "driveUrl", "photoDataUrl"];
+      const lines = [headers.join(",")];
+      records.forEach((r) => {
+        lines.push([
+          csvCell(r.id),
+          csvCell(r.timestamp),
+          csvCell(r.label),
+          csvCell(r.fileName || "print.webp"),
+          csvCell(r.sizeKB || ""),
+          csvCell(r.lat ?? ""),
+          csvCell(r.lng ?? ""),
+          csvCell(r.accuracy ?? ""),
+          csvCell(Boolean(r.manual)),
+          csvCell(Boolean(r.onlineSynced)),
+          csvCell(r.driveUrl || ""),
+          csvCell(r.photoDataUrl || "")
+        ].join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "historico_print_gps.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("CSV exportado.", "ok");
+    });
+
+    // Exportar JSON
     btnExportJson.addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(loadRecords(), null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "historico_fotos_gps_leve.json";
+      a.download = "historico_print_gps.json";
       a.click();
       URL.revokeObjectURL(url);
+      setStatus("JSON exportado.", "ok");
+    });
+
+    // Exportar PDF (gera janela limpa pronta para salvar como PDF)
+    btnExportPdf.addEventListener("click", () => {
+      const records = loadRecords();
+      const rowsHtml = records.map((r) => {
+        const hasCoords = typeof r.lat === "number" && typeof r.lng === "number";
+        const coordsTxt = hasCoords ? `${r.lat.toFixed(6)}, ${r.lng.toFixed(6)}` : "Sem GPS";
+        return `
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:10px;page-break-inside:avoid;">
+            <strong>${escapeHtml(r.label || r.fileName || "print")}</strong><br/>
+            <small style="color:#475569;">${escapeHtml(formatDateBr(r.timestamp))} • ${escapeHtml(r.fileName || "print.webp")} • ${escapeHtml(coordsTxt)}</small>
+            ${r.photoDataUrl ? `<div style="margin-top:8px;"><img src="${r.photoDataUrl}" style="max-width:260px;max-height:200px;border-radius:6px;" /></div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        setStatus("Permita pop-ups no navegador para gerar o PDF.", "warn");
+        return;
+      }
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head><meta charset="UTF-8" /><title>Histórico Print + GPS</title></head>
+        <body style="font-family:system-ui,sans-serif;padding:16px;color:#0f172a;">
+          <h1 style="font-size:18px;margin-bottom:4px;">Histórico de Registros (Print + GPS)</h1>
+          <p style="font-size:12px;color:#475569;margin-top:0;">Total de registros: ${records.length}</p>
+          ${rowsHtml || "<p>Sem registros.</p>"}
+          <script>window.onload = function() { window.print(); };<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
     });
 
     btnClearLocal.addEventListener("click", () => {
