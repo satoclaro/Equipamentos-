@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro de Fotos + GPS — Ultra Leve & Drive</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --blue: #38bdf8;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 12px;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    h1 { font-size: 1.18rem; margin: 0 0 4px 0; }
+    h2 { font-size: 1rem; margin: 0 0 8px 0; }
+    p.sub { margin: 0; color: var(--muted); font-size: 0.85rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 3px; }
+    input[type="text"], input[type="url"], input[type="number"], input[type="file"] {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .field { flex: 1 1 200px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #052e16;
+      background: var(--accent);
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary { background: #334155; color: var(--text); }
+    button.danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 5px 9px;
+      font-size: 0.8rem;
+    }
+    .btn-save-main { width: 100%; padding: 13px; font-size: 1rem; }
+    .status {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .status.ok { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .status.err { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .status.warn { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+
+    .draft-photo-box {
+      margin-top: 10px;
+      background: var(--card-2);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .draft-photo-box.active { display: flex; }
+    .draft-photo-box img, .preview-img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #050a14;
+      border: 1px solid var(--border);
+    }
+    .thumb-img {
+      width: 58px;
+      height: 58px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .preview-card {
+      background: var(--card-2);
+      border: 1px solid #38bdf844;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .preview-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--blue);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 8px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    .preview-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
+    .preview-meta { font-size: 0.8rem; color: var(--muted); }
+    .preview-coords {
+      font-family: ui-monospace, monospace;
+      font-size: 0.84rem;
+      color: #7dd3fc;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .item-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .place-title { font-weight: 700; font-size: 0.92rem; }
+    .meta { font-size: 0.78rem; color: var(--muted); }
+    .coords { font-family: ui-monospace, monospace; font-size: 0.8rem; color: var(--blue); }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    a.map-link { color: var(--blue); text-decoration: none; font-size: 0.82rem; font-weight: 600; }
+    a.map-link:hover { text-decoration: underline; }
+    details summary { cursor: pointer; color: var(--muted); font-size: 0.86rem; font-weight: 600; }
+    footer { text-align: center; color: var(--muted); font-size: 0.76rem; padding: 4px 0 14px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Fotos + GPS — Ultra Leve & Drive</h1>
+      <p class="sub">Compactação máxima automática (WebP/JPEG leve) para envio rápido mesmo em 3G/4G fraco e economia de espaço no Google Drive.</p>
+
+      <div class="row">
+        <div class="field">
+          <label for="photoInput">1. Tirar foto ou escolher imagem</label>
+          <input id="photoInput" type="file" accept="image/*" capture="environment" />
+        </div>
+      </div>
+
+      <div id="draftPhotoBox" class="draft-photo-box">
+        <img id="draftPhotoImg" alt="Pré-visualização" />
+        <div class="meta" id="draftPhotoInfo">Nenhuma imagem preparada.</div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="placeName">2. Descrição / Nome (opcional)</label>
+          <input id="placeName" type="text" placeholder="Ex.: CTO-04, Poste, Fachada..." />
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="btnSavePhotoGps" class="btn-save-main" type="button">Salvar Foto + GPS agora</button>
+      </div>
+
+      <div id="statusBox" class="status">Pronto. Pasta do Google Drive e Web App já configurados.</div>
+    </div>
+
+    <div class="card">
+      <h2>Card de Visualização</h2>
+      <div class="preview-card">
+        <span class="preview-badge">CARD DE VISUALIZAÇÃO</span>
+        <img id="previewImg" class="preview-img" style="display:none;" alt="Foto em destaque" />
+        <p class="preview-title" id="previewTitle">Nenhuma foto selecionada ainda</p>
+        <div class="preview-meta" id="previewMeta">Tire uma foto ou toque em "Ver no card" no histórico.</div>
+        <div class="preview-coords" id="previewCoords">Coordenadas: —</div>
+        <div class="actions-row" id="previewActions"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <details id="manualDetails">
+        <summary>Coordenadas manuais (se o GPS estiver bloqueado)</summary>
+        <div class="row">
+          <div class="field">
+            <label for="coordsPaste">Colar coordenadas (ex.: -23.4865, -46.7254)</label>
+            <input id="coordsPaste" type="text" placeholder="-23.4865, -46.7254" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="manualLat">Latitude</label>
+            <input id="manualLat" type="number" step="any" placeholder="-23.4865" />
+          </div>
+          <div class="field">
+            <label for="manualLng">Longitude</label>
+            <input id="manualLng" type="number" step="any" placeholder="-46.7254" />
+          </div>
+        </div>
+        <div class="row">
+          <button id="btnSaveManualWithPhoto" class="secondary" type="button">Salvar Foto com coords manuais</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Configuração Drive & Apps Script (já preenchido)</summary>
+        <div class="row">
+          <div class="field">
+            <label for="webhookUrl">URL do Web App (Google Apps Script)</label>
+            <input id="webhookUrl" type="url" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="driveFolderId">ID da pasta do Google Drive</label>
+            <input id="driveFolderId" type="text" />
+          </div>
+        </div>
+        <div class="row">
+          <button id="btnSaveConfig" class="secondary" type="button">Salvar configurações</button>
+          <button id="btnTestPing" class="secondary" type="button">Testar envio</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="item-top" style="margin-bottom: 8px;">
+        <h2 style="margin: 0;">Histórico (<span id="countBadge">0</span>)</h2>
+        <div class="actions-row" style="margin: 0;">
+          <button id="btnExportJson" class="secondary" type="button" style="padding: 6px 10px; font-size: 0.8rem;">JSON</button>
+          <button id="btnClearLocal" class="danger" type="button">Limpar</button>
+        </div>
+      </div>
+      <div id="historyList" class="list"></div>
+    </div>
+
+    <footer>
+      Fotos + GPS Ultra Leve • Versão 1.1 • Atualizado em 09/12/2026 21:03
+    </footer>
+  </div>
+
+  <script>
+    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyzQEKK6Mv0A5EH0UFy07xNMR-x0fDPw8WqHCLsTK_NlP7XNKHGiEl_uf3Tf4W5lCZatg/exec";
+    const DEFAULT_FOLDER_ID = "11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4";
+    const STORAGE_RECORDS_KEY = "foto_gps_leve_v1";
+    const STORAGE_WEBHOOK_KEY = "foto_gps_webhook_v1";
+    const STORAGE_FOLDER_KEY = "foto_gps_drive_folder_v1";
+
+    const photoInputEl = document.getElementById("photoInput");
+    const draftPhotoBoxEl = document.getElementById("draftPhotoBox");
+    const draftPhotoImgEl = document.getElementById("draftPhotoImg");
+    const draftPhotoInfoEl = document.getElementById("draftPhotoInfo");
+    const placeNameEl = document.getElementById("placeName");
+    const coordsPasteEl = document.getElementById("coordsPaste");
+    const manualLatEl = document.getElementById("manualLat");
+    const manualLngEl = document.getElementById("manualLng");
+    const manualDetailsEl = document.getElementById("manualDetails");
+    const webhookUrlEl = document.getElementById("webhookUrl");
+    const driveFolderIdEl = document.getElementById("driveFolderId");
+    const statusBoxEl = document.getElementById("statusBox");
+    const historyListEl = document.getElementById("historyList");
+    const countBadgeEl = document.getElementById("countBadge");
+
+    const btnSavePhotoGps = document.getElementById("btnSavePhotoGps");
+    const btnSaveManualWithPhoto = document.getElementById("btnSaveManualWithPhoto");
+    const btnSaveConfig = document.getElementById("btnSaveConfig");
+    const btnTestPing = document.getElementById("btnTestPing");
+    const btnExportJson = document.getElementById("btnExportJson");
+    const btnClearLocal = document.getElementById("btnClearLocal");
+
+    const previewImgEl = document.getElementById("previewImg");
+    const previewTitleEl = document.getElementById("previewTitle");
+    const previewMetaEl = document.getElementById("previewMeta");
+    const previewCoordsEl = document.getElementById("previewCoords");
+    const previewActionsEl = document.getElementById("previewActions");
+
+    let currentDraftPhoto = null;
+
+    function setStatus(msg, type = "") {
+      statusBoxEl.textContent = msg;
+      statusBoxEl.className = "status" + (type ? " " + type : "");
+    }
+
+    function loadRecords() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
+    }
+
+    function saveRecords(records) {
+      // Como as fotos são ultra leves (~35-65 KB), cabem dezenas sem pesar no navegador
+      const capped = records.slice(0, 30);
+      try {
+        localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(capped));
+      } catch {
+        localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(capped.slice(0, 10)));
+      }
+    }
+
+    function getWebhookUrl() {
+      const saved = localStorage.getItem(STORAGE_WEBHOOK_KEY);
+      return saved === null ? DEFAULT_WEBHOOK_URL : saved.trim();
+    }
+
+    function getDriveFolderId() {
+      const saved = localStorage.getItem(STORAGE_FOLDER_KEY);
+      return saved === null ? DEFAULT_FOLDER_ID : saved.trim();
+    }
+
+    function formatDateBr(isoStr) {
+      const d = new Date(isoStr);
+      return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleString("pt-BR");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function parseCoordsFromText(text) {
+      if (!text) return null;
+      const m = String(text).match(/(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)/);
+      if (!m) return null;
+      const lat = parseFloat(m[1].replace(",", "."));
+      const lng = parseFloat(m[2].replace(",", "."));
+      if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+      return { lat, lng };
+    }
+
+    coordsPasteEl.addEventListener("input", () => {
+      const parsed = parseCoordsFromText(coordsPasteEl.value);
+      if (parsed) {
+        manualLatEl.value = parsed.lat;
+        manualLngEl.value = parsed.lng;
+      }
+    });
+
+    // Compressão ultra leve: máx 800px e qualidade 0.58 (WebP com fallback JPEG, ~30 a 65 KB por foto)
+    function compressUltraLight(file, maxDim = 800, quality = 0.58) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Falha ao ler imagem."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Imagem inválida."));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+
+            // Tenta WebP primeiro (mais leve que JPEG mantendo nitidez); se não suportar, usa JPEG
+            let mimeType = "image/webp";
+            let dataUrl = canvas.toDataURL(mimeType, quality);
+            let ext = "webp";
+            if (!dataUrl.startsWith("data:image/webp")) {
+              mimeType = "image/jpeg";
+              dataUrl = canvas.toDataURL(mimeType, quality);
+              ext = "jpg";
+            }
+
+            const base64 = dataUrl.split(",")[1];
+            const sizeKB = Math.max(1, Math.round((base64.length * 3) / 4 / 1024));
+            const safeBase = (file.name || "foto").replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 24);
+            const fileName = `${safeBase}_${Date.now()}.${ext}`;
+
+            resolve({ dataUrl, base64, mimeType, fileName, sizeKB, width, height });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    photoInputEl.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      setStatus("Compactando imagem no modo ultra leve...", "");
+      try {
+        currentDraftPhoto = await compressUltraLight(file);
+        draftPhotoImgEl.src = currentDraftPhoto.dataUrl;
+        draftPhotoInfoEl.textContent = `${currentDraftPhoto.fileName} • ${currentDraftPhoto.width}×${currentDraftPhoto.height} • ${currentDraftPhoto.sizeKB} KB`;
+        draftPhotoBoxEl.classList.add("active");
+        setStatus(`Foto compactada (${currentDraftPhoto.sizeKB} KB)! Toque em "Salvar Foto + GPS agora".`, "ok");
+      } catch (err) {
+        currentDraftPhoto = null;
+        draftPhotoBoxEl.classList.remove("active");
+        setStatus(err.message, "err");
+      }
+    });
+
+    function renderPreviewCard(item) {
+      if (!item) {
+        previewImgEl.style.display = "none";
+        previewImgEl.removeAttribute("src");
+        previewTitleEl.textContent = "Nenhuma foto selecionada ainda";
+        previewMetaEl.textContent = 'Tire uma foto ou toque em "Ver no card" no histórico.';
+        previewCoordsEl.textContent = "Coordenadas: —";
+        previewActionsEl.innerHTML = "";
+        return;
+      }
+
+      if (item.photoDataUrl) {
+        previewImgEl.src = item.photoDataUrl;
+        previewImgEl.style.display = "block";
+      } else {
+        previewImgEl.style.display = "none";
+      }
+
+      const title = item.label ? escapeHtml(item.label) : escapeHtml(item.fileName || "Foto");
+      const syncBadge = item.onlineSynced ? "Enviado ao Drive" : "Local";
+      const hasCoords = typeof item.lat === "number" && typeof item.lng === "number";
+      const accText = !hasCoords ? "Sem GPS" : (item.manual ? "Manual" : `±${Math.round(item.accuracy || 0)}m`);
+      const sizeText = item.sizeKB ? ` • ${item.sizeKB} KB` : "";
+
+      previewTitleEl.textContent = title;
+      previewMetaEl.textContent = `${formatDateBr(item.timestamp)} • ${accText}${sizeText} • ${syncBadge}`;
+      previewCoordsEl.textContent = hasCoords
+        ? `Coordenadas: ${item.lat.toFixed(6)}, ${item.lng.toFixed(6)}`
+        : "Coordenadas: não capturadas";
+
+      const links = [];
+      if (hasCoords) {
+        links.push(`<a class="map-link" href="https://www.google.com/maps?q=${encodeURIComponent(item.lat + "," + item.lng)}" target="_blank" rel="noopener noreferrer">Maps</a>`);
+      }
+      if (item.driveUrl) {
+        links.push(`<a class="map-link" href="${escapeHtml(item.driveUrl)}" target="_blank" rel="noopener noreferrer">Drive</a>`);
+      }
+      if (item.photoDataUrl) {
+        links.push(`<a class="map-link" href="${item.photoDataUrl}" download="${escapeHtml(item.fileName || "foto.webp")}">Baixar</a>`);
+      }
+      previewActionsEl.innerHTML = links.join(" • ");
+    }
+
+    window.selectRecordInCard = function(id) {
+      const found = loadRecords().find((r) => r.id === id);
+      if (found) renderPreviewCard(found);
+    };
+
+    window.deleteRecord = function(id) {
+      saveRecords(loadRecords().filter((r) => r.id !== id));
+      renderHistory();
+      setStatus("Removido do histórico local.", "");
+    };
+
+    function renderHistory() {
+      const records = loadRecords();
+      countBadgeEl.textContent = String(records.length);
+
+      if (!records.length) {
+        historyListEl.innerHTML = '<p class="sub">Nenhuma foto salva ainda.</p>';
+        renderPreviewCard(null);
+        return;
+      }
+
+      renderPreviewCard(records[0]);
+
+      historyListEl.innerHTML = records.map((item) => {
+        const title = item.label ? escapeHtml(item.label) : escapeHtml(item.fileName || "Foto");
+        const syncBadge = item.onlineSynced ? "Drive" : "Local";
+        const hasCoords = typeof item.lat === "number" && typeof item.lng === "number";
+        const coordsLine = hasCoords ? `${item.lat.toFixed(6)}, ${item.lng.toFixed(6)}` : "Sem GPS";
+        const mapsLink = hasCoords
+          ? `<a class="map-link" href="https://www.google.com/maps?q=${encodeURIComponent(item.lat + "," + item.lng)}" target="_blank" rel="noopener noreferrer">Maps</a>`
+          : "";
+        const driveLink = item.driveUrl
+          ? `<a class="map-link" href="${escapeHtml(item.driveUrl)}" target="_blank" rel="noopener noreferrer">Drive</a>`
+          : "";
+
+        return `
+          <div class="item">
+            ${item.photoDataUrl ? `<img class="thumb-img" src="${item.photoDataUrl}" alt="" loading="lazy" />` : ""}
+            <div class="item-body">
+              <div class="item-top">
+                <div>
+                  <div class="place-title">${title}</div>
+                  <div class="meta">${escapeHtml(formatDateBr(item.timestamp))} • ${item.sizeKB || "?"} KB • ${syncBadge}</div>
+                </div>
+                <div class="actions-row" style="margin: 0;">
+                  <button class="secondary" type="button" style="padding: 5px 8px; font-size: 0.78rem;" onclick="selectRecordInCard('${escapeHtml(item.id)}')">Card</button>
+                  <button class="danger" type="button" onclick="deleteRecord('${escapeHtml(item.id)}')">Excluir</button>
+                </div>
+              </div>
+              <div class="coords">${coordsLine}</div>
+              <div class="actions-row">${mapsLink} ${driveLink}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function sendToWebhook(url, payload) {
+      const isAppsScript = url.includes("script.google.com");
+      const bodyStr = JSON.stringify(payload);
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": isAppsScript ? "text/plain;charset=utf-8" : "application/json" },
+          body: bodyStr
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        let data = null;
+        try { data = await res.json(); } catch {}
+        return { ok: true, mode: "cors", data };
+      } catch (err) {
+        if (!isAppsScript) throw err;
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: bodyStr
+        });
+        return { ok: true, mode: "no-cors", data: null };
+      }
+    }
+
+    async function persistPhotoRecord(coordsObj) {
+      if (!currentDraftPhoto) {
+        setStatus("Primeiro tire ou escolha uma foto.", "err");
+        return;
+      }
+
+      const webhook = getWebhookUrl();
+      const folderId = getDriveFolderId();
+      const nowIso = new Date().toISOString();
+      const recId = "foto_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+      const record = {
+        id: recId,
+        type: "foto_gps",
+        label: placeNameEl.value.trim(),
+        fileName: currentDraftPhoto.fileName,
+        mimeType: currentDraftPhoto.mimeType,
+        sizeKB: currentDraftPhoto.sizeKB,
+        photoDataUrl: currentDraftPhoto.dataUrl,
+        lat: coordsObj ? coordsObj.lat : null,
+        lng: coordsObj ? coordsObj.lng : null,
+        accuracy: coordsObj ? coordsObj.accuracy : null,
+        manual: coordsObj ? Boolean(coordsObj.manual) : false,
+        timestamp: nowIso,
+        onlineSynced: false,
+        driveUrl: ""
+      };
+
+      if (webhook) {
+        setStatus(`Enviando ${record.sizeKB} KB para o Google Drive...`, "");
+        try {
+          const result = await sendToWebhook(webhook, {
+            type: "foto_gps",
+            id: record.id,
+            label: record.label,
+            fileName: record.fileName,
+            mimeType: record.mimeType,
+            imageBase64: currentDraftPhoto.base64,
+            folderId: folderId || undefined,
+            lat: record.lat,
+            lng: record.lng,
+            accuracy: record.accuracy,
+            manual: record.manual,
+            timestamp: record.timestamp
+          });
+          record.onlineSynced = true;
+          if (result.data && result.data.fileUrl) record.driveUrl = result.data.fileUrl;
+          setStatus(`Foto (${record.sizeKB} KB) enviada para a pasta do Google Drive!`, "ok");
+        } catch (err) {
+          setStatus("Salvo localmente, mas falhou o envio online (" + err.message + ").", "err");
+        }
+      } else {
+        setStatus("Salvo no histórico local.", "ok");
+      }
+
+      const current = loadRecords();
+      current.unshift(record);
+      saveRecords(current);
+
+      currentDraftPhoto = null;
+      photoInputEl.value = "";
+      placeNameEl.value = "";
+      draftPhotoBoxEl.classList.remove("active");
+      renderHistory();
+    }
+
+    btnSavePhotoGps.addEventListener("click", () => {
+      if (!currentDraftPhoto) {
+        setStatus("Selecione ou tire uma foto primeiro.", "err");
+        return;
+      }
+
+      const pasted = parseCoordsFromText(coordsPasteEl.value);
+      const mLat = pasted ? pasted.lat : parseFloat(String(manualLatEl.value).replace(",", "."));
+      const mLng = pasted ? pasted.lng : parseFloat(String(manualLngEl.value).replace(",", "."));
+      const hasManual = !Number.isNaN(mLat) && !Number.isNaN(mLng) && mLat >= -90 && mLat <= 90 && mLng >= -180 && mLng <= 180;
+
+      if (!navigator.geolocation) {
+        if (hasManual) persistPhotoRecord({ lat: mLat, lng: mLng, accuracy: null, manual: true });
+        else { manualDetailsEl.open = true; persistPhotoRecord(null); }
+        return;
+      }
+
+      btnSavePhotoGps.disabled = true;
+      setStatus("Obtendo GPS...", "");
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          await persistPhotoRecord({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy,
+            manual: false
+          });
+          btnSavePhotoGps.disabled = false;
+        },
+        async (err) => {
+          btnSavePhotoGps.disabled = false;
+          if (hasManual) {
+            await persistPhotoRecord({ lat: mLat, lng: mLng, accuracy: null, manual: true });
+          } else {
+            if ((err && err.message || "").toLowerCase().includes("permissions policy")) manualDetailsEl.open = true;
+            setStatus("GPS indisponível (" + (err.message || "erro") + "). Enviando foto sem GPS...", "warn");
+            await persistPhotoRecord(null);
+          }
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+    btnSaveManualWithPhoto.addEventListener("click", async () => {
+      if (!currentDraftPhoto) {
+        setStatus("Selecione ou tire uma foto primeiro.", "err");
+        return;
+      }
+      const pasted = parseCoordsFromText(coordsPasteEl.value);
+      const lat = pasted ? pasted.lat : parseFloat(String(manualLatEl.value).replace(",", "."));
+      const lng = pasted ? pasted.lng : parseFloat(String(manualLngEl.value).replace(",", "."));
+      if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        setStatus("Coordenadas inválidas.", "err");
+        return;
+      }
+      await persistPhotoRecord({ lat, lng, accuracy: null, manual: true });
+    });
+
+    btnSaveConfig.addEventListener("click", () => {
+      localStorage.setItem(STORAGE_WEBHOOK_KEY, webhookUrlEl.value.trim());
+      localStorage.setItem(STORAGE_FOLDER_KEY, driveFolderIdEl.value.trim());
+      setStatus("Configurações salvas.", "ok");
+    });
+
+    btnTestPing.addEventListener("click", async () => {
+      const val = webhookUrlEl.value.trim() || getWebhookUrl();
+      if (!val) { setStatus("Informe a URL antes de testar.", "err"); return; }
+      setStatus("Testando envio...", "");
+      try {
+        await sendToWebhook(val, { type: "ping_teste", timestamp: new Date().toISOString() });
+        setStatus("Teste enviado! Confira a planilha.", "ok");
+      } catch (err) {
+        setStatus("Falha no teste: " + err.message, "err");
+      }
+    });
+
+    btnExportJson.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(loadRecords(), null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "historico_fotos_gps_leve.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnClearLocal.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_RECORDS_KEY);
+      renderHistory();
+      setStatus("Histórico limpo.", "");
+    });
+
+    webhookUrlEl.value = getWebhookUrl();
+    driveFolderIdEl.value = getDriveFolderId();
+    renderHistory();
+  </script>
+</body>
+</html>
