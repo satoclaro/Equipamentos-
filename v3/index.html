@@ -90,7 +90,6 @@
 
 <section class="card" id="sec-foto">
   <h2>Foto da atividade</h2>
-  <p class="sub">Funciona com print ou foto da tela do app da WO. O nome do cliente é a linha logo acima do “Contrato” na tela — a primeira linha pode ser outra coisa (cabeçalho, status). A leitura (OCR) roda no próprio aparelho — a foto só sai do celular quando você toca em <b>Enviar</b>.</p>
 
   <label class="photo-btn">
     📷 Tirar foto ou escolher da galeria
@@ -121,39 +120,14 @@
 
 <section class="card" id="sec-dados">
   <h2>Dados da atividade</h2>
-  <p class="sub">Confira e corrija o que for preciso antes de enviar. Os campos abaixo são as colunas da planilha.</p>
   <div class="grid" id="formGrid"><!-- campos gerados pelo script --></div>
   <div class="row-btns">
     <button type="button" class="btn" id="btnLimparForm">Limpar formulário</button>
   </div>
 </section>
 
-<details class="cfg" id="cfgBox">
-  <summary>⚙️ Configuração do Google (Web App, planilha e pasta)</summary>
-  <div class="inner">
-    <p>O envio usa um <b>Apps Script</b> seu, publicado como Web App. Ele grava na planilha <b>“os2”</b> do seu Drive e devolve os links. A URL do Web App abaixo <b>já vem preenchida e fixa</b> — não precisa colar a cada sessão; só troque se um dia você reimplantar o script e ganhar uma URL nova. As fotos são guardadas na pasta que você indicou: <a href="https://drive.google.com/drive/folders/11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4?usp=drive_link" target="_blank" rel="noopener"><b>abrir a pasta no Drive</b></a> — o ID dela já vem preenchido abaixo (e também é o padrão dentro do Code.gs, então funciona mesmo se o campo for apagado).</p>
-    <div class="grid">
-      <label class="field full"><span>URL do Web App (Apps Script) — já vem preenchida</span>
-        <input type="url" id="cfgUrl" value="https://script.google.com/macros/s/AKfycbzaUzLOD77xPuSO7C-X-wS399eymiKSXXQ1uSVJe5lyONn15O-WTKboJAJ0wAvPYr0/exec" placeholder="https://script.google.com/macros/s/AKfyc.../exec" autocomplete="off" />
-      </label>
-      <label class="field"><span>ID da planilha (opcional — em branco, o script usa a planilha “os2”)</span>
-        <input type="text" id="cfgSheet" placeholder="Em branco = automático" autocomplete="off" />
-      </label>
-      <label class="field"><span>ID da pasta do Drive — as fotos vão para esta pasta</span>
-        <input type="text" id="cfgFolder" value="11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4" autocomplete="off" />
-      </label>
-    </div>
-    <div class="row-btns">
-      <button type="button" class="btn" id="btnPing">Testar conexão</button>
-      <button type="button" class="btn" id="btnCopiarGs">Copiar código do Apps Script (.gs)</button>
-    </div>
-    <div class="status" id="cfgStatus" role="status"></div>
-  </div>
-</details>
-
 <section class="card" id="sec-envio">
   <h2>Enviar para o Google</h2>
-  <p class="sub">Envia os 13 campos para a planilha e a foto (comprimida, até 1280 px) para <a href="https://drive.google.com/drive/folders/11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4?usp=drive_link" target="_blank" rel="noopener">a pasta do Drive que você indicou</a>, com o nome <code style="background:var(--chip);padding:1px 5px;border-radius:5px">WO_contrato_data.jpg</code>.</p>
   <button type="button" class="btn primary big" id="btnEnviar">⬆ Enviar dados + foto</button>
   <div class="row-btns">
     <button type="button" class="btn" id="btnCsvLinha">Baixar esta linha em CSV</button>
@@ -163,7 +137,6 @@
 
 <section class="card" id="sec-historico">
   <h2>Histórico geral</h2>
-  <p class="sub">Todas as atividades arquivadas, de qualquer dia — não só as desta sessão. Cada envio fica arquivado na planilha <b>“os2”</b>; toque em <b>Carregar histórico da planilha</b> para trazer de volta tudo o que já foi arquivado, e em <b>Carregar</b> num registro para devolvê-lo ao formulário. Importar e Exportar guardam o histórico completo em arquivo (JSON, CSV ou PDF).</p>
   <div class="row-btns" style="margin-top:0">
     <button type="button" class="btn green" id="btnHistPlanilha">Carregar histórico da planilha</button>
     <label class="btn" style="cursor:pointer">Importar<input type="file" id="importFile" class="sr" accept=".json,.csv,application/json,text/csv" /></label>
@@ -177,7 +150,7 @@
 </section>
 
 <footer>
-  Captura Atividade WO · A leitura da foto (OCR) acontece no aparelho; dados e foto só são enviados quando você toca em Enviar, para o seu próprio Google Drive/Planilha.
+  Criado por: Fernando Sato - Versão 1.2 - 10/12/2026 23:54
 </footer>
 
 </div>
@@ -185,23 +158,24 @@
 <template id="gsCode">/**
  * Captura Atividade WO — Apps Script (Code.gs)
  * Recebe os dados + a foto do HTML, grava uma linha na planilha
- * "os2" (aba "os2") e salva a foto na pasta do Drive indicada em
- * PASTA_ID_PADRAO (a pasta do link enviado pelo usuario).
+ * "os2" (aba "os2"), aberta pelo ID fixo em PLANILHA_ID_PADRAO, e
+ * salva a foto na pasta do Drive indicada em PASTA_ID_PADRAO.
  *
  * COMO USAR:
  * 1) script.google.com > Novo projeto > cole este codigo > Salvar.
- * 2) Execute a funcao "configurar" uma vez e autorize (acha a planilha
- *    "os2"; as fotos vao para a pasta de PASTA_ID_PADRAO).
+ * 2) Execute a funcao "configurar" uma vez e autorize (abre a planilha
+ *    "os2" pelo ID fixo; as fotos vao para a pasta de PASTA_ID_PADRAO).
  * 3) Implantar > Nova implantacao > App da Web > acesso "Qualquer pessoa".
- * 4) A URL /exec ja vem preenchida na pagina HTML, em "Configuracao
- *    do Google" — so troque la se a implantacao gerar uma URL nova.
+ * 4) A URL /exec ja vem fixa na pagina HTML.
  */
 
 var NOME_PLANILHA = 'os2';
 var NOME_PASTA = 'Fotos Atividades WO';
 var ABA = 'os2';
-// Pasta do Drive que recebe as fotos (link enviado pelo usuario).
-// E o destino padrao: so muda se a pagina enviar outro ID.
+// Planilha "os2" — ID fixo, definido pelo usuario. E ele que o script
+// abre (nao e pasta do Drive).
+var PLANILHA_ID_PADRAO = '1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM';
+// Pasta do Drive que recebe as fotos — ID fixo (a mesma do Print + GPS).
 var PASTA_ID_PADRAO = '11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
 
 var CABECALHOS = ['Data do Envio','Nome','Contrato','Número da WO','ID da Atividade',
@@ -211,6 +185,7 @@ var CABECALHOS = ['Data do Envio','Nome','Contrato','Número da WO','ID da Ativi
 function obterPlanilha(idOpcional) {
   var ss = null;
   if (idOpcional) { try { ss = SpreadsheetApp.openById(idOpcional); } catch (e) { ss = null; } }
+  if (!ss && PLANILHA_ID_PADRAO) { try { ss = SpreadsheetApp.openById(PLANILHA_ID_PADRAO); } catch (e) { ss = null; } }
   if (!ss) {
     // So abre arquivo que for Planilha Google de verdade — um "os2.xlsx"
     // no Drive nao pode ser aberto como planilha e derrubava o envio.
@@ -581,33 +556,14 @@ function baixar(nome, conteudo, tipo){
   a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
 }
-$('btnCopiarGs').addEventListener('click', function(){
-  var code = gsCode();
-  function ok(){ showStatus('cfgStatus','ok','Código do Apps Script copiado. Cole em script.google.com (Novo projeto).'); }
-  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(code).then(ok, function(){ showStatus('cfgStatus','warn','Não consegui copiar automaticamente. Tente de novo.'); }); }
-  else showStatus('cfgStatus','warn','Cópia automática indisponível neste navegador.');
-});
-
 /* ---------- Envio ao Google ---------- */
-// URL fixa do Web App: já vem preenchida no campo e vale como padrão mesmo
-// se o campo for apagado — não precisa colar a cada sessão.
+// URL fixa do Web App, ID fixo da planilha "os2" e ID fixo da pasta do
+// Drive — nada para configurar na pagina: o envio usa sempre estes
+// destinos. (O ID 1K6A... e da PLANILHA os2, nao da pasta.)
 var URL_WEBAPP_PADRAO = 'https://script.google.com/macros/s/AKfycbzaUzLOD77xPuSO7C-X-wS399eymiKSXXQ1uSVJe5lyONn15O-WTKboJAJ0wAvPYr0/exec';
-function webAppUrl(){ return $('cfgUrl').value.trim() || URL_WEBAPP_PADRAO; }
-
-$('btnPing').addEventListener('click', function(){
-  var url = webAppUrl();
-  if (!url){ showStatus('cfgStatus','warn','Cole primeiro a URL do Web App (termina em /exec).'); return; }
-  showStatus('cfgStatus','info','Testando…');
-  fetch(url, {method:'GET'}).then(function(r){ return r.text(); }).then(function(t){
-    if (t.indexOf('Captura Atividade WO') >= 0 || t.indexOf('"ok":true') >= 0 || t.indexOf('"ok": true') >= 0){
-      showStatus('cfgStatus','ok','Conexão OK — o Web App respondeu. Pode enviar.');
-    } else {
-      showStatus('cfgStatus','warn','A URL respondeu, mas não reconheci a resposta do script da WO. Confira se implantou o Code.gs deste pacote como App da Web.');
-    }
-  }).catch(function(){
-    showStatus('cfgStatus','warn','Não consegui ler a resposta (o navegador pode bloquear a leitura mesmo com o script certo). Se a implantação foi feita com acesso “Qualquer pessoa”, tente um envio real e confira na planilha.');
-  });
-});
+var PLANILHA_ID_FIXO = '1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM';
+var PASTA_ID_FIXO = '11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
+function webAppUrl(){ return URL_WEBAPP_PADRAO; }
 
 $('btnCsvLinha').addEventListener('click', function(){
   var d = getData();
@@ -648,7 +604,7 @@ $('btnHistPlanilha').addEventListener('click', function(){
     var resp = null;
     try { resp = JSON.parse(t); } catch(e) {}
     if (!resp || !resp.ok || !Array.isArray(resp.registros)){
-      showStatus('histStatus','warn','Não consegui ler o histórico da planilha. Para isso funcionar, o script implantado precisa ser o Code.gs atualizado: copie o código em <b>“Configuração do Google”</b> (botão “Copiar código do Apps Script”), cole no script.google.com e reimplante como <b>nova versão</b>.');
+      showStatus('histStatus','warn','Não consegui ler o histórico da planilha. Para isso funcionar, o script implantado no script.google.com precisa ser o Code.gs atualizado — cole o código novo e reimplante como <b>nova versão</b>.');
       return;
     }
     var chaves = {};
@@ -673,7 +629,7 @@ $('btnHistPlanilha').addEventListener('click', function(){
   })
   .catch(function(){
     fim();
-    showStatus('histStatus','err','Não consegui acessar o Web App para ler a planilha. Confira a internet e a URL em “Configuração do Google”.');
+    showStatus('histStatus','err','Não consegui acessar o Web App para ler a planilha. Confira a internet e tente de novo.');
   });
 });
 function renderHist(){
@@ -870,25 +826,13 @@ $('btnEnviar').addEventListener('click', function(){
     return;
   }
   var url = webAppUrl();
-  if (!url){
-    showStatus('sendStatus','warn','Falta a URL do Web App. Abra <b>“Configuração do Google”</b> acima, confira a URL do seu Apps Script e toque em Enviar de novo. Sem ela, use “Baixar esta linha em CSV” para guardar o registro.');
-    $('cfgBox').open = true;
-    return;
-  }
   var btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
   var payload = {};
   FIELDS.forEach(function(f){ payload[f.key] = d[f.key]; });
-  var sheetId = $('cfgSheet').value.trim();
-  if (sheetId && (sheetId.length > 44 || /[^\w-]/.test(sheetId))){
-    // ID de planilha do Google tem 44 caracteres. Um ID maior que isso é
-    // colagem errada e fazia o script responder "Illegal spreadsheet id",
-    // derrubando o envio (e o registro nunca chegava ao histórico).
-    // Ignora o campo: o script acha a planilha "os2" pelo nome.
-    sheetId = '';
-    showStatus('cfgStatus','warn','O ID da planilha na configuração não é válido e foi ignorado — o script vai usar a planilha “os2” pelo nome.');
-  }
-  payload.planilhaId = sheetId;
-  payload.pastaId = $('cfgFolder').value.trim();
+  // Planilha: ID fixo da "os2" (PLANILHA_ID_FIXO), que o script abre
+  // direto — sem procurar por nome. Pasta: ID fixo da pasta das fotos.
+  payload.planilhaId = PLANILHA_ID_FIXO;
+  payload.pastaId = PASTA_ID_FIXO;
   if (fotoAtual){
     payload.fotoBase64 = fotoAtual.base64;
     payload.fotoNome = nomeFotoSugerido(d);
@@ -927,7 +871,7 @@ $('btnEnviar').addEventListener('click', function(){
     })
     .catch(function(){
       fim();
-      showStatus('sendStatus','err','O envio falhou — sem conexão ou URL inválida. Confira a internet e a URL do Web App na configuração.');
+      showStatus('sendStatus','err','O envio falhou — sem conexão. Confira a internet e tente de novo.');
     });
   });
 });

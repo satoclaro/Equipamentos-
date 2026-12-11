@@ -34,12 +34,11 @@ linha, que pode ser cabeçalho); se vier um "Nome:" escrito, vale ele.
    11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4 (não cria outra pasta).
 4. Implantar > Nova implantação > App da Web, com acesso
    "Qualquer pessoa". Copie a URL gerada (termina em `/exec`).
-5. Abra o `index.html`, entre em "Configuração do Google", cole a URL
-   e toque em "Testar conexão".
+5. A URL do Web App e o ID da pasta já estão fixos na página e no
+   código — não precisa colar nada. Só suba o `index.html` novo na
+   pasta v1 do GitHub Pages.
 
-IDs próprios (opcional): se você já tiver uma planilha ou pasta, cole o ID
-dela nos campos opcionais da configuração — o ID é o trecho da URL entre
-`/d/` e `/edit` (planilha) ou após `/folders/` (pasta).
+A página manda o ID fixo da planilha "os2" (1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM) em todo envio; o script abre ela direto pelo ID.
 
 ## Uso no dia a dia
 
@@ -55,7 +54,7 @@ dela nos campos opcionais da configuração — o ID é o trecho da URL entre
 
 - O OCR roda no próprio aparelho (Tesseract.js, português). Foto reta,
   com a tela inteira e boa luz, lê melhor.
-- A configuração (URL do Web App) fica só na sessão aberta da página;
-  fechou, cole de novo. Nada é enviado antes de você tocar em Enviar.
+- A URL do Web App e o ID da pasta já vêm fixos na página e no código.
+  Nada é enviado antes de você tocar em Enviar.
 - Mudou o Code.gs depois de implantado? Faça Implantar > Gerenciar
   implantações > Editar > Nova versão, senão a URL roda o código antigo.
