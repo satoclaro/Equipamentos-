@@ -1,60 +1,192 @@
-# Captura Atividade WO
+# Configuração — Etapa 2 do banco de dados Claro
 
-App em HTML que lê a foto/print da tela de uma atividade (WO), extrai os campos
-com OCR, permite conferir e corrigir, e envia:
+A ideia do projeto é um banco de dados de clientes, equipamentos e
+localização, feito por partes. Etapa 1 foi a O.S (atividade do cliente).
+Esta é a Etapa 2: a configuração do equipamento (EMTA/ONT) daquele
+cliente, com a localização onde ele está.
 
-- os dados para uma planilha no Google Sheets ("os2");
-- a foto para uma pasta no Google Drive — a pasta indicada por você: https://drive.google.com/drive/folders/11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4 (ID 11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4, a mesma do Print + GPS).
+Seção nova, no mesmo padrão da O.S. Foto da etiqueta do EMTA/ONT, OCR
+preenche os campos, conferência na tela, GPS do local e envio para o
+Google.
+
+**Versão atual: 1.6 - 11/12/2026 09:08.** Só correção de rótulo: o
+README e a página citavam a versão errada do Code.gs em dois
+lugares, e o certo é v2.1 (o arquivo do pacote). Nenhuma mudança de
+funcionamento.
+
+## O que a O.S continua fazendo — sem mudar nada
+
+A função da O.S continua igual. A página da O.S (`os-index.html`, cópia
+da v1.4, sem nenhuma mudança) continua mandando para a aba **"os2"** da
+planilha "os2", com a foto para a mesma pasta do Drive. Não precisa
+subir a O.S de novo.
+
+A Configuração é uma seção à parte, no mesmo projeto: ela manda
+`tipo: "configuracao"` e cai na aba nova **"Configuracao"** da MESMA
+planilha "os2" (ID 1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM), e a
+foto da etiqueta vai para a MESMA pasta do Drive da O.S
+(11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4), junto com as outras fotos, com o
+nome `CFG_modelo_cmMac.jpg` (ex.: `CFG_CH8568_B4F2673430B5.jpg`).
 
 ## Arquivos do pacote
 
-- `index.html` — o app (abra no navegador do celular ou do PC).
-- `planilha-atividades-wo.csv` — modelo da planilha: só os cabeçalhos.
-  Pode ser importado no Google Sheets (Arquivo > Importar), mas o
-  normal é deixar o Apps Script criar a planilha sozinho (ver abaixo).
-- `Code.gs` — código do Google Apps Script que recebe os envios, cria a
-  planilha e a pasta e grava a foto.
+- `configuracao.html` — a seção Configuração (suba na pasta v1, ao lado
+  do `index.html` da O.S; o botão "← Seção O.S" volta para a O.S).
+- `os-index.html` — cópia da O.S v1.4, sem mudança. Só referência, não
+  precisa subir de novo.
+- `Code.gs` — v2.1, combinado (sem mudança nesta versão — os campos são os mesmos): atende a O.S (aba "os2") e a
+  Configuração (aba "Configuracao"). Substitui o Code.gs velho.
+- `configuracao.xlsx` — versão Excel, já com as 8 etiquetas que você
+  mandou preenchidas (aba "Configuracao"), mais 10 linhas em branco e
+  a aba "Como usar". Nome, Contrato e localização ficam em branco
+  porque não estão na etiqueta — Nome/Contrato são do cliente (para
+  amarrar com a O.S) e a localização é capturada no local, pelo GPS.
+- `configuracao.csv` — os mesmos cabeçalhos e as 8 linhas, em CSV.
 - `README.md` — este arquivo.
 
-## Campos capturados
+## Campos — Nome e Contrato mantidos
 
-Nome, Contrato, Número da WO, ID da Atividade, Código da Base,
-Tipo de Atividade, Status da Atividade, Data, Intervalo de Tempo,
-Contador de Log, Validação Baixa, Duração e Início - Fim.
-A planilha ganha ainda: Data do Envio, Arquivo da Foto e Link da Foto no Drive.
-O nome do cliente é a linha logo acima do "Contrato" na foto (não a primeira
-linha, que pode ser cabeçalho); se vier um "Nome:" escrito, vale ele.
+Nome e Contrato continuam no topo do formulário, como você pediu, e
+vão para a planilha junto com os dados da etiqueta. Eles não vêm do
+OCR (não estão na etiqueta) — preencha à mão para amarrar a
+configuração com a O.S daquele cliente.
 
-## Configuração (uma única vez)
+Depois deles, o OCR preenche: Fabricante, Modelo, DOCSIS, Serial
+(S/N), CM MAC, EMTA MAC, WiFi 2G MAC, WiFi 5G MAC, IP, Usuário do
+painel, Senha do painel, SSID 2.4GHz, Senha Wi-Fi 2.4GHz, SSID 5GHz,
+Senha Wi-Fi 5GHz, Fabricação e Alimentação.
 
-1. Baixe/descompacte o ZIP e abra o `Code.gs`.
-2. Em script.google.com, crie um Novo projeto, cole o código e salve.
-3. Execute a função `configurar` e autorize: ela cria a planilha
-   "os2" no seu Drive; as fotos vão para a pasta fixa
-   11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4 (não cria outra pasta).
-4. Implantar > Nova implantação > App da Web, com acesso
-   "Qualquer pessoa". Copie a URL gerada (termina em `/exec`).
-5. A URL do Web App e o ID da pasta já estão fixos na página e no
-   código — não precisa colar nada. Só suba o `index.html` novo na
-   pasta v1 do GitHub Pages.
+## Prioridade vital — usuário e senha do painel e do Wi-Fi (v1.2)
 
-A página manda o ID fixo da planilha "os2" (1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM) em todo envio; o script abre ela direto pelo ID.
+Esses 4 nunca podem faltar, porque são o que configura o EMTA/ONT do
+cliente: usuário e senha do painel 192.168.0.1, e rede (SSID) e senha
+do Wi-Fi. Na página eles ficam logo depois de Nome e Contrato, com ★
+e borda vermelha, e o envio fica bloqueado enquanto algum deles
+estiver vazio — ou com a senha do painel curta (8 dígitos ou menos,
+que quase sempre é a senha do Wi-Fi lida no lugar errado).
+
+Regras do OCR para esses campos (validadas nas 8 fotos + 4 fotos com
+erros simulados — 123 de 123 campos):
+- Usuário do painel e SSID começam sempre com "CLARO_" ou "NET_".
+  O OCR lê "_" como espaço, "-" ou ":", então "CLARO-3430B5",
+  "CLARO:3430B5" e "CLARO 3430B5" viram "CLARO_3430B5".
+- Usuário, SSID e senha do Wi-Fi derivam do CM MAC: usuário = prefixo
+  + últimos 6 do CM MAC, SSID 2G/5G = prefixo + 2G/5G + últimos 6,
+  senha Wi-Fi de 8 dígitos = últimos 8 do CM MAC, e a senha do painel
+  é o próprio CM MAC em vários modelos. Isso corrige 6 trocado por 8,
+  5 por 8 e B por 8 (e 0 por O): se o valor lido difere do derivado do
+  CM MAC em 1 ou 2 posições e só nessas trocas, vale o derivado.
+- Senha do painel tem sempre mais de 8 dígitos (nas 8 etiquetas:
+  12 ou 14). Senha do Wi-Fi tem 8 ou 10.
+
+## Mapa dos equipamentos e QR do Wi-Fi (v1.5)
+
+**Mapa:** na seção "Mapa dos equipamentos", toque em "Carregar mapa
+dos equipamentos". Cada equipamento com GPS aparece como um marcador,
+com modelo, contrato, CM MAC e Wi-Fi ao tocar nele. O mapa usa o
+histórico da aba "Configuracao" (os já enviados) mais o equipamento
+que está no formulário agora. Sem GPS no registro, ele não aparece
+no mapa — capture o GPS antes de enviar.
+
+**QR do Wi-Fi:** na seção "Wi-Fi do cliente", o QR gera sozinho
+quando a rede e a senha estão preenchidas (um para 2.4GHz e outro
+para 5GHz, se forem diferentes). O celular do cliente lê o QR com a
+câmera e conecta sem digitar a senha. Botões: "Baixar QR (PNG)"
+para imprimir ou mandar o arquivo, e "Enviar Wi-Fi no WhatsApp"
+que abre o WhatsApp com rede e senha escritas.
+
+## Acesso rápido acima do usuário do painel (v1.4)
+
+Logo acima do campo "Usuário do painel 192.168.0.1" ficam:
+- **🌐 Abrir painel 192.168.0.1** — botão que abre o painel
+  http://192.168.0.1 (não copia mais).
+- **Claro_123456789** — campo fixo embaixo do botão, só leitura,
+  com esse conteúdo sempre. Toca nele (ou no "📋 Copiar") e copia
+  para a área de transferência.
+
+O campo IP saiu da tela (v1.4). O IP continua indo para a planilha
+e para o CSV como valor fixo 192.168.0.1 — não precisa digitar.
+
+Correção v1.5: o campo "Usuário do painel" nunca vem preenchido com
+"Claro_123456789" — essa é a senha fixa, que tem campo próprio. O
+usuário fica vazio para completar como os outros. O campo fixo
+"Claro_123456789" agora é um campo normal, igual aos outros (rótulo
+"Senha fixa", só leitura, com botão Copiar). E o vermelho dos campos
+foi removido — os campos de acesso voltaram ao visual normal, sem
+borda vermelha nem ★. A validação continua: o envio segue bloqueado
+se faltar usuário ou senha do painel ou do Wi-Fi.
+
+## Copiar com um toque (v1.2)
+
+Nos campos de acesso (IP, usuário e senha do painel, rede e senha do
+Wi-Fi 2.4GHz e 5GHz), tocar no próprio campo ou no botão "📋 Copiar"
+copia o valor para a área de transferência, pronto para colar no
+painel 192.168.0.1 ou na configuração do Wi-Fi. A confirmação diz só
+qual campo foi copiado, sem mostrar a senha na tela.
+
+Regras do OCR (as mesmas do app da etiqueta, validadas nas 8 fotos):
+- Senha do painel é a "Senha:" abaixo do IP e do usuário, com mais de
+  8 caracteres. Em vários modelos ela é igual ao CM MAC.
+- Senha do Wi-Fi é a que vem abaixo do SSID/rede. Quando há uma só
+  senha Wi-Fi para as duas bandas, ela é repetida nas duas colunas.
+- "_" lido como espaço é rejuntado: `CLARO_ 2G3430B5` vira
+  `CLARO_2G3430B5`.
+- Senhas diferenciam maiúsculas de minúsculas — confira antes de
+  enviar (ex.: `yaXJZKnvJ8`, `R9U4VpNxCLpquvj`, `29TNKXwRJrnJ7yJ`,
+  `vHURGZAZTX`).
+
+## Ativar a seção nova (uma única vez)
+
+1. Em script.google.com, abra o projeto já implantado (o da URL
+   AKfycbw9Zw...) — o MESMO da O.S.
+2. Apague o Code.gs velho, cole o `Code.gs` v2.1 deste pacote e salve.
+3. Execute a função `configurar` uma vez e autorize: ela cria a aba
+   "Configuracao" na planilha "os2". A aba "os2" continua como está.
+4. Implantar > Gerenciar implantações > lápis na implantação da URL
+   AKfycbw9Zw... > em "Versão" escolha **"Nova versão"** > Implantar.
+   Tem que ser NOVA VERSÃO na MESMA implantação — criar uma
+   implantação nova gera outra URL e as páginas continuam chamando a
+   velha (foi o que aconteceu com a O.S). A URL /exec continua a
+   mesma nas duas páginas.
+5. Suba o `configuracao.html` na pasta v1, ao lado do `index.html`
+   da O.S. Pronto: foto da etiqueta, conferência e Enviar.
 
 ## Uso no dia a dia
 
-1. Toque em "Tirar foto ou escolher da galeria" e selecione a foto da atividade.
-2. Aguarde o OCR e confira os 13 campos; corrija o que a leitura trocou.
-   Se algum campo vier errado, o texto bruto lido fica visível na página:
-   corrija ali e toque em "Reaproveitar texto".
-3. Toque em "Enviar dados + foto". A linha entra na planilha e a foto
-   (comprimida até 1280 px) vai para a pasta, com nome
-   `WO_contrato_data.jpg`.
+1. Toque em "Tirar foto ou escolher da galeria" e selecione a foto
+   da etiqueta (reta, com a etiqueta inteira e boa luz).
+2. Aguarde o OCR e confira os campos; preencha Nome e Contrato e
+   toque em "Capturar GPS" (se o navegador bloquear o GPS, o botão não
+   trava — preencha latitude e longitude à mão).
+   Se algum campo vier errado, o texto bruto lido fica visível na
+   página: corrija ali e toque em "Reaproveitar texto".
+3. Toque em "Enviar dados + foto". A linha entra na aba
+   "Configuracao" (com latitude/longitude, quando houver GPS) e a foto
+   vai para a pasta do Drive, junto com as da O.S. O histórico da
+   página também carrega os arquivados ("Carregar histórico da
+   planilha") e exporta JSON, CSV e PDF.
 
-## Observações
+## As 8 etiquetas já lidas (no Excel)
 
-- O OCR roda no próprio aparelho (Tesseract.js, português). Foto reta,
-  com a tela inteira e boa luz, lê melhor.
-- A URL do Web App e o ID da pasta já vêm fixos na página e no código.
-  Nada é enviado antes de você tocar em Enviar.
-- Mudou o Code.gs depois de implantado? Faça Implantar > Gerenciar
-  implantações > Editar > Nova versão, senão a URL roda o código antigo.
+| Fabricante | Modelo | S/N | CM MAC | EMTA MAC |
+|---|---|---|---|---|
+| CBN | CH8568 | 722213128059 | B4F2673430B5 | B4F2673430B6 |
+| Technicolor | TC3106 | CP225133376 | F8D2ACF7A163 | F8D2ACF7A164 |
+| Arris | TG1692A | 510017065157* | A8F5DDEB8956 | A8F5DDEB8957 |
+| Kaon | CG3000 | F200011134B13A4 | 9877E7BA580F | 9877E7BA5813 |
+| Humax | HGJ310 | 1410576585C091409666 | C85D38D6DFCE | — |
+| Sagemcom | F@ST3896 | 929240951989 | 64FA2B662DAC | 64FA2B662DAF |
+| Arris | TG3442 | 532164014554 | A8705D8334AB | — |
+| Humax | HGB10R-02 | 11721985850042713604 | 942CB3DD3782 | 942CB3DD3786 |
+
+\* TG1692A: o S/N da etiqueta é o "BOX S/N". Não há outro S/N impresso.
+
+Campos em branco no Excel não são erro do OCR — a etiqueta não traz
+o dado impresso: HGJ310 e TG3442 não trazem EMTA MAC; TC3106 e TG3442
+não trazem a versão DOCSIS; TC3106 e F@ST3896 têm rede Wi-Fi única
+(um SSID e uma senha), então o 5GHz fica em branco.
+
+Teste do OCR: o leitor foi rodado contra a transcrição das 8 fotos e
+acertou 105 de 105 campos conferidos. Na prática, a foto no celular
+pode ler um dígito trocado (5 com 8, 0 com O) — confira os MACs e as
+senhas antes de enviar, como no app da etiqueta.

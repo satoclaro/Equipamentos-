@@ -1,0 +1,1282 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Configuração</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#eef1f4; --surface:#ffffff; --surface2:#f6f8fa; --ink:#17202a; --muted:#5d6d7e;
+    --line:#d5dbe1; --brand:#b5121b; --brand-ink:#ffffff; --ok:#1e7d32; --ok-bg:#e6f4ea;
+    --warn:#8a5a00; --warn-bg:#fdf3d7; --err:#b3261e; --err-bg:#fdecea; --info:#0b5394; --info-bg:#e8f1fb;
+    --chip:#eef1f4; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12161a; --surface:#1c2228; --surface2:#232b32; --ink:#eef2f5; --muted:#a7b3bd;
+      --line:#39434c; --brand:#e0343d; --ok:#7bc98a; --ok-bg:#1d3325; --warn:#f2c14e; --warn-bg:#3a2f14;
+      --err:#ff9d97; --err-bg:#3d2220; --info:#8fc1f5; --info-bg:#1d2f45; --chip:#232b32;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{font:inherit}
+  button,[role="button"],select,summary{min-height:44px}
+  input:not([type="checkbox"],[type="radio"]),textarea{min-height:44px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 14px 40px}
+  header.top{background:#20242a;color:#f2f4f6;margin:0 -14px;padding:18px 18px 16px}
+  @media (prefers-color-scheme: dark){header.top{background:#0b0e11}}
+  header.top h1{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:700}
+  header.top p{margin:0;font-size:14px;color:#c7ced4;max-width:60ch}
+  section.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px}
+  section.card h2{font-size:17px;margin:0 0 4px}
+  section.card .sub{font-size:13.5px;color:var(--muted);margin:0 0 12px;line-height:1.45}
+  .photo-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:12px;border:2px dashed var(--brand);background:var(--surface2);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;padding:12px}
+  .photo-btn input[type="file"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:15px}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+  .btn.green{background:var(--ok);border-color:var(--ok);color:#fff}
+  @media (prefers-color-scheme: dark){.btn.green{color:#0e1a11}}
+  .btn.big{width:100%;min-height:56px;font-size:17px}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .preview{display:none;margin-top:12px}
+  .preview.show{display:block}
+  .preview img{display:block;max-width:100%;max-height:420px;margin:0 auto;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#000}
+  .preview .fname{font-size:13px;color:var(--muted);text-align:center;margin-top:6px;word-break:break-all}
+  .status{border-radius:10px;padding:11px 13px;font-size:14px;line-height:1.5;margin-top:12px;display:none}
+  .status.show{display:block}
+  .status.ok{background:var(--ok-bg);color:var(--ink);border:1px solid var(--ok)}
+  .status.warn{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn)}
+  .status.err{background:var(--err-bg);color:var(--ink);border:1px solid var(--err)}
+  .status.info{background:var(--info-bg);color:var(--ink);border:1px solid var(--info)}
+  .status a{color:inherit;font-weight:700}
+  progress{width:100%;height:10px;margin-top:10px;display:none}
+  progress.show{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:640px){.grid{grid-template-columns:1fr 1fr}.grid .full{grid-column:1/-1}}
+  label.field{display:block}
+  label.field span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+  label.field input,label.field textarea,label.field select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:10px 12px;font-size:16px}
+  label.field textarea{min-height:74px;resize:vertical;line-height:1.4}
+  label.field input:focus,label.field textarea:focus{outline:2px solid var(--info);outline-offset:1px}
+  .filled-note{font-size:12.5px;color:var(--ok);font-weight:600;min-height:16px;margin-top:2px}
+  .copy-row{display:flex;gap:8px}
+  .copy-row input{flex:1;min-width:0}
+  .copy-btn{flex:0 0 auto;min-height:44px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
+  .copy-btn.copiado{background:var(--ok-bg);border-color:var(--ok)}
+  #map{height:320px;border-radius:10px;border:1px solid var(--line);z-index:0}
+  .qr-box{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+  .qr-item{text-align:center}
+  .qr-item img,.qr-item canvas{display:block;margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px}
+  .qr-item .qr-legenda{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
+  details.cfg{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+  details.cfg summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:15px}
+  details.cfg .inner{padding:0 16px 16px}
+  details.cfg p{font-size:13.5px;color:var(--muted);line-height:1.5}
+  details.cfg code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:12.5px;word-break:break-all}
+  .hist{margin-top:6px}
+  .hist-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;background:var(--surface2);font-size:14px;line-height:1.5}
+  .hist-item b{font-size:15px}
+  .hist-item .meta{color:var(--muted);font-size:13px}
+  .hist-empty{font-size:14px;color:var(--muted)}
+  footer{margin-top:22px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>Configuração</h1>
+</header>
+<p style="margin:10px 0 0"><a class="btn" href="index.html" style="text-decoration:none">← Seção O.S</a></p>
+
+<section class="card" id="sec-foto">
+  <label class="photo-btn">
+    📷 Tirar foto ou escolher da galeria
+    <input type="file" id="fileInput" accept="image/*" />
+  </label>
+  <button type="button" class="btn primary big" id="btnEnviarTopo" style="margin-top:10px">⬆ Enviar dados + foto</button>
+  <div class="status" id="sendStatusTop" role="status"></div>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnReocr">Ler a foto de novo</button>
+    <button type="button" class="btn" id="btnLimparFoto">Limpar foto</button>
+  </div>
+
+  <div class="preview" id="previewBox">
+    <img id="previewImg" alt="Foto da atividade selecionada" />
+    <div class="fname" id="previewName"></div>
+  </div>
+
+  <progress id="ocrProgress" max="1" value="0"></progress>
+  <div class="status" id="ocrStatus" role="status"></div>
+
+  <details style="margin-top:12px">
+    <summary style="cursor:pointer;font-weight:600;padding:8px 0">Ver texto bruto lido pelo OCR</summary>
+    <textarea id="rawText" rows="8" style="width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);padding:10px;font-size:13px" placeholder="O texto lido da foto aparece aqui. Se algum campo falhar, você pode corrigir o texto e tocar em “Reaproveitar texto”."></textarea>
+    <div class="row-btns">
+      <button type="button" class="btn" id="btnReparse">Reaproveitar texto</button>
+    </div>
+  </details>
+</section>
+
+<section class="card" id="sec-dados">
+  <h2>Localização</h2>
+  <p class="sub">GPS do local onde o equipamento está. Se o navegador bloquear, o botão não trava: preencha latitude e longitude à mão.</p>
+  <div class="row-btns" style="margin-top:0">
+    <button type="button" class="btn" id="btnGps">📍 Capturar GPS</button>
+  </div>
+  <div class="status" id="gpsStatus" role="status"></div>
+  <div class="status" id="copyStatus" role="status"></div>
+  <div class="grid" id="formGrid"><!-- campos gerados pelo script --></div>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnLimparForm">Limpar formulário</button>
+  </div>
+</section>
+
+<section class="card" id="sec-wifi">
+  <h2>Wi-Fi do cliente</h2>
+  <p class="sub">QR para o cliente conectar sem digitar a senha. Gera sozinho quando a rede e a senha do Wi-Fi estão preenchidas.</p>
+  <div class="qr-box" id="qrBox">
+    <div class="qr-item"><div id="qr24"></div><div class="qr-legenda" id="qr24Legenda"></div></div>
+    <div class="qr-item"><div id="qr5"></div><div class="qr-legenda" id="qr5Legenda"></div></div>
+  </div>
+  <p class="hist-empty" id="qrVazio">Preencha a rede e a senha do Wi-Fi (2.4GHz ou 5GHz) para gerar o QR.</p>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnQrBaixar">Baixar QR (PNG)</button>
+    <button type="button" class="btn green" id="btnQrWhats">Enviar Wi-Fi no WhatsApp</button>
+  </div>
+  <div class="status" id="qrStatus" role="status"></div>
+</section>
+
+<section class="card" id="sec-mapa">
+  <h2>Mapa dos equipamentos</h2>
+  <p class="sub">Cada equipamento com GPS aparece aqui, com modelo, contrato e rede Wi-Fi. Toque em um marcador para ver os dados.</p>
+  <div class="row-btns" style="margin-top:0">
+    <button type="button" class="btn green" id="btnMapa">Carregar mapa dos equipamentos</button>
+  </div>
+  <div id="map" style="margin-top:12px;display:none"></div>
+  <div class="status" id="mapaStatus" role="status"></div>
+</section>
+
+<section class="card" id="sec-envio">
+  <h2>Enviar para o Google</h2>
+  <p class="sub">Vai para a aba “Configuracao” da planilha “os2” (com latitude/longitude, quando houver GPS) e a foto vai para a mesma pasta do Drive da O.S.</p>
+  <button type="button" class="btn primary big" id="btnEnviar">⬆ Enviar dados + foto</button>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnCsvLinha">Baixar esta linha em CSV</button>
+  </div>
+  <div class="status" id="sendStatus" role="status"></div>
+</section>
+
+<section class="card" id="sec-historico">
+  <h2>Histórico geral</h2>
+  <div class="row-btns" style="margin-top:0">
+    <button type="button" class="btn green" id="btnHistPlanilha">Carregar histórico da planilha</button>
+    <label class="btn" style="cursor:pointer">Importar<input type="file" id="importFile" class="sr" accept=".json,.csv,application/json,text/csv" /></label>
+    <button type="button" class="btn" id="btnExpJson">Exportar JSON</button>
+    <button type="button" class="btn" id="btnExpCsv">Exportar CSV</button>
+    <button type="button" class="btn" id="btnExpPdf">Exportar PDF</button>
+  </div>
+  <div class="status" id="histStatus" role="status"></div>
+  <p class="hist-empty" id="histEmpty">Nenhum registro carregado ainda. Envie uma atividade ou toque em “Carregar histórico da planilha” para trazer os arquivados.</p>
+  <div id="histList"></div>
+</section>
+
+<footer>
+  Criado por: Fernando Sato - Versão 1.6 - 11/12/2026 09:08
+</footer>
+
+</div>
+
+<template id="gsCode">
+/**
+ * Projeto Claro — Apps Script (Code.gs) — v2.1
+ * Serve DUAS secoes do mesmo projeto, na mesma planilha "os2" e na
+ * mesma pasta do Drive das fotos:
+ *
+ *   1) O.S (a secao que ja existe) -> aba "os2"
+ *   2) Configuracao (secao nova)  -> aba "Configuracao"
+ *
+ * A pagina de cada secao manda um campo "tipo": "os" ou "configuracao".
+ * O script decide a aba pelos cabecalhos de cada tipo. A funcao da O.S
+ * nao mudou: quem manda tipo "os" (ou sem tipo) cai na aba "os2" como
+ * antes, com os mesmos 16 cabecalhos.
+ *
+ * COMO USAR (uma unica vez, para ativar a secao nova):
+ * 1) script.google.com > abra o projeto que ja esta implantado (o da URL
+ *    AKfycbw9Zw...) > apague o Code.gs velho e cole este codigo > Salvar.
+ * 2) Execute a funcao "configurar" uma vez e autorize: ela cria a aba
+ *    "Configuracao" na planilha "os2" (a aba "os2" continua como esta).
+ * 3) Implantar > Gerenciar implantacoes > lapis na implantacao da URL
+ *    AKfycbw9Zw... > em "Versao" escolha "Nova versao" > Implantar.
+ *    ATENCAO: tem que ser NOVA VERSAO na MESMA implantacao. Criar uma
+ *    implantacao nova gera outra URL e as paginas continuam chamando a
+ *    velha — ai a Configuracao nao entra (foi o que aconteceu com a O.S).
+ * 4) A URL /exec continua a mesma nas duas paginas. Nada para colar.
+ */
+
+var NOME_PLANILHA = 'os2';
+var NOME_PASTA = 'Fotos Atividades WO';
+var ABA_OS = 'os2';
+var ABA_CONFIG = 'Configuracao';
+// Planilha "os2" — ID fixo, definido pelo usuario.
+var PLANILHA_ID_PADRAO = '1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM';
+// Pasta do Drive que recebe as fotos — ID fixo (a mesma do Print + GPS
+// e da O.S). A foto da etiqueta vai para a MESMA pasta, junto com as
+// fotos da O.S, com o nome CFG_modelo_cmMac.jpg.
+var PASTA_ID_PADRAO = '11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
+
+var CABECALHOS_OS = ['Data do Envio','Nome','Contrato','Número da WO','ID da Atividade',
+  'Código da Base','Tipo de Atividade','Status','Data da Atividade','Intervalo de Tempo',
+  'Contador de Log','Validação Baixa','Duração','Início - Fim','Arquivo da Foto','Link da Foto no Drive'];
+
+var CABECALHOS_CONFIG = ['Data do Envio','Nome','Contrato','Fabricante','Modelo','DOCSIS',
+  'Serial (S/N)','CM MAC','EMTA MAC','WiFi 2G MAC','WiFi 5G MAC','IP','Usuário Painel',
+  'Senha Painel','SSID 2.4GHz','Senha Wi-Fi 2.4GHz','SSID 5GHz','Senha Wi-Fi 5GHz',
+  'Fabricação','Alimentação','Latitude','Longitude','Precisão GPS (m)','GPS Manual','Arquivo da Foto','Link da Foto no Drive'];
+
+function obterPlanilha(idOpcional) {
+  var ss = null;
+  if (idOpcional) { try { ss = SpreadsheetApp.openById(idOpcional); } catch (e) { ss = null; } }
+  if (!ss && PLANILHA_ID_PADRAO) { try { ss = SpreadsheetApp.openById(PLANILHA_ID_PADRAO); } catch (e) { ss = null; } }
+  if (!ss) {
+    var arquivos = DriveApp.getFilesByName(NOME_PLANILHA);
+    while (arquivos.hasNext()) {
+      var arq = arquivos.next();
+      if (arq.getMimeType() === MimeType.GOOGLE_SHEETS) { ss = SpreadsheetApp.open(arq); break; }
+    }
+    if (!ss) { ss = SpreadsheetApp.create(NOME_PLANILHA); }
+  }
+  return ss;
+}
+
+function obterAba(ss, nomeAba, cabecalhos) {
+  var aba = ss.getSheetByName(nomeAba) || ss.insertSheet(nomeAba);
+  if (aba.getLastRow() === 0) {
+    aba.appendRow(cabecalhos);
+    aba.getRange(1, 1, 1, cabecalhos.length).setFontWeight('bold');
+    aba.setFrozenRows(1);
+  }
+  return aba;
+}
+
+function obterPasta(idOpcional) {
+  var id = idOpcional || PASTA_ID_PADRAO;
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var pastas = DriveApp.getFoldersByName(NOME_PASTA);
+  if (pastas.hasNext()) return pastas.next();
+  return DriveApp.createFolder(NOME_PASTA);
+}
+
+function configurar() {
+  var ss = obterPlanilha('');
+  obterAba(ss, ABA_OS, CABECALHOS_OS);
+  obterAba(ss, ABA_CONFIG, CABECALHOS_CONFIG);
+  var pasta = obterPasta('');
+  Logger.log('Planilha: ' + ss.getUrl());
+  Logger.log('Pasta: ' + pasta.getUrl());
+  return { planilha: ss.getUrl(), pasta: pasta.getUrl() };
+}
+
+function linhasDaAba(aba, cabecalhos) {
+  var valores = aba.getDataRange().getValues();
+  var linhas = [];
+  for (var i = 1; i < valores.length; i++) {
+    var o = {};
+    for (var c = 0; c < cabecalhos.length; c++) {
+      var v = valores[i][c];
+      o[cabecalhos[c]] = (v instanceof Date) ? v.toISOString() : String(v == null ? '' : v);
+    }
+    linhas.push(o);
+  }
+  return linhas;
+}
+
+function doGet(e) {
+  var acao = e && e.parameter && e.parameter.acao;
+  var tipo = e && e.parameter && e.parameter.tipo;
+  if (acao === 'historico') {
+    try {
+      var ss = obterPlanilha('');
+      var ehConfig = (tipo === 'configuracao');
+      var aba = obterAba(ss, ehConfig ? ABA_CONFIG : ABA_OS, ehConfig ? CABECALHOS_CONFIG : CABECALHOS_OS);
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: true, registros: linhasDaAba(aba, ehConfig ? CABECALHOS_CONFIG : CABECALHOS_OS) }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, servico: 'Projeto Claro — O.S + Configuracao' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var d = JSON.parse(e.postData.contents);
+    var ss = obterPlanilha(d.planilhaId || '');
+    var pasta = obterPasta(d.pastaId || '');
+
+    var linkFoto = '', nomeFoto = '';
+    if (d.fotoBase64) {
+      nomeFoto = d.fotoNome || ((d.tipo === 'configuracao' ? 'CFG_' : 'WO_') + new Date().getTime() + '.jpg');
+      var bytes = Utilities.base64Decode(d.fotoBase64);
+      var blob = Utilities.newBlob(bytes, d.fotoTipo || 'image/jpeg', nomeFoto);
+      var arquivo = pasta.createFile(blob);
+      linkFoto = arquivo.getUrl();
+    }
+
+    if (d.tipo === 'configuracao') {
+      var abaCfg = obterAba(ss, ABA_CONFIG, CABECALHOS_CONFIG);
+      abaCfg.appendRow([
+        new Date(),
+        d.nome || '', d.contrato || '', d.fabricante || '', d.modelo || '', d.docsis || '',
+        d.serial || '', d.cmMac || '', d.emtaMac || '', d.wifi2gMac || '', d.wifi5gMac || '',
+        d.ip || '', d.usuarioPainel || '', d.senhaPainel || '',
+        d.ssid24 || '', d.senhaWifi24 || '', d.ssid5 || '', d.senhaWifi5 || '',
+        d.fabricacao || '', d.alimentacao || '',
+        d.latitude || '', d.longitude || '', d.precisaoGps || '', d.gpsManual || '',
+        nomeFoto, linkFoto
+      ]);
+    } else {
+      // O.S — exatamente como antes, aba "os2".
+      var abaOs = obterAba(ss, ABA_OS, CABECALHOS_OS);
+      abaOs.appendRow([
+        new Date(),
+        d.nome || '', d.contrato || '', d.numeroWO || '', d.idAtividade || '',
+        d.codigoBase || '', d.tipoAtividade || '', d.statusAtividade || '',
+        d.data || '', d.intervaloTempo || '', d.contadorLog || '',
+        d.validacaoBaixa || '', d.duracao || '', d.inicioFim || '',
+        nomeFoto, linkFoto
+      ]);
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, planilhaUrl: ss.getUrl(), pastaUrl: pasta.getUrl(), fotoUrl: linkFoto }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+</template>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- Campos ---------- */
+var FIELDS = [
+  {key:'nome', label:'Nome', full:true},
+  {key:'contrato', label:'Contrato'},
+  {key:'senhaFixa', label:'Senha fixa', crucial:false, copy:true, fixed:'Claro_123456789'},
+  {key:'usuarioPainel', label:'Usuário do painel 192.168.0.1', crucial:true, copy:true},
+  {key:'senhaPainel', label:'Senha do painel 192.168.0.1', crucial:true, copy:true},
+  {key:'ssid24', label:'Rede Wi-Fi 2.4GHz (SSID)', crucial:true, copy:true},
+  {key:'senhaWifi24', label:'Senha do Wi-Fi 2.4GHz', crucial:true, copy:true},
+  {key:'ssid5', label:'Rede Wi-Fi 5GHz (SSID)', crucial:true, copy:true},
+  {key:'senhaWifi5', label:'Senha do Wi-Fi 5GHz', crucial:true, copy:true},
+  {key:'fabricante', label:'Fabricante'},
+  {key:'modelo', label:'Modelo'},
+  {key:'docsis', label:'DOCSIS'},
+  {key:'serial', label:'Serial (S/N)'},
+  {key:'cmMac', label:'CM MAC'},
+  {key:'emtaMac', label:'EMTA MAC'},
+  {key:'wifi2gMac', label:'WiFi 2G MAC'},
+  {key:'wifi5gMac', label:'WiFi 5G MAC'},
+  {key:'fabricacao', label:'Fabricação'},
+  {key:'alimentacao', label:'Alimentação'},
+  {key:'latitude', label:'Latitude'},
+  {key:'longitude', label:'Longitude'},
+  {key:'precisaoGps', label:'Precisão GPS (m)'},
+  {key:'gpsManual', label:'GPS manual (sim/não)'}
+];
+var CRUCIAIS = [
+  {key:'usuarioPainel', label:'Usuário do painel'},
+  {key:'senhaPainel', label:'Senha do painel'},
+  {key:'ssid24', label:'Rede Wi-Fi 2.4GHz'},
+  {key:'senhaWifi24', label:'Senha do Wi-Fi 2.4GHz'}
+];
+function cruciaisFaltando(){
+  var d = getData();
+  var faltas = CRUCIAIS.filter(function(c){ return !d[c.key]; }).map(function(c){ return c.label; });
+  // Senha do painel tem sempre mais de 8 digitos. Se vier com 8 ou menos,
+  // quase certo que o OCR pegou a senha do Wi-Fi no lugar dela.
+  if (d.senhaPainel && d.senhaPainel.length <= 8) faltas.push('Senha do painel curta (só ' + d.senhaPainel.length + ' dígitos — confira, pode ser a do Wi-Fi)');
+  return faltas;
+}
+
+var grid = $('formGrid');
+FIELDS.forEach(function(f){
+  if (f.key === 'usuarioPainel'){
+    // Acesso rapido, acima do usuario do painel: IP e senha fixa.
+    var quick = document.createElement('div');
+    quick.className = 'field full';
+    var qspan = document.createElement('span'); qspan.textContent = 'Acesso rápido — toque para copiar';
+    quick.appendChild(qspan);
+    var btnIp = document.createElement('button');
+    btnIp.type = 'button'; btnIp.className = 'btn primary big'; btnIp.style.width = '100%';
+    btnIp.textContent = '🌐 Abrir painel 192.168.0.1';
+    btnIp.addEventListener('click', function(){ window.open('http://192.168.0.1', '_blank', 'noopener'); });
+    quick.appendChild(btnIp);
+
+    grid.appendChild(quick);
+  }
+  var lab = document.createElement('label');
+  lab.className = 'field' + (f.full ? ' full' : '') + (f.crucial ? ' crucial' : '');
+  var span = document.createElement('span'); span.textContent = f.label;
+  var input;
+  if (f.area){ input = document.createElement('textarea'); input.rows = 3; }
+  else { input = document.createElement('input'); input.type = 'text'; }
+  input.id = 'f_' + f.key; input.autocomplete = 'off';
+  if (f.fixed){ input.value = f.fixed; input.readOnly = true; }
+  lab.appendChild(span);
+  if (f.copy){
+    var row = document.createElement('div'); row.className = 'copy-row';
+    row.appendChild(input);
+    var cb = document.createElement('button');
+    cb.type = 'button'; cb.className = 'copy-btn'; cb.textContent = '📋 Copiar';
+    cb.addEventListener('click', function(){ copiarCampo(f.key, f.label, cb); });
+    row.appendChild(cb);
+    lab.appendChild(row);
+    // Toque no proprio campo tambem copia o valor (para colar no painel/Wi-Fi).
+    input.addEventListener('click', function(){ copiarCampo(f.key, f.label, null); });
+  } else {
+    lab.appendChild(input);
+  }
+  grid.appendChild(lab);
+});
+/* ---------- Copiar para a area de transferencia ---------- */
+function copiarCampo(key, label, btn){
+  var el = $('f_' + key);
+  var valor = el ? el.value.trim() : '';
+  if (!valor){ showStatus('copyStatus','warn','O campo "' + label + '" está vazio — nada para copiar.'); return; }
+  copiarTexto(valor, label, btn);
+}
+function copiarTexto(valor, label, btn){
+  function ok(){
+    if (btn){ var original = btn.dataset.original || btn.textContent; btn.dataset.original = original; btn.textContent = '✓ Copiado'; btn.classList.add('copiado'); setTimeout(function(){ btn.textContent = original; btn.classList.remove('copiado'); }, 1500); }
+    showStatus('copyStatus','ok','<b>' + label + '</b> copiado. Cole onde for configurar.');
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(valor).then(ok, function(){ copiarFallback(valor, ok); });
+  } else copiarFallback(valor, ok);
+}
+function copiarFallback(valor, ok){
+  var ta = document.createElement('textarea');
+  ta.value = valor; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); ok(); } catch(e){ showStatus('copyStatus','err','Não consegui copiar aqui — selecione o texto e copie à mão.'); }
+  ta.remove();
+}
+
+function getData(){
+  var d = {};
+  FIELDS.forEach(function(f){ if (f.key !== 'senhaFixa') d[f.key] = $('f_' + f.key).value.trim(); });
+  d.ip = '192.168.0.1'; // IP fixo do painel — sem campo na tela, mas vai para a planilha/CSV.
+  return d;
+}
+function setData(d){
+  FIELDS.forEach(function(f){
+    if (f.fixed){ $('f_' + f.key).value = f.fixed; return; }
+    if (d[f.key] != null) $('f_' + f.key).value = d[f.key];
+  });
+  // Guarda: usuario do painel vazio se vier a senha fixa por engano.
+  if ($('f_usuarioPainel').value === 'Claro_123456789') $('f_usuarioPainel').value = '';
+}
+function clearForm(){ FIELDS.forEach(function(f){ $('f_' + f.key).value = ''; }); }
+
+$('btnLimparForm').addEventListener('click', function(){ clearForm(); });
+
+/* ---------- Status helpers ---------- */
+function showStatus(id, kind, html){
+  var el = $(id); el.className = 'status show ' + kind; el.innerHTML = html;
+  if (id === 'sendStatus'){
+    var topo = $('sendStatusTop');
+    if (topo){ topo.className = 'status show ' + kind; topo.innerHTML = html; }
+  }
+}
+function hideStatus(id){ var el = $(id); el.className = 'status'; el.innerHTML=''; }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ---------- Foto + OCR ---------- */
+var fotoAtual = null; // {base64, nome, tipo, dataUrl}
+var ultimaFotoUrl = null;
+
+function setPreview(dataUrl, nome){
+  $('previewImg').src = dataUrl;
+  $('previewName').textContent = nome || '';
+  $('previewBox').classList.add('show');
+}
+function clearPhoto(){
+  fotoAtual = null;
+  $('previewImg').removeAttribute('src');
+  $('previewBox').classList.remove('show');
+  $('fileInput').value = '';
+}
+$('btnLimparFoto').addEventListener('click', function(){ clearPhoto(); hideStatus('ocrStatus'); });
+$('btnReocr').addEventListener('click', function(){
+  if (!ultimaFotoUrl){ showStatus('ocrStatus','warn','Nenhuma foto carregada para ler de novo.'); return; }
+  showStatus('ocrStatus','info','Lendo a foto de novo, com foco nos campos de acesso…');
+  rodarOCR(ultimaFotoUrl);
+});
+
+function fileToDataUrl(file){
+  return new Promise(function(res, rej){
+    var r = new FileReader();
+    r.onload = function(){ res(r.result); };
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+function comprimir(dataUrl, maxPx){
+  return new Promise(function(res){
+    var img = new Image();
+    img.onload = function(){
+      var escala = Math.min(1, maxPx / Math.max(img.width, img.height));
+      if (escala >= 1){ res(dataUrl); return; }
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * escala);
+      c.height = Math.round(img.height * escala);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = function(){ res(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+
+function guardarFoto(dataUrl, nome){
+  var comprimidaPromise = comprimir(dataUrl, 1280);
+  return comprimidaPromise.then(function(comp){
+    var base64 = comp.split(',')[1] || '';
+    fotoAtual = { base64: base64, nome: nome, tipo: 'image/jpeg', dataUrl: dataUrl };
+    setPreview(dataUrl, nome);
+  });
+}
+
+function nomeFotoSugerido(d){
+  var m = (d.modelo || 'sem-modelo').replace(/[^\w@-]+/g,'');
+  var c = (d.cmMac || '').replace(/[^\w-]+/g,'');
+  return 'CFG_' + m + (c ? '_' + c : '') + '.jpg';
+}
+
+
+$('fileInput').addEventListener('change', function(){
+  var file = this.files && this.files[0];
+  if (!file) return;
+  showStatus('ocrStatus','info','Foto carregada. Lendo com OCR…');
+  fileToDataUrl(file).then(function(url){
+    ultimaFotoUrl = url;
+    return guardarFoto(url, file.name).then(function(){ rodarOCR(url); });
+  }).catch(function(){ showStatus('ocrStatus','err','Não consegui abrir essa foto. Tente outra.'); });
+});
+
+function rodarOCR(dataUrl){
+  if (typeof Tesseract === 'undefined'){
+    showStatus('ocrStatus','warn','A biblioteca de OCR não carregou (sem internet?). A foto ficou guardada para o envio — preencha os campos à mão.');
+    return;
+  }
+  var prog = $('ocrProgress'); prog.classList.add('show'); prog.value = 0;
+  showStatus('ocrStatus','info','Lendo a foto… pode levar de 10 a 40 segundos no celular.');
+  Tesseract.recognize(dataUrl, 'por', {
+    logger: function(m){ if (m.status === 'recognizing text') prog.value = m.progress; }
+  }).then(function(result){
+    prog.classList.remove('show');
+    var texto = (result && result.data && result.data.text) || '';
+    $('rawText').value = texto;
+    var d = parseConfig(texto);
+    var achados = 0;
+    FIELDS.forEach(function(f){ if (d[f.key]) achados++; });
+    setData(d);
+    var faltando = cruciaisFaltando();
+    if (faltando.length){
+      showStatus('ocrStatus','err','<b>ATENÇÃO — falta campo crucial:</b> ' + faltando.join(', ') + '. Sem isso não dá para configurar o EMTA/ONT. Toque em “Ler a foto de novo” ou complete à mão — o envio fica bloqueado até preencher.');
+    } else if (achados >= FIELDS.length){
+      showStatus('ocrStatus','ok','Leitura concluída: <b>' + achados + ' de ' + FIELDS.length + ' campos</b> encontrados, com usuário e senha do painel e do Wi-Fi. Confira os dados abaixo antes de enviar.');
+    } else if (achados > 0){
+      showStatus('ocrStatus','warn','Leitura parcial: só ' + achados + ' de ' + FIELDS.length + ' campos encontrados. Complete à mão — o texto bruto lido está logo abaixo da foto.');
+    } else {
+      showStatus('ocrStatus','err','O OCR não reconheceu modelo nem CM MAC nessa foto. Tente uma foto mais reta e nítida, ou preencha à mão.');
+    }
+  }).catch(function(){
+    prog.classList.remove('show');
+    showStatus('ocrStatus','err','A leitura falhou. A foto ficou guardada para o envio — preencha os campos à mão.');
+  });
+}
+
+$('btnReparse').addEventListener('click', function(){
+  var texto = $('rawText').value;
+  if (!texto.trim()){ showStatus('ocrStatus','warn','O campo de texto bruto está vazio.'); return; }
+  var d = parseConfig(texto);
+  setData(d);
+  showStatus('ocrStatus','ok','Campos reaproveitados do texto. Confira abaixo antes de enviar.');
+});
+
+/* ---------- Leitura dos campos (parser) ---------- */
+function norm(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+}
+function cleanUnderscore(s){ return String(s||'').replace(/_\s+/g,'_').replace(/\s+_/g,'_'); }
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
+function hex12(v){ return String(v||'').toUpperCase().replace(/[^0-9A-F]/g,'').replace(/O/g,'0').slice(0,12); }
+// Confusao tipica do OCR: 6/8/5/B e 0/O se trocam. Se o valor lido e o
+// valor de referencia (derivado do CM MAC) tem o mesmo tamanho e so
+// diferem em 1-2 posicoes, e todas as diferencas sao dessas trocas,
+// o valor de referencia vence.
+var CONFUSOS = '685B0O';
+function snapClose(lido, referencia){
+  lido = String(lido||''); referencia = String(referencia||'');
+  if (!lido || !referencia || lido.length !== referencia.length) return lido;
+  if (lido === referencia) return lido;
+  var diffs = 0;
+  for (var i=0;i<lido.length;i++){
+    if (lido[i] !== referencia[i]){
+      if (CONFUSOS.indexOf(lido[i]) < 0 || CONFUSOS.indexOf(referencia[i]) < 0) return lido;
+      diffs++;
+    }
+  }
+  return diffs >= 1 && diffs <= 2 ? referencia : lido;
+}
+// Normaliza CLARO_/NET_: OCR le "_" como espaco, "-" ou ":" —
+// "CLARO-3430B5", "CLARO:3430B5", "CLARO 3430B5" viram "CLARO_3430B5".
+function fixPrefix(v){
+  v = String(v||'').toUpperCase().trim();
+  if (!v) return v;
+  var resto = v.replace(/[^A-Z0-9]/g,'');
+  if (resto.indexOf('CLARO') === 0) return 'CLARO_' + resto.slice(5);
+  if (resto.indexOf('NET') === 0) return 'NET_' + resto.slice(3);
+  return v;
+}
+
+function parseConfig(texto){
+  texto = cleanUnderscore(texto);
+  var linhas = texto.split(/\r?\n/).map(function(l){ return l.trim(); });
+  var out = {};
+  var up = texto.toUpperCase();
+  // fabricante — palavra da marca na etiqueta; se o OCR nao trouxer a
+  // marca, infere pelo modelo (CH8568=CBN, CG3000=Kaon, HG*=Humax, F@ST*=Sagemcom)
+  var marcas = ['TECHNICOLOR','SAGEMCOM','HUMAX','ARRIS','KAON','CBN'];
+  for (var mi=0; mi<marcas.length; mi++){ if (up.indexOf(marcas[mi])>=0){ out.fabricante = marcas[mi].charAt(0)+marcas[mi].slice(1).toLowerCase(); if(marcas[mi]==='CBN') out.fabricante='CBN'; break; } }
+  // modelo — primeira ocorrencia de MODEL/MODELO (ignora "Modelo TCH")
+  for (var i=0;i<linhas.length;i++){
+    var L = linhas[i];
+    if (/TCH/i.test(L)) continue;
+    var m = L.match(/MODEL[OE]?\s*:?\s*([A-Z][A-Z0-9@\-]{2,})/i);
+    if (m){ out.modelo = m[1].toUpperCase(); break; }
+    m = L.match(/^(CG\d+|CH\d+|TG\d+[A-Z]*|HG[A-Z]?\d+[A-Z0-9\-]*|F@ST\d+|TC\d+)\b/);
+    if (m && /DOCSIS|HW|INPUT/i.test(L)){ out.modelo = m[1].toUpperCase(); break; }
+  }
+  if (!out.fabricante && out.modelo){
+    if (/^CH/.test(out.modelo)) out.fabricante='CBN';
+    else if (/^CG/.test(out.modelo)) out.fabricante='Kaon';
+    else if (/^HG/.test(out.modelo)) out.fabricante='Humax';
+    else if (/^F@ST/.test(out.modelo)) out.fabricante='Sagemcom';
+    else if (/^TG/.test(out.modelo)) out.fabricante='Arris';
+    else if (/^TC/.test(out.modelo)) out.fabricante='Technicolor';
+  }
+  // docsis
+  var dm = up.match(/DOCSIS\s*3[.,](\d)/) || up.match(/DOCS\s*\|\s*S3[.,](\d)/) || up.match(/\bD3[.,]0\b/);
+  if (dm) out.docsis = dm[1] ? '3.'+dm[1] : '3.0';
+  if (/\bD3\.0\b/.test(up)) out.docsis='3.0';
+  // serial — S/N primeiro, BOX S/N so como fallback
+  var sn=null, boxSn=null;
+  linhas.forEach(function(L){
+    var m = L.match(/S\/N\s*:?\s*([A-Z0-9\-]{6,})/i);
+    if (m){ if (/BOX/i.test(L)) boxSn=m[1].toUpperCase(); else if(!sn) sn=m[1].toUpperCase(); }
+  });
+  if (sn) out.serial=sn; else if (boxSn) out.serial=boxSn;
+  // MACs
+  function macOf(re){ var mm = texto.match(re); return mm ? hex12(mm[1]) : ''; }
+  out.cmMac = macOf(/CM\s*MAC\s*:?\s*([0-9A-FO]{12})/i);
+  out.emtaMac = macOf(/EMTA\s*MAC\s*:?\s*([0-9A-FO]{12})/i);
+  out.wifi2gMac = macOf(/WIFI\s*2G\s*MAC\s*:?\s*([0-9A-FO]{12})/i);
+  out.wifi5gMac = macOf(/WIFI\s*5G\s*MAC\s*:?\s*([0-9A-FO]{12})/i);
+  // IP
+  var ip = texto.match(/192\.168\.\d{1,3}\.\d{1,3}/); if (ip) out.ip=ip[0];
+  // usuario painel
+  var um = texto.match(/(?:USU[AÁ]RIO|LOGIN)\s*:?\s*([A-Za-z0-9_\-:]+)/i);
+  if (um) out.usuarioPainel = fixPrefix(cleanUnderscore(um[1]));
+  // SSIDs por banda
+  var ssid24='', ssid5='', ssidUnico='';
+  var sobRede=false;
+  linhas.forEach(function(L){
+    var U=L.toUpperCase();
+    if (/NETWORK NAME|REDE\)|REDE SEM FIO/.test(U)) { sobRede=true; }
+    var tok=null;
+    var apos = L.split(':').pop().trim();
+    if (apos){
+      var alnum = apos.toUpperCase().replace(/[^A-Z0-9]/g,'');
+      if (alnum.length >= 5) tok = fixPrefix(alnum);
+    }
+    if (!tok) return;
+    var isSsid = /SSID|WIFI|REDE|NETWORK/i.test(L) || sobRede;
+    if (!isSsid) return;
+    if (/SENHA|PASSWORD/i.test(L)) return;
+    if (/2\.4|2G/.test(U) && !ssid24) ssid24=tok;
+    else if (/5(\.0)?\s*G|5GHZ/.test(U) && !ssid5) ssid5=tok;
+    else if (!ssidUnico) ssidUnico=tok;
+  });
+  if (ssidUnico && !ssid24) ssid24=ssidUnico;
+  out.ssid24=ssid24; out.ssid5=ssid5;
+  // Senhas: classifica por contexto das 3 linhas anteriores
+  var painel='', wifi=[];
+  linhas.forEach(function(L, idx){
+    var m = L.match(/SENHA(?:\s+WI-?FI)?\s*:?\s*(\S+)/i);
+    if (!m) return;
+    var v = m[1].replace(/[.,;]+$/,'');
+    var ctx = linhas.slice(Math.max(0,idx-3), idx+1).join(' ').toUpperCase();
+    var isWifi = /SSID|REDE|WIFI|NETWORK|2G|5G/.test(ctx) && !/IP|USUARIO|LOGIN|ACESSO|MODEM/.test(linhas.slice(Math.max(0,idx-2),idx+1).join(' ').toUpperCase());
+    // regra forte: senha do painel fica abaixo de IP/usuario/acesso; senha wifi fica abaixo de SSID/rede
+    var nearPanel = /IP|USU[AÁ]RIO|LOGIN|ACESSO AO MODEM/.test(linhas.slice(Math.max(0,idx-3),idx).join(' ').toUpperCase());
+    var nearWifi = /SSID|REDE|WIFI|NETWORK/.test(linhas.slice(Math.max(0,idx-3),idx).join(' ').toUpperCase());
+    if (nearPanel && !nearWifi) { if (!painel) painel=v; }
+    else if (nearWifi) { wifi.push(v); }
+    else if (v.length>8 && !painel) { painel=v; }
+    else { wifi.push(v); }
+  });
+  // fallback: senha igual ao CM MAC e painel
+  if (!painel && out.cmMac){
+    linhas.forEach(function(L){ var m=L.match(/SENHA(?:\s+WI-?FI)?\s*:?\s*(\S+)/i); if(m && hex12(m[1])===out.cmMac) painel=m[1]; });
+  }
+  out.senhaPainel=painel;
+  if (wifi.length===1){ out.senhaWifi24=wifi[0]; if (ssid24 && ssid5) out.senhaWifi5=wifi[0]; }
+  else if (wifi.length>=2){ out.senhaWifi24=wifi[0]; out.senhaWifi5=wifi[1]; }
+  // fabricacao
+  var fm = texto.match(/(?:FABR|FAB\.|FABRICACAO)\s*:?\s*(\d{2}\/\d{4})/i);
+  if (fm) out.fabricacao=fm[1];
+  // alimentacao
+  var am = texto.match(/(?:INPUT|TENSAO DE ENTRADA)\s*:?\s*([^\n]{3,40})/i);
+  if (am) out.alimentacao=am[1].replace(/\s*FABR.*$/i,'').trim();
+  else { var rm = texto.match(/RATING\s*:?\s*([^\n]{3,30})/i); if (rm) out.alimentacao=rm[1].trim(); }
+  // ---- Campos cruciais: usuario/senha do painel e SSID/senha do Wi-Fi ----
+  // Regra de ouro das etiquetas Claro/NET: usuario do painel, SSID e
+  // senha Wi-Fi derivam do CM MAC — usuario = prefixo + ultimos 6 do
+  // CM MAC, SSID 2G/5G = prefixo + 2G/5G + ultimos 6, senha Wi-Fi (8
+  // digitos) = ultimos 8 do CM MAC, e a senha do painel e o proprio
+  // CM MAC em varios modelos. Isso corrige 6/8/5/B trocados pelo OCR.
+  var cm = out.cmMac || '';
+  if (cm && cm.length === 12){
+    var last6 = cm.slice(6), last8 = cm.slice(4);
+    var prefixo = 'CLARO_';
+    if ((out.usuarioPainel && out.usuarioPainel.indexOf('NET_') === 0) || (out.ssid24 && out.ssid24.indexOf('NET_') === 0) || /NET_DD|NET_EB/.test(texto)) prefixo = 'NET_';
+    if (!out.usuarioPainel || !/^(CLARO|NET)_/.test(out.usuarioPainel)) out.usuarioPainel = prefixo + last6;
+    else out.usuarioPainel = snapClose(out.usuarioPainel, prefixo + last6);
+    if (out.senhaPainel) out.senhaPainel = snapClose(out.senhaPainel, cm);
+    if (out.ssid24) out.ssid24 = snapClose(out.ssid24, prefixo + '2G' + last6);
+    if (!out.ssid24 && out.ssid5) out.ssid24 = out.ssid5.replace('5G','2G');
+    if (!out.ssid24) out.ssid24 = prefixo + last6;
+    if (out.ssid5) out.ssid5 = snapClose(out.ssid5, prefixo + '5G' + last6);
+    else if (out.ssid24 && out.ssid24.indexOf('2G') >= 0) out.ssid5 = out.ssid24.replace('2G','5G');
+    if (out.senhaWifi24 && out.senhaWifi24.length === 8) out.senhaWifi24 = snapClose(out.senhaWifi24, last8);
+    if (out.senhaWifi5 && out.senhaWifi5.length === 8) out.senhaWifi5 = snapClose(out.senhaWifi5, last8);
+    if (!out.senhaWifi5 && out.senhaWifi24) out.senhaWifi5 = out.senhaWifi24;
+  }
+  // O usuario do painel nunca e "Claro_123456789" — essa e a senha fixa,
+  // que tem campo proprio. Se o OCR misturar, deixa o usuario vazio.
+  if (out.usuarioPainel === 'Claro_123456789') out.usuarioPainel = '';
+  Object.keys(out).forEach(function(k){ if(typeof out[k]==='string') out[k]=out[k].trim(); });
+  return out;
+}
+
+
+
+/* ---------- GPS (localizacao do equipamento) ---------- */
+function setGps(lat, lng, acc, manual){
+  $('f_latitude').value = lat == null ? '' : String(lat);
+  $('f_longitude').value = lng == null ? '' : String(lng);
+  $('f_precisaoGps').value = acc == null ? '' : String(Math.round(acc));
+  $('f_gpsManual').value = manual ? 'sim' : 'não';
+}
+$('btnGps').addEventListener('click', function(){
+  var btn = this;
+  if (!navigator.geolocation){
+    showStatus('gpsStatus','warn','GPS indisponível neste aparelho — use as coordenadas manuais.');
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Capturando GPS…';
+  showStatus('gpsStatus','info','Capturando GPS…');
+  navigator.geolocation.getCurrentPosition(function(pos){
+    btn.disabled = false; btn.textContent = '📍 Capturar GPS';
+    setGps(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false);
+    showStatus('gpsStatus','ok','GPS capturado: ' + pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6) + ' (precisão ~' + Math.round(pos.coords.accuracy) + ' m). <a href="https://maps.google.com/?q=' + pos.coords.latitude + ',' + pos.coords.longitude + '" target="_blank" rel="noopener">Ver no Maps</a>');
+  }, function(){
+    btn.disabled = false; btn.textContent = '📍 Capturar GPS';
+    showStatus('gpsStatus','warn','GPS indisponível — use as coordenadas manuais.');
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
+});
+// Se latitude/longitude forem digitadas a mao, marca GPS manual.
+['f_latitude','f_longitude'].forEach(function(id){
+  $(id).addEventListener('input', function(){ if (this.value.trim()) $('f_gpsManual').value = 'sim'; });
+});
+
+/* ---------- QR do Wi-Fi do cliente ---------- */
+function wifiString(ssid, senha){
+  function esc(s){ return String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/:/g,'\\:').replace(/"/g,'\\"'); }
+  if (!senha) return 'WIFI:T:nopass;S:' + esc(ssid) + ';;';
+  return 'WIFI:T:WPA;S:' + esc(ssid) + ';P:' + esc(senha) + ';H:false;;';
+}
+function gerarQR(){
+  if (typeof QRCode === 'undefined') return;
+  var d = getData();
+  var tem = false;
+  [['qr24','qr24Legenda',d.ssid24,d.senhaWifi24,'2.4GHz'],['qr5','qr5Legenda',d.ssid5,d.senhaWifi5,'5GHz']].forEach(function(cfg){
+    var box = $(cfg[0]), leg = $(cfg[1]);
+    box.innerHTML = ''; leg.textContent = '';
+    if (cfg[2] && cfg[3]){
+      tem = true;
+      try {
+        new QRCode(box, {text: wifiString(cfg[2], cfg[3]), width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M});
+        leg.innerHTML = '<b>' + esc(cfg[2]) + '</b> (' + cfg[4] + ')<br>Senha: ' + esc(cfg[3]);
+      } catch(e){}
+    }
+  });
+  $('qrVazio').style.display = tem ? 'none' : '';
+}
+function baixarQR(){
+  var img = document.querySelector('#qr24 img') || document.querySelector('#qr24 canvas') || document.querySelector('#qr5 img') || document.querySelector('#qr5 canvas');
+  if (!img){ showStatus('qrStatus','warn','Nenhum QR gerado ainda — preencha a rede e a senha do Wi-Fi.'); return; }
+  var url = img.tagName === 'IMG' ? img.src : img.toDataURL('image/png');
+  var d = getData();
+  var a = document.createElement('a');
+  a.href = url; a.download = 'wifi-' + (d.modelo || 'cliente') + '-' + (d.cmMac || 'qr') + '.png';
+  document.body.appendChild(a); a.click(); a.remove();
+  showStatus('qrStatus','ok','QR baixado. Mostre para o cliente apontar a câmera.');
+}
+$('btnQrBaixar').addEventListener('click', baixarQR);
+$('btnQrWhats').addEventListener('click', function(){
+  var d = getData();
+  if (!d.ssid24 && !d.ssid5){ showStatus('qrStatus','warn','Preencha a rede e a senha do Wi-Fi primeiro.'); return; }
+  var linhas = ['Wi-Fi da sua internet Claro:'];
+  if (d.ssid24) linhas.push('Rede 2.4GHz: ' + d.ssid24 + ' — Senha: ' + (d.senhaWifi24 || ''));
+  if (d.ssid5) linhas.push('Rede 5GHz: ' + d.ssid5 + ' — Senha: ' + (d.senhaWifi5 || ''));
+  if (d.modelo) linhas.push('Equipamento: ' + d.modelo + (d.cmMac ? ' (' + d.cmMac + ')' : ''));
+  window.open('https://wa.me/?text=' + encodeURIComponent(linhas.join('\n')), '_blank', 'noopener');
+});
+// Atualiza o QR quando a rede/senha mudam, inclusive apos o OCR.
+['ssid24','senhaWifi24','ssid5','senhaWifi5'].forEach(function(k){
+  var el = $('f_' + k);
+  if (el) el.addEventListener('input', gerarQR);
+});
+
+/* ---------- Mapa dos equipamentos ---------- */
+var mapa = null, marcadores = [];
+function initMapa(){
+  if (typeof L === 'undefined'){ showStatus('mapaStatus','err','O mapa não carregou (sem internet?). Tente de novo com internet.'); return false; }
+  var box = $('map'); box.style.display = 'block';
+  if (!mapa){
+    mapa = L.map('map').setView([-23.5505, -46.6333], 11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(mapa);
+  }
+  setTimeout(function(){ if (mapa) mapa.invalidateSize(); }, 100);
+  return true;
+}
+function atualizarMapa(){
+  if (!mapa) return;
+  marcadores.forEach(function(m){ mapa.removeLayer(m); });
+  marcadores = [];
+  var pontos = [];
+  historico.forEach(function(rec){
+    var d = rec.dados || {};
+    var lat = parseFloat(d.latitude), lng = parseFloat(d.longitude);
+    if (isNaN(lat) || isNaN(lng)) return;
+    var mk = L.marker([lat, lng]).addTo(mapa);
+    mk.bindPopup('<b>' + esc(d.modelo || 'Equipamento') + '</b><br>' + esc(d.nome || '') + ' · Contrato ' + esc(d.contrato || '—') + '<br>CM MAC ' + esc(d.cmMac || '—') + '<br>Wi-Fi ' + esc(d.ssid24 || '') + ' · Senha ' + esc(d.senhaWifi24 || ''));
+    marcadores.push(mk); pontos.push([lat, lng]);
+  });
+  var d = getData();
+  var lat = parseFloat(d.latitude), lng = parseFloat(d.longitude);
+  if (!isNaN(lat) && !isNaN(lng)){
+    var atual = L.marker([lat, lng]).addTo(mapa);
+    atual.bindPopup('<b>Equipamento atual</b><br>' + esc(d.modelo || '') + ' · ' + esc(d.cmMac || '')).openPopup();
+    marcadores.push(atual); pontos.push([lat, lng]);
+  }
+  if (pontos.length === 1) mapa.setView(pontos[0], 15);
+  else if (pontos.length > 1) mapa.fitBounds(pontos, {padding: [30, 30]});
+  showStatus('mapaStatus', marcadores.length ? 'ok' : 'warn', marcadores.length ? '<b>' + marcadores.length + '</b> equipamento(s) com GPS no mapa.' : 'Nenhum equipamento com GPS ainda. Capture o GPS na Configuração e envie — ele aparece aqui.');
+}
+$('btnMapa').addEventListener('click', function(){
+  if (!initMapa()) return;
+  this.textContent = 'Atualizar mapa';
+  // Traz o historico da planilha para plotar os equipamentos ja enviados.
+  $('btnHistPlanilha').click();
+  setTimeout(atualizarMapa, 1200);
+});
+
+/* ---------- Textos do pacote (planilha, .gs, README) ---------- */
+function templateText(id){
+  var el = $(id);
+  if (!el) return '';
+  var t = (el.content && el.content.textContent) ? el.content.textContent : el.textContent;
+  return t.replace(/^\n+/, '').replace(/\s+$/, '') + '\n';
+}
+function gsCode(){ return templateText('gsCode'); }
+
+var HEADERS = ['Data do Envio','Nome','Contrato','Fabricante','Modelo','DOCSIS','Serial (S/N)','CM MAC','EMTA MAC','WiFi 2G MAC','WiFi 5G MAC','IP','Usuário Painel','Senha Painel','SSID 2.4GHz','Senha Wi-Fi 2.4GHz','SSID 5GHz','Senha Wi-Fi 5GHz','Fabricação','Alimentação','Latitude','Longitude','Precisão GPS (m)','GPS Manual','Arquivo da Foto','Link da Foto no Drive'];
+
+function csvCell(v){
+  v = String(v == null ? '' : v);
+  return '"' + v.replace(/"/g, '""') + '"';
+}
+function csvRow(d, envio, nomeFoto, linkFoto){
+  var vals = [envio, d.nome, d.contrato, d.fabricante, d.modelo, d.docsis, d.serial, d.cmMac, d.emtaMac, d.wifi2gMac, d.wifi5gMac, d.ip, d.usuarioPainel, d.senhaPainel, d.ssid24, d.senhaWifi24, d.ssid5, d.senhaWifi5, d.fabricacao, d.alimentacao, d.latitude, d.longitude, d.precisaoGps, d.gpsManual, nomeFoto || '', linkFoto || ''];
+  return vals.map(csvCell).join(',');
+}
+/* ---------- Downloads ---------- */
+function baixar(nome, conteudo, tipo){
+  var blob = conteudo instanceof Blob ? conteudo : new Blob([conteudo], {type: tipo || 'text/plain;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+/* ---------- Envio ao Google ---------- */
+// URL fixa do Web App, ID fixo da planilha "os2" e ID fixo da pasta do
+// Drive — nada para configurar na pagina: o envio usa sempre estes
+// destinos. (O ID 1K6A... e da PLANILHA os2, nao da pasta.)
+var URL_WEBAPP_PADRAO = 'https://script.google.com/macros/s/AKfycbw9Zw-5FPjjeEEPUoD61XW_UhKsW82aBslJGZl_ZKLPWcACIDODeO7WhhYEXruo4spT/exec';
+var PLANILHA_ID_FIXO = '1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM';
+var PASTA_ID_FIXO = '11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
+function webAppUrl(){ return URL_WEBAPP_PADRAO; }
+
+$('btnCsvLinha').addEventListener('click', function(){
+  var d = getData();
+  var csv = '\ufeff' + HEADERS.map(csvCell).join(',') + '\r\n' + csvRow(d, new Date().toLocaleString('pt-BR'), fotoAtual ? nomeFotoSugerido(d) : '', '') + '\r\n';
+  baixar('linha-configuracao-' + (d.contrato || 'sem-contrato') + '.csv', csv, 'text/csv;charset=utf-8');
+});
+
+/* ---------- Histórico geral (sessão + arquivados na planilha) ---------- */
+var historico = [];
+function addHist(d, fotoUrl, planilhaUrl){
+  historico.unshift({dados:d, fotoUrl:fotoUrl || '', planilhaUrl:planilhaUrl || '', quando:new Date()});
+  renderHist();
+}
+function chaveRec(rec){
+  var d = rec.dados || {};
+  return [d.contrato || '', d.cmMac || '', d.modelo || '', d.nome || ''].join('|');
+}
+function registroDePlanilha(row){
+  var o = {};
+  Object.keys(row || {}).forEach(function(h){
+    var k = HEADER_KEYS[norm(h)];
+    if (!k) return;
+    if (k === '_envio'){ o.enviadoEm = row[h]; return; }
+    if (k.charAt(0) === '_') return;
+    o[k] = row[h];
+  });
+  return registroDeObjeto(o);
+}
+$('btnHistPlanilha').addEventListener('click', function(){
+  var url = webAppUrl();
+  var btn = this; btn.disabled = true; btn.textContent = 'Carregando…';
+  showStatus('histStatus','info','Carregando o histórico arquivado na aba “Configuracao”…');
+  function fim(){ btn.disabled = false; btn.textContent = 'Carregar histórico da planilha'; }
+  fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'acao=historico&tipo=configuracao', {method:'GET'})
+  .then(function(r){ return r.text(); })
+  .then(function(t){
+    fim();
+    var resp = null;
+    try { resp = JSON.parse(t); } catch(e) {}
+    if (!resp || !resp.ok || !Array.isArray(resp.registros)){
+      showStatus('histStatus','warn','Não consegui ler o histórico da planilha. Para isso funcionar, o script implantado no script.google.com precisa ser o Code.gs v2.1 — cole o código novo e reimplante como <b>nova versão</b> na mesma implantação.');
+      return;
+    }
+    var chaves = {};
+    historico.forEach(function(rec){ chaves[chaveRec(rec)] = true; });
+    var novos = 0;
+    resp.registros.forEach(function(row){
+      var rec = registroDePlanilha(row);
+      if (!rec.dados.modelo && !rec.dados.contrato && !rec.dados.cmMac) return;
+      var ch = chaveRec(rec);
+      if (chaves[ch]) return;
+      chaves[ch] = true;
+      historico.push(rec);
+      novos++;
+    });
+    historico.sort(function(a, b){ return b.quando - a.quando; });
+    renderHist();
+    if (novos){
+      showStatus('histStatus','ok','<b>' + novos + '</b> registro(s) arquivados carregados da planilha. Total no histórico: ' + historico.length + '.');
+    } else {
+      showStatus('histStatus','ok','Histórico já completo: nenhum registro novo na planilha (' + historico.length + ' no total).');
+    }
+  })
+  .catch(function(){
+    fim();
+    showStatus('histStatus','err','Não consegui acessar o Web App para ler a planilha. Confira a internet e tente de novo.');
+  });
+});
+function renderHist(){
+  $('histEmpty').style.display = historico.length ? 'none' : '';
+  atualizarMapa();
+  var box = $('histList'); box.innerHTML = '';
+  historico.forEach(function(rec){
+    var d = rec.dados;
+    var hora = d.inicioFim || d.intervaloTempo || '';
+    var div = document.createElement('div'); div.className = 'hist-item';
+    var html = '<b>' + esc(d.modelo || d.nome || 'Sem modelo') + '</b><br>' +
+      '<span class="meta">CM MAC ' + esc(d.cmMac || '—') + ' · Contrato ' + esc(d.contrato || '—') + ' · ' + esc(d.nome || '') + '<br>' +
+      esc(d.fabricante || '') + ' ' + esc(d.ssid24 || '') + (rec.quando ? '<br>Arquivado em ' + esc(rec.quando.toLocaleString('pt-BR')) : '') + '</span>';
+    div.innerHTML = html;
+    var row = document.createElement('div'); row.className = 'row-btns';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Carregar';
+    btn.addEventListener('click', function(){
+      setData(rec.dados);
+      gerarQR();
+      showStatus('ocrStatus','info','Registro carregado no formulário: <b>' + esc(rec.dados.nome || '') + '</b>. Confira os dados e envie se precisar.');
+      $('sec-dados').scrollIntoView({behavior:'smooth', block:'start'});
+    });
+    row.appendChild(btn);
+    div.appendChild(row);
+    box.appendChild(div);
+  });
+}
+function histVazio(){
+  if (historico.length) return false;
+  showStatus('histStatus','warn','O histórico está vazio — envie uma atividade primeiro.');
+  return true;
+}
+function registrosJson(){
+  return historico.map(function(rec){
+    var o = {};
+    FIELDS.forEach(function(f){ o[f.key] = rec.dados[f.key] || ''; });
+    o.enviadoEm = rec.quando ? rec.quando.toISOString() : '';
+    o.fotoUrl = rec.fotoUrl || '';
+    o.planilhaUrl = rec.planilhaUrl || '';
+    return o;
+  });
+}
+$('btnExpJson').addEventListener('click', function(){
+  if (histVazio()) return;
+  baixar('historico-configuracao.json', JSON.stringify(registrosJson(), null, 2), 'application/json;charset=utf-8');
+  showStatus('histStatus','ok','Histórico exportado em JSON (' + historico.length + ' registro(s)).');
+});
+$('btnExpCsv').addEventListener('click', function(){
+  if (histVazio()) return;
+  var linhas = ['\ufeff' + HEADERS.map(csvCell).join(',')];
+  historico.forEach(function(rec){
+    linhas.push(csvRow(rec.dados, rec.quando ? rec.quando.toLocaleString('pt-BR') : '', rec.fotoUrl ? nomeFotoSugerido(rec.dados) : '', rec.fotoUrl || ''));
+  });
+  baixar('historico-configuracao.csv', linhas.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
+  showStatus('histStatus','ok','Histórico exportado em CSV (' + historico.length + ' registro(s)).');
+});
+$('btnExpPdf').addEventListener('click', function(){
+  if (histVazio()) return;
+  var linhas = ['Histórico de Configuração', 'Gerado em ' + new Date().toLocaleString('pt-BR'), ''];
+  historico.forEach(function(rec){
+    var d = rec.dados;
+    var hora = d.inicioFim || d.intervaloTempo || '';
+    linhas.push(d.nome || 'Sem nome');
+    linhas.push('Contrato: ' + (d.contrato || '-') + '   Nome: ' + (d.nome || '-'));
+    linhas.push('CM MAC: ' + (d.cmMac || '-') + '   EMTA MAC: ' + (d.emtaMac || '-'));
+    linhas.push('SSID 2.4GHz: ' + (d.ssid24 || '-') + '   SSID 5GHz: ' + (d.ssid5 || '-'));
+    linhas.push('');
+  });
+  baixar('historico-configuracao.pdf', gerarPdf(linhas));
+  showStatus('histStatus','ok','Histórico exportado em PDF (' + historico.length + ' registro(s)).');
+});
+function gerarPdf(linhas){
+  function limpa(s){
+    return String(s).replace(/—/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/…/g,'...');
+  }
+  function escPdf(s){ return limpa(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)'); }
+  function wrap(s, n){
+    var out = []; s = String(s);
+    while (s.length > n){
+      var c = s.lastIndexOf(' ', n);
+      if (c < 20) c = n;
+      out.push(s.slice(0, c));
+      s = s.slice(c).trim();
+    }
+    if (s) out.push(s);
+    return out;
+  }
+  var linhasOk = [];
+  linhas.forEach(function(l){
+    if (l === ''){ linhasOk.push(''); return; }
+    wrap(l, 92).forEach(function(x){ linhasOk.push(x); });
+  });
+  var porPagina = 46, paginas = [];
+  for (var i = 0; i < linhasOk.length; i += porPagina) paginas.push(linhasOk.slice(i, i + porPagina));
+  if (!paginas.length) paginas.push([]);
+  var objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  var kids = paginas.map(function(_, i){ return (4 + i * 2) + ' 0 R'; }).join(' ');
+  objs[2] = '<< /Type /Pages /Kids [' + kids + '] /Count ' + paginas.length + ' >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  paginas.forEach(function(pag, i){
+    var pageNum = 4 + i * 2, contNum = 5 + i * 2;
+    objs[pageNum] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + contNum + ' 0 R >>';
+    var stream = 'BT /F1 11 Tf 40 800 Td 15 TL';
+    pag.forEach(function(l){ stream += ' (' + escPdf(l) + ') Tj T*'; });
+    stream += ' ET';
+    objs[contNum] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+  });
+  var pdf = '%PDF-1.4\n', offsets = [], n, m, k;
+  for (n = 1; n < objs.length; n++){
+    offsets[n] = pdf.length;
+    pdf += n + ' 0 obj\n' + objs[n] + '\nendobj\n';
+  }
+  var xrefPos = pdf.length;
+  pdf += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+  for (m = 1; m < objs.length; m++) pdf += ('0000000000' + offsets[m]).slice(-10) + ' 00000 n \n';
+  pdf += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+  var bytes = new Uint8Array(pdf.length);
+  for (k = 0; k < pdf.length; k++){ var code = pdf.charCodeAt(k); bytes[k] = code <= 255 ? code : 63; }
+  return new Blob([bytes], {type:'application/pdf'});
+}
+function parseCsv(texto){
+  var rows = [], row = [], cur = '', inQ = false, i, ch;
+  texto = String(texto || '').replace(/^\ufeff/, '');
+  for (i = 0; i < texto.length; i++){
+    ch = texto[i];
+    if (inQ){
+      if (ch === '"'){ if (texto[i + 1] === '"'){ cur += '"'; i++; } else inQ = false; }
+      else cur += ch;
+    }
+    else if (ch === '"') inQ = true;
+    else if (ch === ','){ row.push(cur); cur = ''; }
+    else if (ch === '\n'){ row.push(cur); cur = ''; rows.push(row); row = []; }
+    else if (ch !== '\r') cur += ch;
+  }
+  if (cur !== '' || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return r.length > 1 || (r[0] && r[0].trim() !== ''); });
+}
+var HEADER_KEYS = {'data do envio':'_envio','nome':'nome','contrato':'contrato','fabricante':'fabricante','modelo':'modelo','docsis':'docsis','serial (s/n)':'serial','cm mac':'cmMac','emta mac':'emtaMac','wifi 2g mac':'wifi2gMac','wifi 5g mac':'wifi5gMac','ip':'ip','usuario painel':'usuarioPainel','senha painel':'senhaPainel','ssid 2.4ghz':'ssid24','senha wi-fi 2.4ghz':'senhaWifi24','ssid 5ghz':'ssid5','senha wi-fi 5ghz':'senhaWifi5','fabricacao':'fabricacao','alimentacao':'alimentacao','latitude':'latitude','longitude':'longitude','precisao gps (m)':'precisaoGps','gps manual':'gpsManual','arquivo da foto':'_fotoNome','link da foto no drive':'fotoUrl'};
+function registroDeObjeto(o){
+  var d = {};
+  FIELDS.forEach(function(f){
+    var v = o[f.key];
+    if (v == null) v = o[f.label];
+    d[f.key] = v == null ? '' : String(v);
+  });
+  var quando = o.enviadoEm ? new Date(o.enviadoEm) : new Date();
+  if (isNaN(quando.getTime())) quando = new Date();
+  return {dados:d, fotoUrl:o.fotoUrl || '', planilhaUrl:o.planilhaUrl || '', quando:quando};
+}
+$('importFile').addEventListener('change', function(){
+  var file = this.files && this.files[0];
+  this.value = '';
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var texto = String(reader.result || '');
+    var novos = [];
+    try {
+      if (/\.json$/i.test(file.name) || texto.trim().charAt(0) === '['){
+        var arr = JSON.parse(texto);
+        if (!Array.isArray(arr)) throw new Error('json');
+        arr.forEach(function(o){ if (o && typeof o === 'object') novos.push(registroDeObjeto(o)); });
+      } else {
+        var rows = parseCsv(texto);
+        if (rows.length < 2) throw new Error('csv');
+        var mapa = rows[0].map(function(h){ return HEADER_KEYS[norm(h)] || null; });
+        for (var r = 1; r < rows.length; r++){
+          var o = {};
+          mapa.forEach(function(key, idx){
+            if (!key || key.charAt(0) === '_') return;
+            o[key] = rows[r][idx] || '';
+          });
+          if (o.modelo || o.contrato || o.cmMac) novos.push(registroDeObjeto(o));
+        }
+      }
+    } catch (e) { novos = []; }
+    if (!novos.length){
+      showStatus('histStatus','err','Não consegui importar esse arquivo. Use um JSON ou CSV exportado por esta página.');
+      return;
+    }
+    historico = novos.concat(historico);
+    renderHist();
+    showStatus('histStatus','ok','<b>' + novos.length + '</b> registro(s) importados para o histórico.');
+  };
+  reader.onerror = function(){ showStatus('histStatus','err','Não consegui ler esse arquivo.'); };
+  reader.readAsText(file);
+});
+
+$('btnEnviarTopo').addEventListener('click', function(){ $('btnEnviar').click(); });
+
+$('btnEnviar').addEventListener('click', function(){
+  var d = getData();
+  var faltandoEnvio = cruciaisFaltando();
+  if (faltandoEnvio.length){
+    showStatus('sendStatus','err','<b>Envio bloqueado:</b> falta ' + faltandoEnvio.join(', ') + '. Sem usuário e senha do painel 192.168.0.1 e da rede Wi-Fi não dá para configurar o equipamento — complete os campos de acesso antes de enviar.');
+    $('sec-dados').scrollIntoView({behavior:'smooth', block:'start'});
+    return;
+  }
+  if (!d.nome && !d.contrato){
+    showStatus('sendStatus','warn','O formulário está vazio. Envie uma foto da etiqueta e leia com OCR, ou preencha nome e contrato.');
+    return;
+  }
+  var url = webAppUrl();
+  var btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
+  var payload = {tipo:'configuracao'};
+  FIELDS.forEach(function(f){ payload[f.key] = d[f.key]; });
+  // Planilha: ID fixo da "os2" (PLANILHA_ID_FIXO), que o script abre
+  // direto — sem procurar por nome. Pasta: ID fixo da pasta das fotos.
+  payload.planilhaId = PLANILHA_ID_FIXO;
+  payload.pastaId = PASTA_ID_FIXO;
+  if (fotoAtual){
+    payload.fotoBase64 = fotoAtual.base64;
+    payload.fotoNome = nomeFotoSugerido(d);
+    payload.fotoTipo = 'image/jpeg';
+  }
+  function fim(){ btn.disabled = false; btn.textContent = '⬆ Enviar dados + foto'; }
+
+  fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
+  .then(function(r){ return r.text(); })
+  .then(function(t){
+    var resp = null;
+    try { resp = JSON.parse(t); } catch(e) {}
+    if (resp && resp.ok){
+      fim();
+      var msg = '<b>Enviado!</b> A linha entrou na aba “Configuracao”, a foto foi para a pasta do Drive (junto com as da O.S) e o registro ficou no <b>Histórico</b> aqui embaixo.';
+      if (resp.fotoUrl) msg += '<br><a href="' + esc(resp.fotoUrl) + '" target="_blank" rel="noopener">Ver foto no Drive</a>';
+      if (resp.planilhaUrl) msg += ' &nbsp;·&nbsp; <a href="' + esc(resp.planilhaUrl) + '" target="_blank" rel="noopener">Abrir planilha</a>';
+      showStatus('sendStatus','ok', msg);
+      addHist(d, resp.fotoUrl || '', resp.planilhaUrl || '');
+    } else if (resp && resp.erro){
+      fim();
+      showStatus('sendStatus','err','O script respondeu com erro: ' + esc(resp.erro));
+    } else {
+      fim();
+      showStatus('sendStatus','warn','Enviei, mas não consegui ler a confirmação do Google. Confira a aba “Configuracao” — se a linha estiver lá, deu certo.');
+      addHist(d, '', '');
+    }
+  })
+  .catch(function(){
+    // Leitura bloqueada pelo navegador: tenta envio sem leitura de resposta.
+    fetch(url, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
+    .then(function(){
+      fim();
+      showStatus('sendStatus','warn','Envio feito sem confirmação de leitura (o navegador bloqueou a resposta do Google). Confira a aba “Configuracao” e a pasta indicada no Drive.');
+      addHist(d, '', '');
+    })
+    .catch(function(){
+      fim();
+      showStatus('sendStatus','err','O envio falhou — sem conexão. Confira a internet e tente de novo.');
+    });
+  });
+});
+})();
+</script>
+</body>
+</html>

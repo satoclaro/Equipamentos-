@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>O.S</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root{
+    --bg:#eef1f4; --surface:#ffffff; --surface2:#f6f8fa; --ink:#17202a; --muted:#5d6d7e;
+    --line:#d5dbe1; --brand:#b5121b; --brand-ink:#ffffff; --ok:#1e7d32; --ok-bg:#e6f4ea;
+    --warn:#8a5a00; --warn-bg:#fdf3d7; --err:#b3261e; --err-bg:#fdecea; --info:#0b5394; --info-bg:#e8f1fb;
+    --chip:#eef1f4; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12161a; --surface:#1c2228; --surface2:#232b32; --ink:#eef2f5; --muted:#a7b3bd;
+      --line:#39434c; --brand:#e0343d; --ok:#7bc98a; --ok-bg:#1d3325; --warn:#f2c14e; --warn-bg:#3a2f14;
+      --err:#ff9d97; --err-bg:#3d2220; --info:#8fc1f5; --info-bg:#1d2f45; --chip:#232b32;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{font:inherit}
+  button,[role="button"],select,summary{min-height:44px}
+  input:not([type="checkbox"],[type="radio"]),textarea{min-height:44px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 14px 40px}
+  header.top{background:#20242a;color:#f2f4f6;margin:0 -14px;padding:18px 18px 16px}
+  @media (prefers-color-scheme: dark){header.top{background:#0b0e11}}
+  header.top h1{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:700}
+  header.top p{margin:0;font-size:14px;color:#c7ced4;max-width:60ch}
+  section.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px}
+  section.card h2{font-size:17px;margin:0 0 4px}
+  section.card .sub{font-size:13.5px;color:var(--muted);margin:0 0 12px;line-height:1.45}
+  .photo-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:12px;border:2px dashed var(--brand);background:var(--surface2);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;padding:12px}
+  .photo-btn input[type="file"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:15px}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+  .btn.green{background:var(--ok);border-color:var(--ok);color:#fff}
+  @media (prefers-color-scheme: dark){.btn.green{color:#0e1a11}}
+  .btn.big{width:100%;min-height:56px;font-size:17px}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .preview{display:none;margin-top:12px}
+  .preview.show{display:block}
+  .preview img{display:block;max-width:100%;max-height:420px;margin:0 auto;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#000}
+  .preview .fname{font-size:13px;color:var(--muted);text-align:center;margin-top:6px;word-break:break-all}
+  .status{border-radius:10px;padding:11px 13px;font-size:14px;line-height:1.5;margin-top:12px;display:none}
+  .status.show{display:block}
+  .status.ok{background:var(--ok-bg);color:var(--ink);border:1px solid var(--ok)}
+  .status.warn{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn)}
+  .status.err{background:var(--err-bg);color:var(--ink);border:1px solid var(--err)}
+  .status.info{background:var(--info-bg);color:var(--ink);border:1px solid var(--info)}
+  .status a{color:inherit;font-weight:700}
+  progress{width:100%;height:10px;margin-top:10px;display:none}
+  progress.show{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:640px){.grid{grid-template-columns:1fr 1fr}.grid .full{grid-column:1/-1}}
+  label.field{display:block}
+  label.field span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+  label.field input,label.field textarea,label.field select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:10px 12px;font-size:16px}
+  label.field textarea{min-height:74px;resize:vertical;line-height:1.4}
+  label.field input:focus,label.field textarea:focus{outline:2px solid var(--info);outline-offset:1px}
+  .filled-note{font-size:12.5px;color:var(--ok);font-weight:600;min-height:16px;margin-top:2px}
+  details.cfg{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+  details.cfg summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:15px}
+  details.cfg .inner{padding:0 16px 16px}
+  details.cfg p{font-size:13.5px;color:var(--muted);line-height:1.5}
+  details.cfg code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:12.5px;word-break:break-all}
+  .hist{margin-top:6px}
+  .hist-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;background:var(--surface2);font-size:14px;line-height:1.5}
+  .hist-item b{font-size:15px}
+  .hist-item .meta{color:var(--muted);font-size:13px}
+  .hist-empty{font-size:14px;color:var(--muted)}
+  footer{margin-top:22px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>O.S</h1>
+</header>
+
+<section class="card" id="sec-foto">
+  <label class="photo-btn">
+    📷 Tirar foto ou escolher da galeria
+    <input type="file" id="fileInput" accept="image/*" />
+  </label>
+  <button type="button" class="btn primary big" id="btnEnviarTopo" style="margin-top:10px">⬆ Enviar dados + foto</button>
+  <div class="status" id="sendStatusTop" role="status"></div>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnLimparFoto">Limpar foto</button>
+  </div>
+
+  <div class="preview" id="previewBox">
+    <img id="previewImg" alt="Foto da atividade selecionada" />
+    <div class="fname" id="previewName"></div>
+  </div>
+
+  <progress id="ocrProgress" max="1" value="0"></progress>
+  <div class="status" id="ocrStatus" role="status"></div>
+
+  <details style="margin-top:12px">
+    <summary style="cursor:pointer;font-weight:600;padding:8px 0">Ver texto bruto lido pelo OCR</summary>
+    <textarea id="rawText" rows="8" style="width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);padding:10px;font-size:13px" placeholder="O texto lido da foto aparece aqui. Se algum campo falhar, você pode corrigir o texto e tocar em “Reaproveitar texto”."></textarea>
+    <div class="row-btns">
+      <button type="button" class="btn" id="btnReparse">Reaproveitar texto</button>
+    </div>
+  </details>
+</section>
+
+<section class="card" id="sec-dados">
+  <div class="grid" id="formGrid"><!-- campos gerados pelo script --></div>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnLimparForm">Limpar formulário</button>
+  </div>
+</section>
+
+<section class="card" id="sec-envio">
+  <h2>Enviar para o Google</h2>
+  <button type="button" class="btn primary big" id="btnEnviar">⬆ Enviar dados + foto</button>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnCsvLinha">Baixar esta linha em CSV</button>
+  </div>
+  <div class="status" id="sendStatus" role="status"></div>
+</section>
+
+<section class="card" id="sec-historico">
+  <h2>Histórico geral</h2>
+  <div class="row-btns" style="margin-top:0">
+    <button type="button" class="btn green" id="btnHistPlanilha">Carregar histórico da planilha</button>
+    <label class="btn" style="cursor:pointer">Importar<input type="file" id="importFile" class="sr" accept=".json,.csv,application/json,text/csv" /></label>
+    <button type="button" class="btn" id="btnExpJson">Exportar JSON</button>
+    <button type="button" class="btn" id="btnExpCsv">Exportar CSV</button>
+    <button type="button" class="btn" id="btnExpPdf">Exportar PDF</button>
+  </div>
+  <div class="status" id="histStatus" role="status"></div>
+  <p class="hist-empty" id="histEmpty">Nenhum registro carregado ainda. Envie uma atividade ou toque em “Carregar histórico da planilha” para trazer os arquivados.</p>
+  <div id="histList"></div>
+</section>
+
+<footer>
+  Criado por: Fernando Sato - Versão 1.4 - 11/12/2026 01:16
+</footer>
+
+</div>
+
+<template id="gsCode">/**
+ * Captura Atividade WO — Apps Script (Code.gs)
+ * Recebe os dados + a foto do HTML, grava uma linha na planilha
+ * "os2" (aba "os2"), aberta pelo ID fixo em PLANILHA_ID_PADRAO, e
+ * salva a foto na pasta do Drive indicada em PASTA_ID_PADRAO.
+ *
+ * COMO USAR:
+ * 1) script.google.com > Novo projeto > cole este codigo > Salvar.
+ * 2) Execute a funcao "configurar" uma vez e autorize (abre a planilha
+ *    "os2" pelo ID fixo; as fotos vao para a pasta de PASTA_ID_PADRAO).
+ * 3) Implantar > Nova implantacao > App da Web > acesso "Qualquer pessoa".
+ * 4) A URL /exec ja vem fixa na pagina HTML.
+ */
+
+var NOME_PLANILHA = 'os2';
+var NOME_PASTA = 'Fotos Atividades WO';
+var ABA = 'os2';
+// Planilha "os2" — ID fixo, definido pelo usuario. E ele que o script
+// abre (nao e pasta do Drive).
+var PLANILHA_ID_PADRAO = '1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM';
+// Pasta do Drive que recebe as fotos — ID fixo (a mesma do Print + GPS).
+var PASTA_ID_PADRAO = '11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
+
+var CABECALHOS = ['Data do Envio','Nome','Contrato','Número da WO','ID da Atividade',
+  'Código da Base','Tipo de Atividade','Status','Data da Atividade','Intervalo de Tempo',
+  'Contador de Log','Validação Baixa','Duração','Início - Fim','Arquivo da Foto','Link da Foto no Drive'];
+
+function obterPlanilha(idOpcional) {
+  var ss = null;
+  if (idOpcional) { try { ss = SpreadsheetApp.openById(idOpcional); } catch (e) { ss = null; } }
+  if (!ss && PLANILHA_ID_PADRAO) { try { ss = SpreadsheetApp.openById(PLANILHA_ID_PADRAO); } catch (e) { ss = null; } }
+  if (!ss) {
+    // So abre arquivo que for Planilha Google de verdade — um "os2.xlsx"
+    // no Drive nao pode ser aberto como planilha e derrubava o envio.
+    var arquivos = DriveApp.getFilesByName(NOME_PLANILHA);
+    while (arquivos.hasNext()) {
+      var arq = arquivos.next();
+      if (arq.getMimeType() === MimeType.GOOGLE_SHEETS) { ss = SpreadsheetApp.open(arq); break; }
+    }
+    if (!ss) { ss = SpreadsheetApp.create(NOME_PLANILHA); }
+  }
+  var aba = ss.getSheetByName(ABA) || ss.insertSheet(ABA);
+  if (aba.getLastRow() === 0) {
+    aba.appendRow(CABECALHOS);
+    aba.getRange(1, 1, 1, CABECALHOS.length).setFontWeight('bold');
+    aba.setFrozenRows(1);
+  }
+  return { ss: ss, aba: aba };
+}
+
+function obterPasta(idOpcional) {
+  var id = idOpcional || PASTA_ID_PADRAO;
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var pastas = DriveApp.getFoldersByName(NOME_PASTA);
+  if (pastas.hasNext()) return pastas.next();
+  return DriveApp.createFolder(NOME_PASTA);
+}
+
+function configurar() {
+  var p = obterPlanilha('');
+  var pasta = obterPasta('');
+  Logger.log('Planilha: ' + p.ss.getUrl());
+  Logger.log('Pasta: ' + pasta.getUrl());
+  return { planilha: p.ss.getUrl(), pasta: pasta.getUrl() };
+}
+
+function doGet(e) {
+  var acao = e && e.parameter && e.parameter.acao;
+  if (acao === 'historico') {
+    // Historico geral: devolve todas as linhas arquivadas na planilha,
+    // para a pagina montar o historico completo (nao so o da sessao).
+    try {
+      var p = obterPlanilha('');
+      var valores = p.aba.getDataRange().getValues();
+      var linhas = [];
+      for (var i = 1; i < valores.length; i++) {
+        var o = {};
+        for (var c = 0; c < CABECALHOS.length; c++) {
+          var v = valores[i][c];
+          o[CABECALHOS[c]] = (v instanceof Date) ? v.toISOString() : String(v == null ? '' : v);
+        }
+        linhas.push(o);
+      }
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: true, registros: linhas }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, servico: 'Captura Atividade WO' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var d = JSON.parse(e.postData.contents);
+    var p = obterPlanilha(d.planilhaId || '');
+    var pasta = obterPasta(d.pastaId || '');
+
+    var linkFoto = '', nomeFoto = '';
+    if (d.fotoBase64) {
+      nomeFoto = d.fotoNome || ('WO_' + new Date().getTime() + '.jpg');
+      var bytes = Utilities.base64Decode(d.fotoBase64);
+      var blob = Utilities.newBlob(bytes, d.fotoTipo || 'image/jpeg', nomeFoto);
+      var arquivo = pasta.createFile(blob);
+      linkFoto = arquivo.getUrl();
+    }
+
+    p.aba.appendRow([
+      new Date(),
+      d.nome || '', d.contrato || '', d.numeroWO || '', d.idAtividade || '',
+      d.codigoBase || '', d.tipoAtividade || '', d.statusAtividade || '',
+      d.data || '', d.intervaloTempo || '', d.contadorLog || '',
+      d.validacaoBaixa || '', d.duracao || '', d.inicioFim || '',
+      nomeFoto, linkFoto
+    ]);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, planilhaUrl: p.ss.getUrl(), pastaUrl: pasta.getUrl(), fotoUrl: linkFoto }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+</template>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- Campos ---------- */
+var FIELDS = [
+  {key:'nome', label:'Nome', full:true},
+  {key:'contrato', label:'Contrato'}
+];
+
+var grid = $('formGrid');
+FIELDS.forEach(function(f){
+  var lab = document.createElement('label');
+  lab.className = 'field' + (f.full ? ' full' : '');
+  var span = document.createElement('span'); span.textContent = f.label;
+  var input;
+  if (f.area){ input = document.createElement('textarea'); input.rows = 3; }
+  else { input = document.createElement('input'); input.type = 'text'; }
+  input.id = 'f_' + f.key; input.autocomplete = 'off';
+  lab.appendChild(span); lab.appendChild(input);
+  grid.appendChild(lab);
+});
+
+function getData(){
+  var d = {};
+  FIELDS.forEach(function(f){ d[f.key] = $('f_' + f.key).value.trim(); });
+  return d;
+}
+function setData(d){
+  FIELDS.forEach(function(f){ if (d[f.key] != null) $('f_' + f.key).value = d[f.key]; });
+}
+function clearForm(){ FIELDS.forEach(function(f){ $('f_' + f.key).value = ''; }); }
+
+$('btnLimparForm').addEventListener('click', function(){ clearForm(); });
+
+/* ---------- Status helpers ---------- */
+function showStatus(id, kind, html){
+  var el = $(id); el.className = 'status show ' + kind; el.innerHTML = html;
+  if (id === 'sendStatus'){
+    var topo = $('sendStatusTop');
+    if (topo){ topo.className = 'status show ' + kind; topo.innerHTML = html; }
+  }
+}
+function hideStatus(id){ var el = $(id); el.className = 'status'; el.innerHTML=''; }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ---------- Foto + OCR ---------- */
+var fotoAtual = null; // {base64, nome, tipo, dataUrl}
+
+function setPreview(dataUrl, nome){
+  $('previewImg').src = dataUrl;
+  $('previewName').textContent = nome || '';
+  $('previewBox').classList.add('show');
+}
+function clearPhoto(){
+  fotoAtual = null;
+  $('previewImg').removeAttribute('src');
+  $('previewBox').classList.remove('show');
+  $('fileInput').value = '';
+}
+$('btnLimparFoto').addEventListener('click', function(){ clearPhoto(); hideStatus('ocrStatus'); });
+
+function fileToDataUrl(file){
+  return new Promise(function(res, rej){
+    var r = new FileReader();
+    r.onload = function(){ res(r.result); };
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+function comprimir(dataUrl, maxPx){
+  return new Promise(function(res){
+    var img = new Image();
+    img.onload = function(){
+      var escala = Math.min(1, maxPx / Math.max(img.width, img.height));
+      if (escala >= 1){ res(dataUrl); return; }
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * escala);
+      c.height = Math.round(img.height * escala);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = function(){ res(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+
+function guardarFoto(dataUrl, nome){
+  var comprimidaPromise = comprimir(dataUrl, 1280);
+  return comprimidaPromise.then(function(comp){
+    var base64 = comp.split(',')[1] || '';
+    fotoAtual = { base64: base64, nome: nome, tipo: 'image/jpeg', dataUrl: dataUrl };
+    setPreview(dataUrl, nome);
+  });
+}
+
+function nomeFotoSugerido(d){
+  var c = (d.contrato || 'sem-contrato').replace(/[^\w-]+/g,'');
+  var dt = (d.data || '').replace(/\//g,'-');
+  return 'WO_' + c + (dt ? '_' + dt : '') + '.jpg';
+}
+
+$('fileInput').addEventListener('change', function(){
+  var file = this.files && this.files[0];
+  if (!file) return;
+  showStatus('ocrStatus','info','Foto carregada. Lendo com OCR…');
+  fileToDataUrl(file).then(function(url){
+    return guardarFoto(url, file.name).then(function(){ rodarOCR(url); });
+  }).catch(function(){ showStatus('ocrStatus','err','Não consegui abrir essa foto. Tente outra.'); });
+});
+
+function rodarOCR(dataUrl){
+  if (typeof Tesseract === 'undefined'){
+    showStatus('ocrStatus','warn','A biblioteca de OCR não carregou (sem internet?). A foto ficou guardada para o envio — preencha os campos à mão.');
+    return;
+  }
+  var prog = $('ocrProgress'); prog.classList.add('show'); prog.value = 0;
+  showStatus('ocrStatus','info','Lendo a foto… pode levar de 10 a 40 segundos no celular.');
+  Tesseract.recognize(dataUrl, 'por', {
+    logger: function(m){ if (m.status === 'recognizing text') prog.value = m.progress; }
+  }).then(function(result){
+    prog.classList.remove('show');
+    var texto = (result && result.data && result.data.text) || '';
+    $('rawText').value = texto;
+    var d = parseWO(texto);
+    var achados = 0;
+    FIELDS.forEach(function(f){ if (d[f.key]) achados++; });
+    setData(d);
+    if (achados >= FIELDS.length){
+      showStatus('ocrStatus','ok','Leitura concluída: <b>nome e contrato</b> encontrados. Confira os dados abaixo antes de enviar.');
+    } else if (achados > 0){
+      showStatus('ocrStatus','warn','Leitura parcial: só ' + achados + ' de ' + FIELDS.length + ' campos encontrados. Complete à mão — o texto bruto lido está logo abaixo da foto.');
+    } else {
+      showStatus('ocrStatus','err','O OCR não reconheceu nome nem contrato nessa foto. Tente uma foto mais reta e nítida, ou preencha à mão.');
+    }
+  }).catch(function(){
+    prog.classList.remove('show');
+    showStatus('ocrStatus','err','A leitura falhou. A foto ficou guardada para o envio — preencha os campos à mão.');
+  });
+}
+
+$('btnReparse').addEventListener('click', function(){
+  var texto = $('rawText').value;
+  if (!texto.trim()){ showStatus('ocrStatus','warn','O campo de texto bruto está vazio.'); return; }
+  var d = parseWO(texto);
+  setData(d);
+  showStatus('ocrStatus','ok','Campos reaproveitados do texto. Confira abaixo antes de enviar.');
+});
+
+/* ---------- Leitura dos campos (parser) ---------- */
+function norm(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+}
+var LABELS = [
+  {key:'nome', match:['nome']},
+  {key:'contrato', match:['contrato']},
+  {key:'numeroWO', match:['numero da wo','numero wo','n da wo','wo']},
+  {key:'idAtividade', match:['id da atividade']},
+  {key:'codigoBase', match:['codigo da base','codigo base']},
+  {key:'tipoAtividade', match:['tipo de atividade']},
+  {key:'statusAtividade', match:['status da atividade','status']},
+  {key:'data', match:['data']},
+  {key:'intervaloTempo', match:['intervalo de tempo','intervalo']},
+  {key:'contadorLog', match:['contador de log','contador']},
+  {key:'validacaoBaixa', match:['validacao baixa','validacao']},
+  {key:'duracao', match:['duracao']},
+  {key:'inicioFim', match:['inicio - fim','inicio fim','inicio -fim','inicio']}
+];
+function labelKey(linha){
+  var n = norm(linha).replace(/[:.]$/,'');
+  for (var i=0;i<LABELS.length;i++){
+    for (var j=0;j<LABELS[i].match.length;j++){
+      if (n === LABELS[i].match[j]) return LABELS[i].key;
+    }
+  }
+  return null;
+}
+function parseWO(texto){
+  var linhas = String(texto||'').split(/\r?\n/).map(function(l){ return l.trim(); });
+  var out = {}, atual = null;
+  // O nome do cliente vem sem o rótulo "Nome": é a linha logo acima do
+  // "Contrato". A primeira linha da tela pode ser outra coisa (cabeçalho,
+  // status, etc.), por isso ela nunca é usada como nome.
+  for (var ic = 0; ic < linhas.length; ic++){
+    var lc = linhas[ic];
+    if (!lc) continue;
+    var mc = lc.match(/^([^:]{3,30}):/);
+    var ehContrato = labelKey(lc) === 'contrato' || (mc && labelKey(mc[1]) === 'contrato');
+    if (!ehContrato) continue;
+    for (var ia = ic - 1; ia >= 0; ia--){
+      if (!linhas[ia]) continue;
+      var acima = linhas[ia];
+      var ma = acima.match(/^([^:]{3,30}):/);
+      // Se a linha acima for um rótulo (ex.: "Nome: ..."), o laço principal
+      // já cuida dela; só pegamos texto livre como nome.
+      if (!labelKey(acima) && !(ma && labelKey(ma[1]))){
+        out.nome = acima;
+        linhas[ia] = '';
+      }
+      break;
+    }
+    break;
+  }
+  linhas.forEach(function(linha){
+    var k = labelKey(linha);
+    if (k){ atual = k; if (out[atual] == null) out[atual] = ''; return; }
+    // rotulo e valor na mesma linha: "Nome: VALOR"
+    var m = linha.match(/^([^:]{3,30}):\s*(.+)$/);
+    if (m){
+      var kk = labelKey(m[1]);
+      if (kk){ out[kk] = m[2].trim(); atual = null; return; }
+    }
+    if (atual && linha){
+      out[atual] = out[atual] ? (out[atual] + ' ' + linha) : linha;
+      if (atual !== 'validacaoBaixa') atual = null; // validacao pode ter varias linhas
+    }
+  });
+  // limpezas pontuais
+  if (out.contrato) out.contrato = out.contrato.replace(/[^\d]/g,'');
+  if (out.idAtividade) out.idAtividade = out.idAtividade.replace(/[^\d]/g,'');
+  if (out.contadorLog) { var cl = out.contadorLog.match(/\d+/); out.contadorLog = cl ? cl[0] : out.contadorLog; }
+  if (out.numeroWO) out.numeroWO = out.numeroWO.replace(/\s+/g,'');
+  if (out.data) { var dm = out.data.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/); if (dm) out.data = dm[0]; }
+  Object.keys(out).forEach(function(k){ out[k] = String(out[k]).replace(/\s+/g,' ').trim(); });
+  return out;
+}
+
+/* ---------- Textos do pacote (planilha, .gs, README) ---------- */
+function templateText(id){
+  var el = $(id);
+  if (!el) return '';
+  var t = (el.content && el.content.textContent) ? el.content.textContent : el.textContent;
+  return t.replace(/^\n+/, '').replace(/\s+$/, '') + '\n';
+}
+function gsCode(){ return templateText('gsCode'); }
+
+var HEADERS = ['Data do Envio','Nome','Contrato','Número da WO','ID da Atividade','Código da Base','Tipo de Atividade','Status','Data da Atividade','Intervalo de Tempo','Contador de Log','Validação Baixa','Duração','Início - Fim','Arquivo da Foto','Link da Foto no Drive'];
+
+function csvCell(v){
+  v = String(v == null ? '' : v);
+  return '"' + v.replace(/"/g, '""') + '"';
+}
+function csvRow(d, envio, nomeFoto, linkFoto){
+  var vals = [envio, d.nome, d.contrato, d.numeroWO, d.idAtividade, d.codigoBase, d.tipoAtividade, d.statusAtividade, d.data, d.intervaloTempo, d.contadorLog, d.validacaoBaixa, d.duracao, d.inicioFim, nomeFoto || '', linkFoto || ''];
+  return vals.map(csvCell).join(',');
+}
+/* ---------- Downloads ---------- */
+function baixar(nome, conteudo, tipo){
+  var blob = conteudo instanceof Blob ? conteudo : new Blob([conteudo], {type: tipo || 'text/plain;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+/* ---------- Envio ao Google ---------- */
+// URL fixa do Web App, ID fixo da planilha "os2" e ID fixo da pasta do
+// Drive — nada para configurar na pagina: o envio usa sempre estes
+// destinos. (O ID 1K6A... e da PLANILHA os2, nao da pasta.)
+var URL_WEBAPP_PADRAO = 'https://script.google.com/macros/s/AKfycbw9Zw-5FPjjeEEPUoD61XW_UhKsW82aBslJGZl_ZKLPWcACIDODeO7WhhYEXruo4spT/exec';
+var PLANILHA_ID_FIXO = '1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM';
+var PASTA_ID_FIXO = '11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
+function webAppUrl(){ return URL_WEBAPP_PADRAO; }
+
+$('btnCsvLinha').addEventListener('click', function(){
+  var d = getData();
+  var csv = '\ufeff' + HEADERS.map(csvCell).join(',') + '\r\n' + csvRow(d, new Date().toLocaleString('pt-BR'), fotoAtual ? nomeFotoSugerido(d) : '', '') + '\r\n';
+  baixar('linha-wo-' + (d.contrato || 'sem-contrato') + '.csv', csv, 'text/csv;charset=utf-8');
+});
+
+/* ---------- Histórico geral (sessão + arquivados na planilha) ---------- */
+var historico = [];
+function addHist(d, fotoUrl, planilhaUrl){
+  historico.unshift({dados:d, fotoUrl:fotoUrl || '', planilhaUrl:planilhaUrl || '', quando:new Date()});
+  renderHist();
+}
+function chaveRec(rec){
+  var d = rec.dados || {};
+  return [d.contrato || '', d.numeroWO || '', d.nome || '', d.data || ''].join('|');
+}
+function registroDePlanilha(row){
+  var o = {};
+  Object.keys(row || {}).forEach(function(h){
+    var k = HEADER_KEYS[norm(h)];
+    if (!k) return;
+    if (k === '_envio'){ o.enviadoEm = row[h]; return; }
+    if (k.charAt(0) === '_') return;
+    o[k] = row[h];
+  });
+  return registroDeObjeto(o);
+}
+$('btnHistPlanilha').addEventListener('click', function(){
+  var url = webAppUrl();
+  var btn = this; btn.disabled = true; btn.textContent = 'Carregando…';
+  showStatus('histStatus','info','Carregando o histórico arquivado na planilha “os2”…');
+  function fim(){ btn.disabled = false; btn.textContent = 'Carregar histórico da planilha'; }
+  fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'acao=historico', {method:'GET'})
+  .then(function(r){ return r.text(); })
+  .then(function(t){
+    fim();
+    var resp = null;
+    try { resp = JSON.parse(t); } catch(e) {}
+    if (!resp || !resp.ok || !Array.isArray(resp.registros)){
+      showStatus('histStatus','warn','Não consegui ler o histórico da planilha. Para isso funcionar, o script implantado no script.google.com precisa ser o Code.gs atualizado — cole o código novo e reimplante como <b>nova versão</b>.');
+      return;
+    }
+    var chaves = {};
+    historico.forEach(function(rec){ chaves[chaveRec(rec)] = true; });
+    var novos = 0;
+    resp.registros.forEach(function(row){
+      var rec = registroDePlanilha(row);
+      if (!rec.dados.nome && !rec.dados.contrato && !rec.dados.numeroWO) return;
+      var ch = chaveRec(rec);
+      if (chaves[ch]) return;
+      chaves[ch] = true;
+      historico.push(rec);
+      novos++;
+    });
+    historico.sort(function(a, b){ return b.quando - a.quando; });
+    renderHist();
+    if (novos){
+      showStatus('histStatus','ok','<b>' + novos + '</b> registro(s) arquivados carregados da planilha. Total no histórico: ' + historico.length + '.');
+    } else {
+      showStatus('histStatus','ok','Histórico já completo: nenhum registro novo na planilha (' + historico.length + ' no total).');
+    }
+  })
+  .catch(function(){
+    fim();
+    showStatus('histStatus','err','Não consegui acessar o Web App para ler a planilha. Confira a internet e tente de novo.');
+  });
+});
+function renderHist(){
+  $('histEmpty').style.display = historico.length ? 'none' : '';
+  var box = $('histList'); box.innerHTML = '';
+  historico.forEach(function(rec){
+    var d = rec.dados;
+    var hora = d.inicioFim || d.intervaloTempo || '';
+    var div = document.createElement('div'); div.className = 'hist-item';
+    var html = '<b>' + esc(d.nome || 'Sem nome') + '</b><br>' +
+      '<span class="meta">Contrato ' + esc(d.contrato || '—') + ' · ' + esc(d.data || '') + (hora ? ' · ' + esc(hora) : '') + '<br>' +
+      esc(d.tipoAtividade || '') + (rec.quando ? '<br>Arquivado em ' + esc(rec.quando.toLocaleString('pt-BR')) : '') + '</span>';
+    div.innerHTML = html;
+    var row = document.createElement('div'); row.className = 'row-btns';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Carregar';
+    btn.addEventListener('click', function(){
+      setData(rec.dados);
+      showStatus('ocrStatus','info','Registro carregado no formulário: <b>' + esc(rec.dados.nome || '') + '</b>. Confira os dados e envie se precisar.');
+      $('sec-dados').scrollIntoView({behavior:'smooth', block:'start'});
+    });
+    row.appendChild(btn);
+    div.appendChild(row);
+    box.appendChild(div);
+  });
+}
+function histVazio(){
+  if (historico.length) return false;
+  showStatus('histStatus','warn','O histórico está vazio — envie uma atividade primeiro.');
+  return true;
+}
+function registrosJson(){
+  return historico.map(function(rec){
+    var o = {};
+    FIELDS.forEach(function(f){ o[f.key] = rec.dados[f.key] || ''; });
+    o.enviadoEm = rec.quando ? rec.quando.toISOString() : '';
+    o.fotoUrl = rec.fotoUrl || '';
+    o.planilhaUrl = rec.planilhaUrl || '';
+    return o;
+  });
+}
+$('btnExpJson').addEventListener('click', function(){
+  if (histVazio()) return;
+  baixar('historico-wo.json', JSON.stringify(registrosJson(), null, 2), 'application/json;charset=utf-8');
+  showStatus('histStatus','ok','Histórico exportado em JSON (' + historico.length + ' registro(s)).');
+});
+$('btnExpCsv').addEventListener('click', function(){
+  if (histVazio()) return;
+  var linhas = ['\ufeff' + HEADERS.map(csvCell).join(',')];
+  historico.forEach(function(rec){
+    linhas.push(csvRow(rec.dados, rec.quando ? rec.quando.toLocaleString('pt-BR') : '', rec.fotoUrl ? nomeFotoSugerido(rec.dados) : '', rec.fotoUrl || ''));
+  });
+  baixar('historico-wo.csv', linhas.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
+  showStatus('histStatus','ok','Histórico exportado em CSV (' + historico.length + ' registro(s)).');
+});
+$('btnExpPdf').addEventListener('click', function(){
+  if (histVazio()) return;
+  var linhas = ['Histórico de Atividades WO', 'Gerado em ' + new Date().toLocaleString('pt-BR'), ''];
+  historico.forEach(function(rec){
+    var d = rec.dados;
+    var hora = d.inicioFim || d.intervaloTempo || '';
+    linhas.push(d.nome || 'Sem nome');
+    linhas.push('Contrato: ' + (d.contrato || '-') + '   Data: ' + (d.data || '-') + '   Hora: ' + (hora || '-'));
+    linhas.push('Tipo de Atividade: ' + (d.tipoAtividade || '-'));
+    linhas.push('');
+  });
+  baixar('historico-wo.pdf', gerarPdf(linhas));
+  showStatus('histStatus','ok','Histórico exportado em PDF (' + historico.length + ' registro(s)).');
+});
+function gerarPdf(linhas){
+  function limpa(s){
+    return String(s).replace(/—/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/…/g,'...');
+  }
+  function escPdf(s){ return limpa(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)'); }
+  function wrap(s, n){
+    var out = []; s = String(s);
+    while (s.length > n){
+      var c = s.lastIndexOf(' ', n);
+      if (c < 20) c = n;
+      out.push(s.slice(0, c));
+      s = s.slice(c).trim();
+    }
+    if (s) out.push(s);
+    return out;
+  }
+  var linhasOk = [];
+  linhas.forEach(function(l){
+    if (l === ''){ linhasOk.push(''); return; }
+    wrap(l, 92).forEach(function(x){ linhasOk.push(x); });
+  });
+  var porPagina = 46, paginas = [];
+  for (var i = 0; i < linhasOk.length; i += porPagina) paginas.push(linhasOk.slice(i, i + porPagina));
+  if (!paginas.length) paginas.push([]);
+  var objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  var kids = paginas.map(function(_, i){ return (4 + i * 2) + ' 0 R'; }).join(' ');
+  objs[2] = '<< /Type /Pages /Kids [' + kids + '] /Count ' + paginas.length + ' >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  paginas.forEach(function(pag, i){
+    var pageNum = 4 + i * 2, contNum = 5 + i * 2;
+    objs[pageNum] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + contNum + ' 0 R >>';
+    var stream = 'BT /F1 11 Tf 40 800 Td 15 TL';
+    pag.forEach(function(l){ stream += ' (' + escPdf(l) + ') Tj T*'; });
+    stream += ' ET';
+    objs[contNum] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+  });
+  var pdf = '%PDF-1.4\n', offsets = [], n, m, k;
+  for (n = 1; n < objs.length; n++){
+    offsets[n] = pdf.length;
+    pdf += n + ' 0 obj\n' + objs[n] + '\nendobj\n';
+  }
+  var xrefPos = pdf.length;
+  pdf += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+  for (m = 1; m < objs.length; m++) pdf += ('0000000000' + offsets[m]).slice(-10) + ' 00000 n \n';
+  pdf += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+  var bytes = new Uint8Array(pdf.length);
+  for (k = 0; k < pdf.length; k++){ var code = pdf.charCodeAt(k); bytes[k] = code <= 255 ? code : 63; }
+  return new Blob([bytes], {type:'application/pdf'});
+}
+function parseCsv(texto){
+  var rows = [], row = [], cur = '', inQ = false, i, ch;
+  texto = String(texto || '').replace(/^\ufeff/, '');
+  for (i = 0; i < texto.length; i++){
+    ch = texto[i];
+    if (inQ){
+      if (ch === '"'){ if (texto[i + 1] === '"'){ cur += '"'; i++; } else inQ = false; }
+      else cur += ch;
+    }
+    else if (ch === '"') inQ = true;
+    else if (ch === ','){ row.push(cur); cur = ''; }
+    else if (ch === '\n'){ row.push(cur); cur = ''; rows.push(row); row = []; }
+    else if (ch !== '\r') cur += ch;
+  }
+  if (cur !== '' || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return r.length > 1 || (r[0] && r[0].trim() !== ''); });
+}
+var HEADER_KEYS = {'data do envio':'_envio','nome':'nome','contrato':'contrato','numero da wo':'numeroWO','id da atividade':'idAtividade','codigo da base':'codigoBase','tipo de atividade':'tipoAtividade','status':'statusAtividade','status da atividade':'statusAtividade','data da atividade':'data','data':'data','intervalo de tempo':'intervaloTempo','contador de log':'contadorLog','validacao baixa':'validacaoBaixa','duracao':'duracao','inicio - fim':'inicioFim','arquivo da foto':'_fotoNome','link da foto no drive':'fotoUrl'};
+function registroDeObjeto(o){
+  var d = {};
+  FIELDS.forEach(function(f){
+    var v = o[f.key];
+    if (v == null) v = o[f.label];
+    d[f.key] = v == null ? '' : String(v);
+  });
+  var quando = o.enviadoEm ? new Date(o.enviadoEm) : new Date();
+  if (isNaN(quando.getTime())) quando = new Date();
+  return {dados:d, fotoUrl:o.fotoUrl || '', planilhaUrl:o.planilhaUrl || '', quando:quando};
+}
+$('importFile').addEventListener('change', function(){
+  var file = this.files && this.files[0];
+  this.value = '';
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var texto = String(reader.result || '');
+    var novos = [];
+    try {
+      if (/\.json$/i.test(file.name) || texto.trim().charAt(0) === '['){
+        var arr = JSON.parse(texto);
+        if (!Array.isArray(arr)) throw new Error('json');
+        arr.forEach(function(o){ if (o && typeof o === 'object') novos.push(registroDeObjeto(o)); });
+      } else {
+        var rows = parseCsv(texto);
+        if (rows.length < 2) throw new Error('csv');
+        var mapa = rows[0].map(function(h){ return HEADER_KEYS[norm(h)] || null; });
+        for (var r = 1; r < rows.length; r++){
+          var o = {};
+          mapa.forEach(function(key, idx){
+            if (!key || key.charAt(0) === '_') return;
+            o[key] = rows[r][idx] || '';
+          });
+          if (o.nome || o.contrato || o.numeroWO) novos.push(registroDeObjeto(o));
+        }
+      }
+    } catch (e) { novos = []; }
+    if (!novos.length){
+      showStatus('histStatus','err','Não consegui importar esse arquivo. Use um JSON ou CSV exportado por esta página.');
+      return;
+    }
+    historico = novos.concat(historico);
+    renderHist();
+    showStatus('histStatus','ok','<b>' + novos.length + '</b> registro(s) importados para o histórico.');
+  };
+  reader.onerror = function(){ showStatus('histStatus','err','Não consegui ler esse arquivo.'); };
+  reader.readAsText(file);
+});
+
+$('btnEnviarTopo').addEventListener('click', function(){ $('btnEnviar').click(); });
+
+$('btnEnviar').addEventListener('click', function(){
+  var d = getData();
+  if (!d.nome && !d.contrato){
+    showStatus('sendStatus','warn','O formulário está vazio. Envie uma foto e leia com OCR, ou preencha nome e contrato.');
+    return;
+  }
+  var url = webAppUrl();
+  var btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
+  var payload = {};
+  FIELDS.forEach(function(f){ payload[f.key] = d[f.key]; });
+  // Planilha: ID fixo da "os2" (PLANILHA_ID_FIXO), que o script abre
+  // direto — sem procurar por nome. Pasta: ID fixo da pasta das fotos.
+  payload.planilhaId = PLANILHA_ID_FIXO;
+  payload.pastaId = PASTA_ID_FIXO;
+  if (fotoAtual){
+    payload.fotoBase64 = fotoAtual.base64;
+    payload.fotoNome = nomeFotoSugerido(d);
+    payload.fotoTipo = 'image/jpeg';
+  }
+  function fim(){ btn.disabled = false; btn.textContent = '⬆ Enviar dados + foto'; }
+
+  fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
+  .then(function(r){ return r.text(); })
+  .then(function(t){
+    var resp = null;
+    try { resp = JSON.parse(t); } catch(e) {}
+    if (resp && resp.ok){
+      fim();
+      var msg = '<b>Enviado!</b> A linha entrou na planilha, a foto foi para a pasta do Drive e o registro ficou no <b>Histórico</b> aqui embaixo.';
+      if (resp.fotoUrl) msg += '<br><a href="' + esc(resp.fotoUrl) + '" target="_blank" rel="noopener">Ver foto no Drive</a>';
+      if (resp.planilhaUrl) msg += ' &nbsp;·&nbsp; <a href="' + esc(resp.planilhaUrl) + '" target="_blank" rel="noopener">Abrir planilha</a>';
+      showStatus('sendStatus','ok', msg);
+      addHist(d, resp.fotoUrl || '', resp.planilhaUrl || '');
+    } else if (resp && resp.erro){
+      fim();
+      showStatus('sendStatus','err','O script respondeu com erro: ' + esc(resp.erro));
+    } else {
+      fim();
+      showStatus('sendStatus','warn','Enviei, mas não consegui ler a confirmação do Google. Confira a planilha “os2” — se a linha estiver lá, deu certo.');
+      addHist(d, '', '');
+    }
+  })
+  .catch(function(){
+    // Leitura bloqueada pelo navegador: tenta envio sem leitura de resposta.
+    fetch(url, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
+    .then(function(){
+      fim();
+      showStatus('sendStatus','warn','Envio feito sem confirmação de leitura (o navegador bloqueou a resposta do Google). Confira a planilha “os2” e a pasta indicada no Drive.');
+      addHist(d, '', '');
+    })
+    .catch(function(){
+      fim();
+      showStatus('sendStatus','err','O envio falhou — sem conexão. Confira a internet e tente de novo.');
+    });
+  });
+});
+})();
+</script>
+</body>
+</html>
