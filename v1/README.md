@@ -3,7 +3,7 @@
 App em HTML que lê a foto/print da tela de uma atividade (WO), extrai os campos
 com OCR, permite conferir e corrigir, e envia:
 
-- os dados para uma planilha no Google Sheets ("Atividades WO");
+- os dados para uma planilha no Google Sheets ("os2");
 - a foto para uma pasta no Google Drive — a pasta indicada por você: https://drive.google.com/drive/folders/11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4 (ID 11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4, a mesma do Print + GPS).
 
 ## Arquivos do pacote
@@ -30,7 +30,7 @@ linha, que pode ser cabeçalho); se vier um "Nome:" escrito, vale ele.
 1. Baixe/descompacte o ZIP e abra o `Code.gs`.
 2. Em script.google.com, crie um Novo projeto, cole o código e salve.
 3. Execute a função `configurar` e autorize: ela cria a planilha
-   "Atividades WO" no seu Drive; as fotos vão para a pasta fixa
+   "os2" no seu Drive; as fotos vão para a pasta fixa
    11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4 (não cria outra pasta).
 4. Implantar > Nova implantação > App da Web, com acesso
    "Qualquer pessoa". Copie a URL gerada (termina em `/exec`).

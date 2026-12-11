@@ -131,12 +131,12 @@
 <details class="cfg" id="cfgBox">
   <summary>⚙️ Configuração do Google (Web App, planilha e pasta)</summary>
   <div class="inner">
-    <p>O envio usa um <b>Apps Script</b> seu, publicado como Web App. Ele cria a planilha <b>“Atividades WO”</b> no seu Drive na primeira vez e devolve os links. As fotos são guardadas na pasta que você indicou: <a href="https://drive.google.com/drive/folders/11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4?usp=drive_link" target="_blank" rel="noopener"><b>abrir a pasta no Drive</b></a> — o ID dela já vem preenchido abaixo (e também é o padrão dentro do Code.gs, então funciona mesmo se o campo for apagado).</p>
+    <p>O envio usa um <b>Apps Script</b> seu, publicado como Web App. Ele grava na planilha <b>“os2”</b> do seu Drive e devolve os links. A URL do Web App abaixo <b>já vem preenchida e fixa</b> — não precisa colar a cada sessão; só troque se um dia você reimplantar o script e ganhar uma URL nova. As fotos são guardadas na pasta que você indicou: <a href="https://drive.google.com/drive/folders/11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4?usp=drive_link" target="_blank" rel="noopener"><b>abrir a pasta no Drive</b></a> — o ID dela já vem preenchido abaixo (e também é o padrão dentro do Code.gs, então funciona mesmo se o campo for apagado).</p>
     <div class="grid">
-      <label class="field full"><span>URL do Web App (Apps Script) — fica só nesta sessão</span>
-        <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/AKfyc.../exec" autocomplete="off" />
+      <label class="field full"><span>URL do Web App (Apps Script) — já vem preenchida</span>
+        <input type="url" id="cfgUrl" value="https://script.google.com/macros/s/AKfycbzaUzLOD77xPuSO7C-X-wS399eymiKSXXQ1uSVJe5lyONn15O-WTKboJAJ0wAvPYr0/exec" placeholder="https://script.google.com/macros/s/AKfyc.../exec" autocomplete="off" />
       </label>
-      <label class="field"><span>ID da planilha (opcional — em branco, o script cria/usa “Atividades WO”)</span>
+      <label class="field"><span>ID da planilha (opcional — em branco, o script usa a planilha “os2”)</span>
         <input type="text" id="cfgSheet" placeholder="Em branco = automático" autocomplete="off" />
       </label>
       <label class="field"><span>ID da pasta do Drive — as fotos vão para esta pasta</span>
@@ -162,16 +162,17 @@
 </section>
 
 <section class="card" id="sec-historico">
-  <h2>Histórico</h2>
-  <p class="sub">Atividades enviadas nesta sessão, mostrando só nome, contrato, data, hora e tipo de atividade. Toque em <b>Carregar</b> para trazer um registro de volta ao formulário. Importar e Exportar guardam o histórico completo em arquivo (JSON, CSV ou PDF).</p>
+  <h2>Histórico geral</h2>
+  <p class="sub">Todas as atividades arquivadas, de qualquer dia — não só as desta sessão. Cada envio fica arquivado na planilha <b>“os2”</b>; toque em <b>Carregar histórico da planilha</b> para trazer de volta tudo o que já foi arquivado, e em <b>Carregar</b> num registro para devolvê-lo ao formulário. Importar e Exportar guardam o histórico completo em arquivo (JSON, CSV ou PDF).</p>
   <div class="row-btns" style="margin-top:0">
+    <button type="button" class="btn green" id="btnHistPlanilha">Carregar histórico da planilha</button>
     <label class="btn" style="cursor:pointer">Importar<input type="file" id="importFile" class="sr" accept=".json,.csv,application/json,text/csv" /></label>
     <button type="button" class="btn" id="btnExpJson">Exportar JSON</button>
     <button type="button" class="btn" id="btnExpCsv">Exportar CSV</button>
     <button type="button" class="btn" id="btnExpPdf">Exportar PDF</button>
   </div>
   <div class="status" id="histStatus" role="status"></div>
-  <p class="hist-empty" id="histEmpty">Nenhum registro no histórico ainda. Envie uma atividade e ela aparece aqui.</p>
+  <p class="hist-empty" id="histEmpty">Nenhum registro carregado ainda. Envie uma atividade ou toque em “Carregar histórico da planilha” para trazer os arquivados.</p>
   <div id="histList"></div>
 </section>
 
@@ -184,20 +185,21 @@
 <template id="gsCode">/**
  * Captura Atividade WO — Apps Script (Code.gs)
  * Recebe os dados + a foto do HTML, grava uma linha na planilha
- * "Atividades WO" e salva a foto na pasta do Drive indicada em
+ * "os2" (aba "os2") e salva a foto na pasta do Drive indicada em
  * PASTA_ID_PADRAO (a pasta do link enviado pelo usuario).
  *
  * COMO USAR:
  * 1) script.google.com > Novo projeto > cole este codigo > Salvar.
- * 2) Execute a funcao "configurar" uma vez e autorize (cria a planilha;
- *    as fotos vao para a pasta de PASTA_ID_PADRAO).
+ * 2) Execute a funcao "configurar" uma vez e autorize (acha a planilha
+ *    "os2"; as fotos vao para a pasta de PASTA_ID_PADRAO).
  * 3) Implantar > Nova implantacao > App da Web > acesso "Qualquer pessoa".
- * 4) Cole a URL /exec na pagina HTML, em "Configuracao do Google".
+ * 4) A URL /exec ja vem preenchida na pagina HTML, em "Configuracao
+ *    do Google" — so troque la se a implantacao gerar uma URL nova.
  */
 
-var NOME_PLANILHA = 'Atividades WO';
+var NOME_PLANILHA = 'os2';
 var NOME_PASTA = 'Fotos Atividades WO';
-var ABA = 'Atividades';
+var ABA = 'os2';
 // Pasta do Drive que recebe as fotos (link enviado pelo usuario).
 // E o destino padrao: so muda se a pagina enviar outro ID.
 var PASTA_ID_PADRAO = '11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
@@ -210,9 +212,14 @@ function obterPlanilha(idOpcional) {
   var ss = null;
   if (idOpcional) { try { ss = SpreadsheetApp.openById(idOpcional); } catch (e) { ss = null; } }
   if (!ss) {
+    // So abre arquivo que for Planilha Google de verdade — um "os2.xlsx"
+    // no Drive nao pode ser aberto como planilha e derrubava o envio.
     var arquivos = DriveApp.getFilesByName(NOME_PLANILHA);
-    if (arquivos.hasNext()) { ss = SpreadsheetApp.open(arquivos.next()); }
-    else { ss = SpreadsheetApp.create(NOME_PLANILHA); }
+    while (arquivos.hasNext()) {
+      var arq = arquivos.next();
+      if (arq.getMimeType() === MimeType.GOOGLE_SHEETS) { ss = SpreadsheetApp.open(arq); break; }
+    }
+    if (!ss) { ss = SpreadsheetApp.create(NOME_PLANILHA); }
   }
   var aba = ss.getSheetByName(ABA) || ss.insertSheet(ABA);
   if (aba.getLastRow() === 0) {
@@ -239,7 +246,32 @@ function configurar() {
   return { planilha: p.ss.getUrl(), pasta: pasta.getUrl() };
 }
 
-function doGet() {
+function doGet(e) {
+  var acao = e && e.parameter && e.parameter.acao;
+  if (acao === 'historico') {
+    // Historico geral: devolve todas as linhas arquivadas na planilha,
+    // para a pagina montar o historico completo (nao so o da sessao).
+    try {
+      var p = obterPlanilha('');
+      var valores = p.aba.getDataRange().getValues();
+      var linhas = [];
+      for (var i = 1; i < valores.length; i++) {
+        var o = {};
+        for (var c = 0; c < CABECALHOS.length; c++) {
+          var v = valores[i][c];
+          o[CABECALHOS[c]] = (v instanceof Date) ? v.toISOString() : String(v == null ? '' : v);
+        }
+        linhas.push(o);
+      }
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: true, registros: linhas }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   return ContentService
     .createTextOutput(JSON.stringify({ ok: true, servico: 'Captura Atividade WO' }))
     .setMimeType(ContentService.MimeType.JSON);
@@ -557,7 +589,10 @@ $('btnCopiarGs').addEventListener('click', function(){
 });
 
 /* ---------- Envio ao Google ---------- */
-function webAppUrl(){ return $('cfgUrl').value.trim(); }
+// URL fixa do Web App: já vem preenchida no campo e vale como padrão mesmo
+// se o campo for apagado — não precisa colar a cada sessão.
+var URL_WEBAPP_PADRAO = 'https://script.google.com/macros/s/AKfycbzaUzLOD77xPuSO7C-X-wS399eymiKSXXQ1uSVJe5lyONn15O-WTKboJAJ0wAvPYr0/exec';
+function webAppUrl(){ return $('cfgUrl').value.trim() || URL_WEBAPP_PADRAO; }
 
 $('btnPing').addEventListener('click', function(){
   var url = webAppUrl();
@@ -580,12 +615,67 @@ $('btnCsvLinha').addEventListener('click', function(){
   baixar('linha-wo-' + (d.contrato || 'sem-contrato') + '.csv', csv, 'text/csv;charset=utf-8');
 });
 
-/* ---------- Histórico (sessão, com importar/exportar) ---------- */
+/* ---------- Histórico geral (sessão + arquivados na planilha) ---------- */
 var historico = [];
 function addHist(d, fotoUrl, planilhaUrl){
   historico.unshift({dados:d, fotoUrl:fotoUrl || '', planilhaUrl:planilhaUrl || '', quando:new Date()});
   renderHist();
 }
+function chaveRec(rec){
+  var d = rec.dados || {};
+  return [d.contrato || '', d.numeroWO || '', d.nome || '', d.data || ''].join('|');
+}
+function registroDePlanilha(row){
+  var o = {};
+  Object.keys(row || {}).forEach(function(h){
+    var k = HEADER_KEYS[norm(h)];
+    if (!k) return;
+    if (k === '_envio'){ o.enviadoEm = row[h]; return; }
+    if (k.charAt(0) === '_') return;
+    o[k] = row[h];
+  });
+  return registroDeObjeto(o);
+}
+$('btnHistPlanilha').addEventListener('click', function(){
+  var url = webAppUrl();
+  var btn = this; btn.disabled = true; btn.textContent = 'Carregando…';
+  showStatus('histStatus','info','Carregando o histórico arquivado na planilha “os2”…');
+  function fim(){ btn.disabled = false; btn.textContent = 'Carregar histórico da planilha'; }
+  fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'acao=historico', {method:'GET'})
+  .then(function(r){ return r.text(); })
+  .then(function(t){
+    fim();
+    var resp = null;
+    try { resp = JSON.parse(t); } catch(e) {}
+    if (!resp || !resp.ok || !Array.isArray(resp.registros)){
+      showStatus('histStatus','warn','Não consegui ler o histórico da planilha. Para isso funcionar, o script implantado precisa ser o Code.gs atualizado: copie o código em <b>“Configuração do Google”</b> (botão “Copiar código do Apps Script”), cole no script.google.com e reimplante como <b>nova versão</b>.');
+      return;
+    }
+    var chaves = {};
+    historico.forEach(function(rec){ chaves[chaveRec(rec)] = true; });
+    var novos = 0;
+    resp.registros.forEach(function(row){
+      var rec = registroDePlanilha(row);
+      if (!rec.dados.nome && !rec.dados.contrato && !rec.dados.numeroWO) return;
+      var ch = chaveRec(rec);
+      if (chaves[ch]) return;
+      chaves[ch] = true;
+      historico.push(rec);
+      novos++;
+    });
+    historico.sort(function(a, b){ return b.quando - a.quando; });
+    renderHist();
+    if (novos){
+      showStatus('histStatus','ok','<b>' + novos + '</b> registro(s) arquivados carregados da planilha. Total no histórico: ' + historico.length + '.');
+    } else {
+      showStatus('histStatus','ok','Histórico já completo: nenhum registro novo na planilha (' + historico.length + ' no total).');
+    }
+  })
+  .catch(function(){
+    fim();
+    showStatus('histStatus','err','Não consegui acessar o Web App para ler a planilha. Confira a internet e a URL em “Configuração do Google”.');
+  });
+});
 function renderHist(){
   $('histEmpty').style.display = historico.length ? 'none' : '';
   var box = $('histList'); box.innerHTML = '';
@@ -595,7 +685,7 @@ function renderHist(){
     var div = document.createElement('div'); div.className = 'hist-item';
     var html = '<b>' + esc(d.nome || 'Sem nome') + '</b><br>' +
       '<span class="meta">Contrato ' + esc(d.contrato || '—') + ' · ' + esc(d.data || '') + (hora ? ' · ' + esc(hora) : '') + '<br>' +
-      esc(d.tipoAtividade || '') + '</span>';
+      esc(d.tipoAtividade || '') + (rec.quando ? '<br>Arquivado em ' + esc(rec.quando.toLocaleString('pt-BR')) : '') + '</span>';
     div.innerHTML = html;
     var row = document.createElement('div'); row.className = 'row-btns';
     var btn = document.createElement('button');
@@ -781,14 +871,23 @@ $('btnEnviar').addEventListener('click', function(){
   }
   var url = webAppUrl();
   if (!url){
-    showStatus('sendStatus','warn','Falta a URL do Web App. Abra <b>“Configuração do Google”</b> acima, cole a URL do seu Apps Script e toque em Enviar de novo. Sem ela, use “Baixar esta linha em CSV” para guardar o registro.');
+    showStatus('sendStatus','warn','Falta a URL do Web App. Abra <b>“Configuração do Google”</b> acima, confira a URL do seu Apps Script e toque em Enviar de novo. Sem ela, use “Baixar esta linha em CSV” para guardar o registro.');
     $('cfgBox').open = true;
     return;
   }
   var btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
   var payload = {};
   FIELDS.forEach(function(f){ payload[f.key] = d[f.key]; });
-  payload.planilhaId = $('cfgSheet').value.trim();
+  var sheetId = $('cfgSheet').value.trim();
+  if (sheetId && (sheetId.length > 44 || /[^\w-]/.test(sheetId))){
+    // ID de planilha do Google tem 44 caracteres. Um ID maior que isso é
+    // colagem errada e fazia o script responder "Illegal spreadsheet id",
+    // derrubando o envio (e o registro nunca chegava ao histórico).
+    // Ignora o campo: o script acha a planilha "os2" pelo nome.
+    sheetId = '';
+    showStatus('cfgStatus','warn','O ID da planilha na configuração não é válido e foi ignorado — o script vai usar a planilha “os2” pelo nome.');
+  }
+  payload.planilhaId = sheetId;
   payload.pastaId = $('cfgFolder').value.trim();
   if (fotoAtual){
     payload.fotoBase64 = fotoAtual.base64;
@@ -804,7 +903,7 @@ $('btnEnviar').addEventListener('click', function(){
     try { resp = JSON.parse(t); } catch(e) {}
     if (resp && resp.ok){
       fim();
-      var msg = '<b>Enviado!</b> A linha entrou na planilha e a foto foi para a pasta do Drive.';
+      var msg = '<b>Enviado!</b> A linha entrou na planilha, a foto foi para a pasta do Drive e o registro ficou no <b>Histórico</b> aqui embaixo.';
       if (resp.fotoUrl) msg += '<br><a href="' + esc(resp.fotoUrl) + '" target="_blank" rel="noopener">Ver foto no Drive</a>';
       if (resp.planilhaUrl) msg += ' &nbsp;·&nbsp; <a href="' + esc(resp.planilhaUrl) + '" target="_blank" rel="noopener">Abrir planilha</a>';
       showStatus('sendStatus','ok', msg);
@@ -814,7 +913,7 @@ $('btnEnviar').addEventListener('click', function(){
       showStatus('sendStatus','err','O script respondeu com erro: ' + esc(resp.erro));
     } else {
       fim();
-      showStatus('sendStatus','warn','Enviei, mas não consegui ler a confirmação do Google. Confira a planilha “Atividades WO” — se a linha estiver lá, deu certo.');
+      showStatus('sendStatus','warn','Enviei, mas não consegui ler a confirmação do Google. Confira a planilha “os2” — se a linha estiver lá, deu certo.');
       addHist(d, '', '');
     }
   })
@@ -823,7 +922,7 @@ $('btnEnviar').addEventListener('click', function(){
     fetch(url, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
     .then(function(){
       fim();
-      showStatus('sendStatus','warn','Envio feito sem confirmação de leitura (o navegador bloqueou a resposta do Google). Confira a planilha “Atividades WO” e a pasta indicada no Drive.');
+      showStatus('sendStatus','warn','Envio feito sem confirmação de leitura (o navegador bloqueou a resposta do Google). Confira a planilha “os2” e a pasta indicada no Drive.');
       addHist(d, '', '');
     })
     .catch(function(){
