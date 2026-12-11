@@ -1,995 +1,937 @@
-<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Controle de Equipamentos - Claro</title>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Captura Atividade WO</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-:root{--red:#e30613;--red2:#b00510;--bg:#121212;--card:#1e1e1e;--line:#333;--txt:#f5f5f5;--mut:#aaa;
---blue:#2563eb;--green:#16a34a;--purple:#7c3aed;--orange:#ea580c;--teal:#0891b2;--pink:#db2777;--yellow:#ca8a04;--cyan:#0284c7;--indigo:#4f46e5}
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--txt)}
-header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:linear-gradient(90deg,#1a1a1a,#2a0507);border-bottom:3px solid var(--red)}
-header img{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#fff}
-h1{margin:0;font-size:24px}header p{margin:4px 0 0;color:var(--mut);font-size:13px}
-main{max-width:980px;margin:0 auto;padding:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
-h2{margin:0 0 6px;font-size:19px;color:#ffb3b8}.sub{color:var(--mut);font-size:13px;margin:0 0 6px}
-label{display:block;font-weight:bold;margin:14px 0 6px;font-size:14px}
-input,select{width:100%;padding:12px;border-radius:8px;border:2px solid #444;background:#0f0f0f;color:#fff;font-size:16px}
-input[readonly]{opacity:.9;cursor:default}
-.mov-btns{display:flex;gap:10px}
-.mov-btn{flex:1;padding:12px;border-radius:8px;border:2px solid #444;background:#1a1a1a;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
-.mov-btn.on-cliente{border-color:#2563eb;background:#1d4ed8}
-.mov-btn.on-reversa{border-color:#f59e0b;background:#92400e}
-/* "N hoje" no canto superior direito do cabecalho */
-.hoje{margin-left:auto;text-align:center}
-.hoje b{display:block;font-size:32px;line-height:1;color:#e30613}
-.hoje span{font-size:13px;color:var(--mut)}
-/* Novo registro — estilo das fotos */
-.novo label{color:#fff}
-.novo input{border-color:#333}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.chip-btn{padding:10px 16px;border-radius:20px;border:2px solid #444;background:#1a1a1a;color:#fff;font-size:14px;font-weight:bold;cursor:pointer}
-.chip-btn.on{border-color:#22c55e;color:#4ade80;background:#052e16}
-.save-big{width:100%;background:#16a34a;font-size:17px;padding:14px;margin-top:12px}
-.bars{color:var(--red);letter-spacing:2px;font-weight:bold}
-input:focus,select:focus{outline:none;border-color:var(--red)}
-.hint{font-size:12px;color:var(--mut);margin-top:5px}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
-@media(max-width:640px){.grid2{grid-template-columns:1fr}}
-/* Cores dos campos — cada campo tem a sua cor para diferenciar */
-.f-azul label{color:#60a5fa}.f-azul input,.f-azul select{border-color:var(--blue)}
-.f-verde label{color:#4ade80}.f-verde input,.f-verde select{border-color:var(--green)}
-.f-roxo label{color:#c084fc}.f-roxo input,.f-roxo select{border-color:var(--purple)}
-.f-vermelho label{color:#f87171}.f-vermelho input,.f-vermelho select{border-color:var(--red)}
-.f-teal label{color:#22d3ee}.f-teal input,.f-teal select{border-color:var(--teal)}
-.f-laranja label{color:#fb923c}.f-laranja input,.f-laranja select{border-color:var(--orange)}
-.f-rosa label{color:#f472b6}.f-rosa input,.f-rosa select{border-color:var(--pink)}
-.f-amarelo label{color:#facc15}.f-amarelo input,.f-amarelo select{border-color:var(--yellow)}
-.f-ciano label{color:#38bdf8}.f-ciano input,.f-ciano select{border-color:var(--cyan)}
-.f-indigo label{color:#a5b4fc}.f-indigo input,.f-indigo select{border-color:var(--indigo)}
-.btn{border:0;border-radius:8px;padding:12px 14px;color:#fff;font-weight:bold;cursor:pointer;font-size:14px;text-align:center}
-.btn:hover{filter:brightness(1.15)}.btn:disabled{opacity:.45;cursor:not-allowed}
-.save{background:#16a34a}.scan{background:var(--red)}.load{background:#2563eb}.del{background:#dc2626}.deliv{background:#7c3aed}.exp{background:#ea580c}.imp{background:#0891b2}.ghost{background:#374151}.dup{background:#0d9488}.undo{background:#ca8a04}.photo{background:#db2777}
-.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.btnrow>*{flex:1;min-width:140px}
-/* Contadores de registros — sao botoes de filtro */
-.regcounts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}
-.regcount{border-radius:12px;padding:14px 6px;text-align:center;border:2px solid #333;background:#1e1e1e;cursor:pointer;color:#fff;font-family:inherit}
-.regcount b{display:block;font-size:30px;line-height:1.1}.regcount span{display:block;font-size:11px;font-weight:bold;margin-top:4px;text-transform:uppercase}
-.rc-total{border-color:#1d4ed8;background:#172554}.rc-total b{color:#60a5fa}
-.rc-inst{border-color:#15803d;background:#052e16}.rc-inst b{color:#4ade80}
-.rc-rev{border-color:#b91c1c;background:#450a0a}.rc-rev b{color:#f87171}
-.rc-pend{border-color:#b45309;background:#451a03}.rc-pend b{color:#fbbf24}
-.rc-ent{border-color:#7c3aed;background:#2e1065}.rc-ent b{color:#c084fc}
-.regcount.on{box-shadow:0 0 0 2px #fff inset;filter:brightness(1.25)}
-@media(max-width:640px){.regcounts{grid-template-columns:repeat(2,1fr)}.regcount{padding:12px 6px}.regcount b{font-size:24px}.regcount span{font-size:10px}}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
-th{color:#ffb3b8}/* Cartao de registro — estilo da foto 2 */
-.regcard{border:1px solid #333;border-radius:14px;padding:16px;margin-bottom:12px;background:#1e1e1e;cursor:pointer}
-.regcard.sel{border-color:var(--red)}
-.chip{display:inline-block;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:bold;margin:0 4px 4px 0}
-.chip-tipo{background:#1e3a5f;color:#7dd3fc}
-.chip-cli{background:#1d4ed8;color:#fff}
-.chip-rev{background:#eab308;color:#000}
-.chip-pend{background:#7f1d1d;color:#fca5a5}
-.chip-ent{background:#14532d;color:#86efac}
-.reg-contrato{font-size:22px;font-weight:bold;margin-top:10px}
-.reg-codigo{color:#d4d4d4;font-size:16px;margin-top:4px}
-.reg-data{color:var(--mut);font-size:13px;margin-top:6px}
-.del-outline{background:transparent;border:2px solid #dc2626;color:#f87171}
-.imp-orange{background:#ea580c}.imp-json{background:#7c3aed}.imp-csv{background:#16a34a}.imp-pdf{background:#dc2626}
-.mini{padding:6px 8px;font-size:12px;border-radius:6px;margin:2px 2px 2px 0}
-.map-link{color:#38bdf8;text-decoration:none;font-weight:bold}
-footer{position:sticky;bottom:0;background:#0a0a0a;border-top:2px solid var(--red);text-align:center;padding:12px;font-size:13px}
-/* Botao de foto: o campo de arquivo fica invisivel POR CIMA do botao,
-   entao o toque cai direto nele e o celular abre a camera/galeria
-   sozinho, sem depender de JavaScript. */
-.foto-btn-wrap{position:relative}
-.foto-btn-wrap input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-#fotoPreview{max-width:100%;border:2px solid var(--pink);border-radius:10px;margin-top:10px;display:none}
-#ocrStatus{font-size:13px;color:#fbbf24;margin-top:8px;white-space:pre-wrap}
-#toast{display:none;position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#16a34a;color:#fff;padding:12px 18px;border-radius:10px;font-weight:bold;z-index:20;max-width:92vw;text-align:center}
-details{margin-top:10px;font-size:12px;color:var(--mut)}details pre{white-space:pre-wrap;word-break:break-word;background:#0f0f0f;padding:10px;border-radius:8px;max-height:220px;overflow:auto}
-@media print{header,.no-print,footer{position:static}body{background:#fff;color:#000}.card{border:1px solid #999;background:#fff}input,select{background:#fff;color:#000}.regcount{color:#000!important}}
-</style></head><body>
-<header><img src="logo.png" alt="Claro"><div><h1>Controle de Equipamentos</h1><p>Registro diário do técnico • Claro</p></div><div class="hoje"><b id="qHoje">0</b><span>hoje</span></div></header>
-<main>
+  :root{
+    --bg:#eef1f4; --surface:#ffffff; --surface2:#f6f8fa; --ink:#17202a; --muted:#5d6d7e;
+    --line:#d5dbe1; --brand:#b5121b; --brand-ink:#ffffff; --ok:#1e7d32; --ok-bg:#e6f4ea;
+    --warn:#8a5a00; --warn-bg:#fdf3d7; --err:#b3261e; --err-bg:#fdecea; --info:#0b5394; --info-bg:#e8f1fb;
+    --chip:#eef1f4; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12161a; --surface:#1c2228; --surface2:#232b32; --ink:#eef2f5; --muted:#a7b3bd;
+      --line:#39434c; --brand:#e0343d; --ok:#7bc98a; --ok-bg:#1d3325; --warn:#f2c14e; --warn-bg:#3a2f14;
+      --err:#ff9d97; --err-bg:#3d2220; --info:#8fc1f5; --info-bg:#1d2f45; --chip:#232b32;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{font:inherit}
+  button,[role="button"],select,summary{min-height:44px}
+  input:not([type="checkbox"],[type="radio"]),textarea{min-height:44px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 14px 40px}
+  header.top{background:#20242a;color:#f2f4f6;margin:0 -14px;padding:18px 18px 16px}
+  @media (prefers-color-scheme: dark){header.top{background:#0b0e11}}
+  header.top h1{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:700}
+  header.top p{margin:0;font-size:14px;color:#c7ced4;max-width:60ch}
+  section.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px}
+  section.card h2{font-size:17px;margin:0 0 4px}
+  section.card .sub{font-size:13.5px;color:var(--muted);margin:0 0 12px;line-height:1.45}
+  .photo-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:12px;border:2px dashed var(--brand);background:var(--surface2);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;padding:12px}
+  .photo-btn input[type="file"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:15px}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+  .btn.green{background:var(--ok);border-color:var(--ok);color:#fff}
+  @media (prefers-color-scheme: dark){.btn.green{color:#0e1a11}}
+  .btn.big{width:100%;min-height:56px;font-size:17px}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .preview{display:none;margin-top:12px}
+  .preview.show{display:block}
+  .preview img{display:block;max-width:100%;max-height:420px;margin:0 auto;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#000}
+  .preview .fname{font-size:13px;color:var(--muted);text-align:center;margin-top:6px;word-break:break-all}
+  .status{border-radius:10px;padding:11px 13px;font-size:14px;line-height:1.5;margin-top:12px;display:none}
+  .status.show{display:block}
+  .status.ok{background:var(--ok-bg);color:var(--ink);border:1px solid var(--ok)}
+  .status.warn{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn)}
+  .status.err{background:var(--err-bg);color:var(--ink);border:1px solid var(--err)}
+  .status.info{background:var(--info-bg);color:var(--ink);border:1px solid var(--info)}
+  .status a{color:inherit;font-weight:700}
+  progress{width:100%;height:10px;margin-top:10px;display:none}
+  progress.show{display:block}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:640px){.grid{grid-template-columns:1fr 1fr}.grid .full{grid-column:1/-1}}
+  label.field{display:block}
+  label.field span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+  label.field input,label.field textarea,label.field select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:10px 12px;font-size:16px}
+  label.field textarea{min-height:74px;resize:vertical;line-height:1.4}
+  label.field input:focus,label.field textarea:focus{outline:2px solid var(--info);outline-offset:1px}
+  .filled-note{font-size:12.5px;color:var(--ok);font-weight:600;min-height:16px;margin-top:2px}
+  details.cfg{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+  details.cfg summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:15px}
+  details.cfg .inner{padding:0 16px 16px}
+  details.cfg p{font-size:13.5px;color:var(--muted);line-height:1.5}
+  details.cfg code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:12.5px;word-break:break-all}
+  .hist{margin-top:6px}
+  .hist-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;background:var(--surface2);font-size:14px;line-height:1.5}
+  .hist-item b{font-size:15px}
+  .hist-item .meta{color:var(--muted);font-size:13px}
+  .hist-empty{font-size:14px;color:var(--muted)}
+  footer{margin-top:22px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
 
-<!-- NOVO REGISTRO -->
-<section class="card novo">
-<h2><span class="bars">|||</span> Novo registro</h2>
-<div class="foto-btn-wrap" id="fotoWrap">
-  <button class="btn photo" type="button" style="margin:0;width:100%">📷 Carregar foto da etiqueta</button>
-  <input id="fileFoto" type="file" accept="image/*">
-</div>
-<img id="fotoPreview" alt="Foto da etiqueta">
-<p id="ocrStatus"></p>
-<button class="btn photo" id="btnOcrAgain" type="button" style="display:none;margin-top:10px">🔁 Tentar ler a etiqueta de novo</button>
-<details id="ocrBox" style="display:none"><summary>Texto lido da etiqueta (OCR) — toque para conferir</summary><pre id="ocrText"></pre></details>
-<p id="gpsStatus" style="font-size:13px;color:#7dd3fc;margin-top:8px">GPS: —</p>
-<div class="btnrow" style="margin-top:8px">
-  <button class="btn load" id="btnGps" type="button">📍 Capturar GPS</button>
-  <button class="btn imp-orange" id="btnDriveForm" type="button">📤 Enviar p/ Drive</button>
-</div>
-<details id="gpsManualBox"><summary>Coordenadas manuais (se o GPS estiver bloqueado)</summary>
-  <div class="row"><div style="flex:1"><label for="coordsPaste">Colar coordenadas (ex.: -23.4865, -46.7254)</label><input id="coordsPaste" placeholder="-23.4865, -46.7254" autocomplete="off"></div></div>
-  <div class="row">
-    <div style="flex:1"><label for="manualLat">Latitude</label><input id="manualLat" type="number" step="any" placeholder="-23.4865"></div>
-    <div style="flex:1"><label for="manualLng">Longitude</label><input id="manualLng" type="number" step="any" placeholder="-46.7254"></div>
+<header class="top">
+  <h1>Captura de Atividade — WO</h1>
+  <p>Envie a foto da tela da atividade: o app lê os campos com OCR, você confere, e ele manda a linha para a planilha no Google Sheets e guarda a foto na pasta do Google Drive.</p>
+</header>
+
+<section class="card" id="sec-foto">
+  <h2>Foto da atividade</h2>
+  <p class="sub">Funciona com print ou foto da tela do app da WO. O nome do cliente é a linha logo acima do “Contrato” na tela — a primeira linha pode ser outra coisa (cabeçalho, status). A leitura (OCR) roda no próprio aparelho — a foto só sai do celular quando você toca em <b>Enviar</b>.</p>
+
+  <label class="photo-btn">
+    📷 Tirar foto ou escolher da galeria
+    <input type="file" id="fileInput" accept="image/*" />
+  </label>
+  <button type="button" class="btn primary big" id="btnEnviarTopo" style="margin-top:10px">⬆ Enviar dados + foto</button>
+  <div class="status" id="sendStatusTop" role="status"></div>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnLimparFoto">Limpar foto</button>
+  </div>
+
+  <div class="preview" id="previewBox">
+    <img id="previewImg" alt="Foto da atividade selecionada" />
+    <div class="fname" id="previewName"></div>
+  </div>
+
+  <progress id="ocrProgress" max="1" value="0"></progress>
+  <div class="status" id="ocrStatus" role="status"></div>
+
+  <details style="margin-top:12px">
+    <summary style="cursor:pointer;font-weight:600;padding:8px 0">Ver texto bruto lido pelo OCR</summary>
+    <textarea id="rawText" rows="8" style="width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);padding:10px;font-size:13px" placeholder="O texto lido da foto aparece aqui. Se algum campo falhar, você pode corrigir o texto e tocar em “Reaproveitar texto”."></textarea>
+    <div class="row-btns">
+      <button type="button" class="btn" id="btnReparse">Reaproveitar texto</button>
+    </div>
+  </details>
+</section>
+
+<section class="card" id="sec-dados">
+  <h2>Dados da atividade</h2>
+  <p class="sub">Confira e corrija o que for preciso antes de enviar. Os campos abaixo são as colunas da planilha.</p>
+  <div class="grid" id="formGrid"><!-- campos gerados pelo script --></div>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnLimparForm">Limpar formulário</button>
+  </div>
+</section>
+
+<details class="cfg" id="cfgBox">
+  <summary>⚙️ Configuração do Google (Web App, planilha e pasta)</summary>
+  <div class="inner">
+    <p>O envio usa um <b>Apps Script</b> seu, publicado como Web App. Ele grava na planilha <b>“os2”</b> do seu Drive e devolve os links. A URL do Web App abaixo <b>já vem preenchida e fixa</b> — não precisa colar a cada sessão; só troque se um dia você reimplantar o script e ganhar uma URL nova. As fotos são guardadas na pasta que você indicou: <a href="https://drive.google.com/drive/folders/11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4?usp=drive_link" target="_blank" rel="noopener"><b>abrir a pasta no Drive</b></a> — o ID dela já vem preenchido abaixo (e também é o padrão dentro do Code.gs, então funciona mesmo se o campo for apagado).</p>
+    <div class="grid">
+      <label class="field full"><span>URL do Web App (Apps Script) — já vem preenchida</span>
+        <input type="url" id="cfgUrl" value="https://script.google.com/macros/s/AKfycbzaUzLOD77xPuSO7C-X-wS399eymiKSXXQ1uSVJe5lyONn15O-WTKboJAJ0wAvPYr0/exec" placeholder="https://script.google.com/macros/s/AKfyc.../exec" autocomplete="off" />
+      </label>
+      <label class="field"><span>ID da planilha (opcional — em branco, o script usa a planilha “os2”)</span>
+        <input type="text" id="cfgSheet" placeholder="Em branco = automático" autocomplete="off" />
+      </label>
+      <label class="field"><span>ID da pasta do Drive — as fotos vão para esta pasta</span>
+        <input type="text" id="cfgFolder" value="11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4" autocomplete="off" />
+      </label>
+    </div>
+    <div class="row-btns">
+      <button type="button" class="btn" id="btnPing">Testar conexão</button>
+      <button type="button" class="btn" id="btnCopiarGs">Copiar código do Apps Script (.gs)</button>
+    </div>
+    <div class="status" id="cfgStatus" role="status"></div>
   </div>
 </details>
 
-
-<div><label for="contrato">1 • Número do contrato</label>
-<input id="contrato" placeholder="Toque para colar ou digite o contrato" autocomplete="off"></div>
-
-<div><label>2 • Movimento</label>
-<input type="hidden" id="movimento" value="Cliente">
-<div class="mov-btns"><button type="button" class="mov-btn on-cliente" id="btnCliente">Cliente</button><button type="button" class="mov-btn" id="btnReversa">Reversa</button></div></div>
-
-<div><label for="tipoDisplay">3 • Tipo de equipamento</label>
-<select id="tipo" hidden><option value="">Selecione o tipo</option><option>EMTA (HFC)</option><option>ONT (GPON)</option><option>Decoder</option><option>Smartcard</option><option>Chip</option><option>Mesh Wi-Fi</option></select>
-<input id="tipoDisplay" readonly placeholder="Toque num tipo abaixo" autocomplete="off">
-<div class="chips" id="tipoChips">
-  <button type="button" class="chip-btn" data-tipo="EMTA (HFC)">EMTA (HFC)</button>
-  <button type="button" class="chip-btn" data-tipo="ONT (GPON)">ONT (GPON)</button>
-  <button type="button" class="chip-btn" data-tipo="Decoder">Decoder</button>
-  <button type="button" class="chip-btn" data-tipo="Smartcard">Smartcard</button>
-  <button type="button" class="chip-btn" data-tipo="Chip">Chip</button>
-  <button type="button" class="chip-btn" data-tipo="Mesh Wi-Fi">Mesh Wi-Fi</button>
-</div></div>
-
-<div><label for="barcode">4 • Código de barras</label>
-<input id="barcode" placeholder="Numeração da etiqueta" autocomplete="off"></div>
-
-<button class="btn save-big" id="btnSave" type="button">💾 Salvar registro</button>
+<section class="card" id="sec-envio">
+  <h2>Enviar para o Google</h2>
+  <p class="sub">Envia os 13 campos para a planilha e a foto (comprimida, até 1280 px) para <a href="https://drive.google.com/drive/folders/11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4?usp=drive_link" target="_blank" rel="noopener">a pasta do Drive que você indicou</a>, com o nome <code style="background:var(--chip);padding:1px 5px;border-radius:5px">WO_contrato_data.jpg</code>.</p>
+  <button type="button" class="btn primary big" id="btnEnviar">⬆ Enviar dados + foto</button>
+  <div class="row-btns">
+    <button type="button" class="btn" id="btnCsvLinha">Baixar esta linha em CSV</button>
+  </div>
+  <div class="status" id="sendStatus" role="status"></div>
 </section>
 
-<!-- 2. ACESSO AO EQUIPAMENTO -->
-<section class="card" id="secaoAcesso">
-<h2>2. Acesso ao equipamento</h2>
-<p class="sub">Painel 192.168.0.1 e rede Wi-Fi da etiqueta.</p>
-<a class="btn load" href="http://192.168.0.1" target="_blank" rel="noopener" style="display:block;margin-bottom:12px">🌐 Acessar 192.168.0.1</a>
-<div class="grid2">
-  <div class="f-rosa"><label for="password">Password</label><input id="password" value="Claro_123456789" readonly autocomplete="off"></div>
-  <div class="f-indigo"><label for="ipUsuario">Usuário — 192.168.0.1</label><input id="ipUsuario" placeholder="Usuário do painel" autocomplete="off"></div>
-  <div class="f-indigo"><label for="ipSenha">Senha — 192.168.0.1</label><input id="ipSenha" maxlength="20" placeholder="Senha do painel (letras e números)" autocomplete="off"><p class="hint" id="ipSenhaHint">0 caracteres</p></div>
-  <div class="f-verde"><label for="wifiUsuario">Usuário da rede Wi-Fi</label><input id="wifiUsuario" placeholder="Usuário do Wi-Fi" autocomplete="off"></div>
-  <div class="f-verde"><label for="wifiSenha">Senha da rede Wi-Fi</label><input id="wifiSenha" maxlength="16" placeholder="Senha do Wi-Fi (letras e números)" autocomplete="off"><p class="hint" id="wifiSenhaHint">0 caracteres</p></div>
-  <input type="hidden" id="ssid24">
-  <input type="hidden" id="ssid5">
-</div>
-<div class="btnrow">
-  <button class="btn save" id="btnDeliver2" type="button">Entrega (Reversa)</button>
-  <button class="btn undo" id="btnUndo2" type="button">↩ Desfazer</button>
-</div>
-
+<section class="card" id="sec-historico">
+  <h2>Histórico geral</h2>
+  <p class="sub">Todas as atividades arquivadas, de qualquer dia — não só as desta sessão. Cada envio fica arquivado na planilha <b>“os2”</b>; toque em <b>Carregar histórico da planilha</b> para trazer de volta tudo o que já foi arquivado, e em <b>Carregar</b> num registro para devolvê-lo ao formulário. Importar e Exportar guardam o histórico completo em arquivo (JSON, CSV ou PDF).</p>
+  <div class="row-btns" style="margin-top:0">
+    <button type="button" class="btn green" id="btnHistPlanilha">Carregar histórico da planilha</button>
+    <label class="btn" style="cursor:pointer">Importar<input type="file" id="importFile" class="sr" accept=".json,.csv,application/json,text/csv" /></label>
+    <button type="button" class="btn" id="btnExpJson">Exportar JSON</button>
+    <button type="button" class="btn" id="btnExpCsv">Exportar CSV</button>
+    <button type="button" class="btn" id="btnExpPdf">Exportar PDF</button>
+  </div>
+  <div class="status" id="histStatus" role="status"></div>
+  <p class="hist-empty" id="histEmpty">Nenhum registro carregado ainda. Envie uma atividade ou toque em “Carregar histórico da planilha” para trazer os arquivados.</p>
+  <div id="histList"></div>
 </section>
 
-<!-- DADOS DA ETIQUETA -->
-<section class="card">
-<h2>Dados da etiqueta (EMTA / ONT)</h2>
-<p class="sub">Fotografe a etiqueta ou preencha manualmente. A foto tenta ler os dados sozinha; confira tudo antes de salvar.</p>
-<div class="grid2">
-  <div class="f-teal"><label for="fabricante">Fabricante</label><input id="fabricante" placeholder="Ex.: Arris, Technicolor, Sagemcom" autocomplete="off"></div>
-  <div class="f-teal"><label for="modelo">Modelo</label><input id="modelo" placeholder="Ex.: TG1692A, CGM4140" autocomplete="off"></div>
-  <div class="f-laranja"><label for="docsis">DOCSIS</label><input id="docsis" placeholder="Ex.: 3.0 / 3.1" autocomplete="off"></div>
-  <div class="f-laranja"><label for="fabricacao">Fabricação</label><input id="fabricacao" placeholder="Ex.: 03/2025" autocomplete="off"></div>
-  <div class="f-rosa"><label for="serial">S/N (número de série)</label><input id="serial" placeholder="Ex.: ABC123456789" autocomplete="off"></div>
-  <div class="f-amarelo"><label for="input">Input (alimentação)</label><input id="input" placeholder="Ex.: 12V — 1.5A" autocomplete="off"></div>
-  <div class="f-ciano"><label for="cmMac">CM MAC</label><input id="cmMac" placeholder="Ex.: AA:BB:CC:DD:EE:FF" autocomplete="off"></div>
-  <div class="f-ciano"><label for="emtaMac">EMTA MAC</label><input id="emtaMac" placeholder="Ex.: AA:BB:CC:DD:EE:00" autocomplete="off"></div>
-</div>
-</section>
+<footer>
+  Captura Atividade WO · A leitura da foto (OCR) acontece no aparelho; dados e foto só são enviados quando você toca em Enviar, para o seu próprio Google Drive/Planilha.
+</footer>
 
-<!-- IMPORTAR / EXPORTAR -->
-<section class="card no-print">
-<h2>⬇ Importar e exportar</h2>
-<div class="btnrow">
-  <label class="btn imp-orange" style="margin:0;cursor:pointer;text-align:center">⬆ Importar<input id="fileImp" type="file" accept=".json,.csv" hidden></label>
-  <button class="btn imp-json" id="expJson" type="button">📄 JSON</button>
-  <button class="btn imp-csv" id="expCsv" type="button">📄 CSV</button>
-  <button class="btn imp-pdf" id="expPdf" type="button">📄 PDF</button>
 </div>
-<p class="sub" style="margin-top:10px">Importar aceita arquivos JSON ou CSV exportados pelo app. Exportar baixa todos os registros salvos.</p>
-</section>
 
-<!-- GOOGLE DRIVE & PLANILHA -->
-<section class="card no-print">
-<h2>☁️ Google Drive &amp; Planilha</h2>
-<p class="sub">Envia a foto da etiqueta (compactada) com o GPS para a pasta do Drive e registra na planilha Registros_GPS.</p>
-<details id="driveConfigBox">
-<summary>Configuração Drive &amp; Apps Script (já preenchido)</summary>
-<div class="row"><div style="flex:1"><label for="webhookUrl">URL do Web App (Google Apps Script)</label><input id="webhookUrl" type="url" autocomplete="off"></div></div>
-<div class="row"><div style="flex:1"><label for="driveFolderId">ID ou link da pasta do Google Drive</label><input id="driveFolderId" autocomplete="off"></div></div>
-<div class="btnrow">
-  <button class="btn ghost" id="btnSaveConfig" type="button">Salvar configurações</button>
-  <button class="btn ghost" id="btnTestPing" type="button">Testar envio</button>
-</div>
-</details>
-</section>
+<template id="gsCode">/**
+ * Captura Atividade WO — Apps Script (Code.gs)
+ * Recebe os dados + a foto do HTML, grava uma linha na planilha
+ * "os2" (aba "os2") e salva a foto na pasta do Drive indicada em
+ * PASTA_ID_PADRAO (a pasta do link enviado pelo usuario).
+ *
+ * COMO USAR:
+ * 1) script.google.com > Novo projeto > cole este codigo > Salvar.
+ * 2) Execute a funcao "configurar" uma vez e autorize (acha a planilha
+ *    "os2"; as fotos vao para a pasta de PASTA_ID_PADRAO).
+ * 3) Implantar > Nova implantacao > App da Web > acesso "Qualquer pessoa".
+ * 4) A URL /exec ja vem preenchida na pagina HTML, em "Configuracao
+ *    do Google" — so troque la se a implantacao gerar uma URL nova.
+ */
 
-<!-- REGISTROS -->
-<section class="card">
-<h2>Registros</h2>
-<div style="margin-top:12px"><input id="busca" placeholder="Buscar contrato, código de barras ou tipo..."></div>
-<div class="regcounts" aria-label="Filtros por quantidade">
-  <button type="button" class="regcount rc-total on" data-f="todos"><b id="cTotal">0</b><span>Total de equipamentos</span></button>
-  <button type="button" class="regcount rc-inst" data-f="Cliente"><b id="cInst">0</b><span>Instalados</span></button>
-  <button type="button" class="regcount rc-rev" data-f="Reversa"><b id="cRev">0</b><span>Reversas</span></button>
-  <button type="button" class="regcount rc-pend" data-f="pendentes"><b id="cPend">0</b><span>Pendentes</span></button>
-  <button type="button" class="regcount rc-ent" data-f="entregues"><b id="cEnt">0</b><span>Entregues</span></button>
-</div>
-<div id="listaRegistros" style="margin-top:12px"></div>
-<p id="empty">Nenhum registro ainda.</p>
-</section>
-</main>
-<footer>Criado por: Fernando Sato - Versão 3.0 - 09/12/2026 23:41</footer>
-<div id="toast"></div>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+var NOME_PLANILHA = 'os2';
+var NOME_PASTA = 'Fotos Atividades WO';
+var ABA = 'os2';
+// Pasta do Drive que recebe as fotos (link enviado pelo usuario).
+// E o destino padrao: so muda se a pagina enviar outro ID.
+var PASTA_ID_PADRAO = '11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
+
+var CABECALHOS = ['Data do Envio','Nome','Contrato','Número da WO','ID da Atividade',
+  'Código da Base','Tipo de Atividade','Status','Data da Atividade','Intervalo de Tempo',
+  'Contador de Log','Validação Baixa','Duração','Início - Fim','Arquivo da Foto','Link da Foto no Drive'];
+
+function obterPlanilha(idOpcional) {
+  var ss = null;
+  if (idOpcional) { try { ss = SpreadsheetApp.openById(idOpcional); } catch (e) { ss = null; } }
+  if (!ss) {
+    // So abre arquivo que for Planilha Google de verdade — um "os2.xlsx"
+    // no Drive nao pode ser aberto como planilha e derrubava o envio.
+    var arquivos = DriveApp.getFilesByName(NOME_PLANILHA);
+    while (arquivos.hasNext()) {
+      var arq = arquivos.next();
+      if (arq.getMimeType() === MimeType.GOOGLE_SHEETS) { ss = SpreadsheetApp.open(arq); break; }
+    }
+    if (!ss) { ss = SpreadsheetApp.create(NOME_PLANILHA); }
+  }
+  var aba = ss.getSheetByName(ABA) || ss.insertSheet(ABA);
+  if (aba.getLastRow() === 0) {
+    aba.appendRow(CABECALHOS);
+    aba.getRange(1, 1, 1, CABECALHOS.length).setFontWeight('bold');
+    aba.setFrozenRows(1);
+  }
+  return { ss: ss, aba: aba };
+}
+
+function obterPasta(idOpcional) {
+  var id = idOpcional || PASTA_ID_PADRAO;
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var pastas = DriveApp.getFoldersByName(NOME_PASTA);
+  if (pastas.hasNext()) return pastas.next();
+  return DriveApp.createFolder(NOME_PASTA);
+}
+
+function configurar() {
+  var p = obterPlanilha('');
+  var pasta = obterPasta('');
+  Logger.log('Planilha: ' + p.ss.getUrl());
+  Logger.log('Pasta: ' + pasta.getUrl());
+  return { planilha: p.ss.getUrl(), pasta: pasta.getUrl() };
+}
+
+function doGet(e) {
+  var acao = e && e.parameter && e.parameter.acao;
+  if (acao === 'historico') {
+    // Historico geral: devolve todas as linhas arquivadas na planilha,
+    // para a pagina montar o historico completo (nao so o da sessao).
+    try {
+      var p = obterPlanilha('');
+      var valores = p.aba.getDataRange().getValues();
+      var linhas = [];
+      for (var i = 1; i < valores.length; i++) {
+        var o = {};
+        for (var c = 0; c < CABECALHOS.length; c++) {
+          var v = valores[i][c];
+          o[CABECALHOS[c]] = (v instanceof Date) ? v.toISOString() : String(v == null ? '' : v);
+        }
+        linhas.push(o);
+      }
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: true, registros: linhas }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, servico: 'Captura Atividade WO' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var d = JSON.parse(e.postData.contents);
+    var p = obterPlanilha(d.planilhaId || '');
+    var pasta = obterPasta(d.pastaId || '');
+
+    var linkFoto = '', nomeFoto = '';
+    if (d.fotoBase64) {
+      nomeFoto = d.fotoNome || ('WO_' + new Date().getTime() + '.jpg');
+      var bytes = Utilities.base64Decode(d.fotoBase64);
+      var blob = Utilities.newBlob(bytes, d.fotoTipo || 'image/jpeg', nomeFoto);
+      var arquivo = pasta.createFile(blob);
+      linkFoto = arquivo.getUrl();
+    }
+
+    p.aba.appendRow([
+      new Date(),
+      d.nome || '', d.contrato || '', d.numeroWO || '', d.idAtividade || '',
+      d.codigoBase || '', d.tipoAtividade || '', d.statusAtividade || '',
+      d.data || '', d.intervaloTempo || '', d.contadorLog || '',
+      d.validacaoBaixa || '', d.duracao || '', d.inicioFim || '',
+      nomeFoto, linkFoto
+    ]);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, planilhaUrl: p.ss.getUrl(), pastaUrl: pasta.getUrl(), fotoUrl: linkFoto }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+</template>
+
 <script>
-const KEY='controleEquipamentosV30';
-let regs=JSON.parse(localStorage.getItem(KEY)||'null');
-if(!regs){ // migra registros da v1.5 (ou anteriores), se existirem
-  try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV29')||'null'); }catch(e){ regs=null; }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV28')||'null'); }catch(e){ regs=null; } }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV27')||'null'); }catch(e){ regs=null; } }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV26')||'null'); }catch(e){ regs=null; } }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV25')||'null'); }catch(e){ regs=null; } }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV24')||'null'); }catch(e){ regs=null; } }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV23')||'null'); }catch(e){ regs=null; } }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV22')||'null'); }catch(e){ regs=null; } }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV21')||'null'); }catch(e){ regs=null; } }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV20')||'null'); }catch(e){ regs=null; } }
-  if(!regs){ try{ regs=JSON.parse(localStorage.getItem('controleEquipamentosV19')||'[]'); }catch(e){ regs=[]; } }
-  if(regs.length) localStorage.setItem(KEY,JSON.stringify(regs));
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- Campos ---------- */
+var FIELDS = [
+  {key:'nome', label:'Nome', full:true},
+  {key:'contrato', label:'Contrato'},
+  {key:'numeroWO', label:'Número da WO'},
+  {key:'idAtividade', label:'ID da Atividade'},
+  {key:'codigoBase', label:'Código da base'},
+  {key:'tipoAtividade', label:'Tipo de Atividade'},
+  {key:'statusAtividade', label:'Status da Atividade'},
+  {key:'data', label:'Data'},
+  {key:'intervaloTempo', label:'Intervalo de Tempo'},
+  {key:'contadorLog', label:'Contador de log'},
+  {key:'validacaoBaixa', label:'Validação Baixa', full:true, area:true},
+  {key:'duracao', label:'Duração'},
+  {key:'inicioFim', label:'Início - Fim'}
+];
+
+var grid = $('formGrid');
+FIELDS.forEach(function(f){
+  var lab = document.createElement('label');
+  lab.className = 'field' + (f.full ? ' full' : '');
+  var span = document.createElement('span'); span.textContent = f.label;
+  var input;
+  if (f.area){ input = document.createElement('textarea'); input.rows = 3; }
+  else { input = document.createElement('input'); input.type = 'text'; }
+  input.id = 'f_' + f.key; input.autocomplete = 'off';
+  lab.appendChild(span); lab.appendChild(input);
+  grid.appendChild(lab);
+});
+
+function getData(){
+  var d = {};
+  FIELDS.forEach(function(f){ d[f.key] = $('f_' + f.key).value.trim(); });
+  return d;
 }
-regs=regs||[];
-let selId=null, undoStack=[], fotoDataUrl='';
-const $=id=>document.getElementById(id);
-const now=()=>new Date().toLocaleString('pt-BR');
-const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function saveLS(){
-  try{ localStorage.setItem(KEY,JSON.stringify(regs)); return true; }
-  catch(e){
-    // Armazenamento cheio (as fotos sao grandes): salva os registros sem as fotos
-    try{
-      regs=regs.map(r=>{const c=Object.assign({},r); c.foto=''; return c;});
-      localStorage.setItem(KEY,JSON.stringify(regs));
-      toast('Armazenamento cheio: registros salvos sem as fotos para caber.',false);
-      return true;
-    }catch(e2){ toast('Não consegui salvar: armazenamento cheio. Exporte e apague registros antigos.',false); return false; }
+function setData(d){
+  FIELDS.forEach(function(f){ if (d[f.key] != null) $('f_' + f.key).value = d[f.key]; });
+}
+function clearForm(){ FIELDS.forEach(function(f){ $('f_' + f.key).value = ''; }); }
+
+$('btnLimparForm').addEventListener('click', function(){ clearForm(); });
+
+/* ---------- Status helpers ---------- */
+function showStatus(id, kind, html){
+  var el = $(id); el.className = 'status show ' + kind; el.innerHTML = html;
+  if (id === 'sendStatus'){
+    var topo = $('sendStatusTop');
+    if (topo){ topo.className = 'status show ' + kind; topo.innerHTML = html; }
   }
 }
-function toast(msg,ok){const t=$('toast'); t.textContent=msg; t.style.background=ok===false?'#dc2626':'#16a34a'; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3200);}
-function pushUndo(){undoStack.push(JSON.stringify(regs)); if(undoStack.length>20)undoStack.shift();}
-function doUndo(){
-  if(!undoStack.length){toast('Nada para desfazer.',false);return;}
-  regs=JSON.parse(undoStack.pop()); selId=null; saveLS(); render(); toast('Última alteração desfeita.');
+function hideStatus(id){ var el = $(id); el.className = 'status'; el.innerHTML=''; }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ---------- Foto + OCR ---------- */
+var fotoAtual = null; // {base64, nome, tipo, dataUrl}
+
+function setPreview(dataUrl, nome){
+  $('previewImg').src = dataUrl;
+  $('previewName').textContent = nome || '';
+  $('previewBox').classList.add('show');
 }
-function detect(code){
- const c=(code||'').replace(/\s/g,'').toUpperCase();
- if(!c)return '';
- if(/^8955/.test(c)||/^\d{19,20}$/.test(c)||c.includes('ICCID'))return 'Chip';
- if(c.includes('MESH'))return 'Mesh Wi-Fi';
- if(c.includes('GPON')||c.includes('ONT')||/^(ALCL|HWTC|ZTEG|GPON)/.test(c))return 'ONT (GPON)';
- if(c.includes('EMTA')||c.includes('HFC'))return 'EMTA (HFC)';
- if(c.includes('CARD')||/^SC/.test(c))return 'Smartcard';
- if(c.includes('DEC'))return 'Decoder';
- if(/^[0-9A-F]{12}$/.test(c))return 'EMTA (HFC)';
- if(/^\d{14,15}$/.test(c))return 'Decoder';
- if(/^\d{11,12}$/.test(c))return 'Smartcard';
- return '';
+function clearPhoto(){
+  fotoAtual = null;
+  $('previewImg').removeAttribute('src');
+  $('previewBox').classList.remove('show');
+  $('fileInput').value = '';
 }
-$('barcode').addEventListener('input',e=>{
-  const v=e.target.value.trim();
-  const t=detect(v); if(t){$('tipo').value=t; syncTipo();}
-  // o codigo de barras do campo 4 e o mesmo codigo do CM MAC
-  if(/^[0-9A-Fa-f]{12}$/.test(v) && !$('cmMac').value) $('cmMac').value=v.toUpperCase().replace(/(..)(?=..)/g,'$1:');
+$('btnLimparFoto').addEventListener('click', function(){ clearPhoto(); hideStatus('ocrStatus'); });
+
+function fileToDataUrl(file){
+  return new Promise(function(res, rej){
+    var r = new FileReader();
+    r.onload = function(){ res(r.result); };
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+function comprimir(dataUrl, maxPx){
+  return new Promise(function(res){
+    var img = new Image();
+    img.onload = function(){
+      var escala = Math.min(1, maxPx / Math.max(img.width, img.height));
+      if (escala >= 1){ res(dataUrl); return; }
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * escala);
+      c.height = Math.round(img.height * escala);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = function(){ res(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+
+function guardarFoto(dataUrl, nome){
+  var comprimidaPromise = comprimir(dataUrl, 1280);
+  return comprimidaPromise.then(function(comp){
+    var base64 = comp.split(',')[1] || '';
+    fotoAtual = { base64: base64, nome: nome, tipo: 'image/jpeg', dataUrl: dataUrl };
+    setPreview(dataUrl, nome);
+  });
+}
+
+function nomeFotoSugerido(d){
+  var c = (d.contrato || 'sem-contrato').replace(/[^\w-]+/g,'');
+  var dt = (d.data || '').replace(/\//g,'-');
+  return 'WO_' + c + (dt ? '_' + dt : '') + '.jpg';
+}
+
+$('fileInput').addEventListener('change', function(){
+  var file = this.files && this.files[0];
+  if (!file) return;
+  showStatus('ocrStatus','info','Foto carregada. Lendo com OCR…');
+  fileToDataUrl(file).then(function(url){
+    return guardarFoto(url, file.name).then(function(){ rodarOCR(url); });
+  }).catch(function(){ showStatus('ocrStatus','err','Não consegui abrir essa foto. Tente outra.'); });
 });
-// Tipo de equipamento: botoes (chips) em vez de dropdown — tocar num
-// tipo escolhe ele; o campo acima so mostra o tipo atual.
-function syncTipo(){
-  const v=$('tipo').value||'';
-  const d=$('tipoDisplay'); if(d) d.value=v;
-  document.querySelectorAll('#tipoChips .chip-btn').forEach(b=>b.classList.toggle('on', b.dataset.tipo===v));
+
+function rodarOCR(dataUrl){
+  if (typeof Tesseract === 'undefined'){
+    showStatus('ocrStatus','warn','A biblioteca de OCR não carregou (sem internet?). A foto ficou guardada para o envio — preencha os campos à mão.');
+    return;
+  }
+  var prog = $('ocrProgress'); prog.classList.add('show'); prog.value = 0;
+  showStatus('ocrStatus','info','Lendo a foto… pode levar de 10 a 40 segundos no celular.');
+  Tesseract.recognize(dataUrl, 'por', {
+    logger: function(m){ if (m.status === 'recognizing text') prog.value = m.progress; }
+  }).then(function(result){
+    prog.classList.remove('show');
+    var texto = (result && result.data && result.data.text) || '';
+    $('rawText').value = texto;
+    var d = parseWO(texto);
+    var achados = 0;
+    FIELDS.forEach(function(f){ if (d[f.key]) achados++; });
+    setData(d);
+    if (achados >= 6){
+      showStatus('ocrStatus','ok','Leitura concluída: <b>' + achados + ' de ' + FIELDS.length + ' campos</b> encontrados. Confira os dados abaixo antes de enviar.');
+    } else if (achados > 0){
+      showStatus('ocrStatus','warn','Leitura parcial: só ' + achados + ' campos encontrados. Complete à mão — o texto bruto lido está logo abaixo da foto.');
+    } else {
+      showStatus('ocrStatus','err','O OCR não reconheceu os campos dessa foto. Tente uma foto mais reta e nítida, ou preencha à mão.');
+    }
+  }).catch(function(){
+    prog.classList.remove('show');
+    showStatus('ocrStatus','err','A leitura falhou. A foto ficou guardada para o envio — preencha os campos à mão.');
+  });
 }
-function setTipo(v){ $('tipo').value=v; syncTipo(); }
-document.querySelectorAll('#tipoChips .chip-btn').forEach(b=>b.onclick=()=>setTipo(b.dataset.tipo));
-// Tipo de movimentacao: dois botoes (Cliente / Reversa), sem dropdown
-function setMovimento(v){ $('movimento').value=v; $('btnCliente').classList.toggle('on-cliente', v==='Cliente'); $('btnReversa').classList.toggle('on-reversa', v==='Reversa'); }
-$('btnCliente').onclick=()=>setMovimento('Cliente');
-$('btnReversa').onclick=()=>setMovimento('Reversa');
-setMovimento('Cliente');
-// Colar o contrato da area de transferencia (campo e botao azul)
-async function colarContrato(){ try{ const t=await navigator.clipboard.readText(); if(t) $('contrato').value=t.trim(); }catch(e){ $('contrato').focus(); } }
-$('contrato').addEventListener('click',colarContrato);
-// Contagem de caracteres das senhas (sem restricao de digitos: as senhas
-// da etiqueta sao alfanumericas e o tamanho varia por modelo)
-function contaChars(el, hintEl){ $(hintEl).textContent=el.value.length+' caracteres'; }
-$('ipSenha').addEventListener('input',()=>contaChars($('ipSenha'),'ipSenhaHint'));
-$('wifiSenha').addEventListener('input',()=>contaChars($('wifiSenha'),'wifiSenhaHint'));
-// Clicar num campo do Acesso copia o valor dele para a area de transferencia
-document.querySelectorAll('#secaoAcesso input:not([type=hidden])').forEach(inp=>{
-  inp.addEventListener('click', async ()=>{
-    if(!inp.value) return;
-    try{ await navigator.clipboard.writeText(inp.value); toast('Copiado: '+inp.value); }
-    catch(e){ inp.select(); try{ document.execCommand('copy'); toast('Copiado: '+inp.value); }catch(_){} }
+
+$('btnReparse').addEventListener('click', function(){
+  var texto = $('rawText').value;
+  if (!texto.trim()){ showStatus('ocrStatus','warn','O campo de texto bruto está vazio.'); return; }
+  var d = parseWO(texto);
+  setData(d);
+  showStatus('ocrStatus','ok','Campos reaproveitados do texto. Confira abaixo antes de enviar.');
+});
+
+/* ---------- Leitura dos campos (parser) ---------- */
+function norm(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+}
+var LABELS = [
+  {key:'nome', match:['nome']},
+  {key:'contrato', match:['contrato']},
+  {key:'numeroWO', match:['numero da wo','numero wo','n da wo','wo']},
+  {key:'idAtividade', match:['id da atividade']},
+  {key:'codigoBase', match:['codigo da base','codigo base']},
+  {key:'tipoAtividade', match:['tipo de atividade']},
+  {key:'statusAtividade', match:['status da atividade','status']},
+  {key:'data', match:['data']},
+  {key:'intervaloTempo', match:['intervalo de tempo','intervalo']},
+  {key:'contadorLog', match:['contador de log','contador']},
+  {key:'validacaoBaixa', match:['validacao baixa','validacao']},
+  {key:'duracao', match:['duracao']},
+  {key:'inicioFim', match:['inicio - fim','inicio fim','inicio -fim','inicio']}
+];
+function labelKey(linha){
+  var n = norm(linha).replace(/[:.]$/,'');
+  for (var i=0;i<LABELS.length;i++){
+    for (var j=0;j<LABELS[i].match.length;j++){
+      if (n === LABELS[i].match[j]) return LABELS[i].key;
+    }
+  }
+  return null;
+}
+function parseWO(texto){
+  var linhas = String(texto||'').split(/\r?\n/).map(function(l){ return l.trim(); });
+  var out = {}, atual = null;
+  // O nome do cliente vem sem o rótulo "Nome": é a linha logo acima do
+  // "Contrato". A primeira linha da tela pode ser outra coisa (cabeçalho,
+  // status, etc.), por isso ela nunca é usada como nome.
+  for (var ic = 0; ic < linhas.length; ic++){
+    var lc = linhas[ic];
+    if (!lc) continue;
+    var mc = lc.match(/^([^:]{3,30}):/);
+    var ehContrato = labelKey(lc) === 'contrato' || (mc && labelKey(mc[1]) === 'contrato');
+    if (!ehContrato) continue;
+    for (var ia = ic - 1; ia >= 0; ia--){
+      if (!linhas[ia]) continue;
+      var acima = linhas[ia];
+      var ma = acima.match(/^([^:]{3,30}):/);
+      // Se a linha acima for um rótulo (ex.: "Nome: ..."), o laço principal
+      // já cuida dela; só pegamos texto livre como nome.
+      if (!labelKey(acima) && !(ma && labelKey(ma[1]))){
+        out.nome = acima;
+        linhas[ia] = '';
+      }
+      break;
+    }
+    break;
+  }
+  linhas.forEach(function(linha){
+    var k = labelKey(linha);
+    if (k){ atual = k; if (out[atual] == null) out[atual] = ''; return; }
+    // rotulo e valor na mesma linha: "Nome: VALOR"
+    var m = linha.match(/^([^:]{3,30}):\s*(.+)$/);
+    if (m){
+      var kk = labelKey(m[1]);
+      if (kk){ out[kk] = m[2].trim(); atual = null; return; }
+    }
+    if (atual && linha){
+      out[atual] = out[atual] ? (out[atual] + ' ' + linha) : linha;
+      if (atual !== 'validacaoBaixa') atual = null; // validacao pode ter varias linhas
+    }
+  });
+  // limpezas pontuais
+  if (out.contrato) out.contrato = out.contrato.replace(/[^\d]/g,'');
+  if (out.idAtividade) out.idAtividade = out.idAtividade.replace(/[^\d]/g,'');
+  if (out.contadorLog) { var cl = out.contadorLog.match(/\d+/); out.contadorLog = cl ? cl[0] : out.contadorLog; }
+  if (out.numeroWO) out.numeroWO = out.numeroWO.replace(/\s+/g,'');
+  if (out.data) { var dm = out.data.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/); if (dm) out.data = dm[0]; }
+  Object.keys(out).forEach(function(k){ out[k] = String(out[k]).replace(/\s+/g,' ').trim(); });
+  return out;
+}
+
+/* ---------- Textos do pacote (planilha, .gs, README) ---------- */
+function templateText(id){
+  var el = $(id);
+  if (!el) return '';
+  var t = (el.content && el.content.textContent) ? el.content.textContent : el.textContent;
+  return t.replace(/^\n+/, '').replace(/\s+$/, '') + '\n';
+}
+function gsCode(){ return templateText('gsCode'); }
+
+var HEADERS = ['Data do Envio','Nome','Contrato','Número da WO','ID da Atividade','Código da Base','Tipo de Atividade','Status','Data da Atividade','Intervalo de Tempo','Contador de Log','Validação Baixa','Duração','Início - Fim','Arquivo da Foto','Link da Foto no Drive'];
+
+function csvCell(v){
+  v = String(v == null ? '' : v);
+  return '"' + v.replace(/"/g, '""') + '"';
+}
+function csvRow(d, envio, nomeFoto, linkFoto){
+  var vals = [envio, d.nome, d.contrato, d.numeroWO, d.idAtividade, d.codigoBase, d.tipoAtividade, d.statusAtividade, d.data, d.intervaloTempo, d.contadorLog, d.validacaoBaixa, d.duracao, d.inicioFim, nomeFoto || '', linkFoto || ''];
+  return vals.map(csvCell).join(',');
+}
+/* ---------- Downloads ---------- */
+function baixar(nome, conteudo, tipo){
+  var blob = conteudo instanceof Blob ? conteudo : new Blob([conteudo], {type: tipo || 'text/plain;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+$('btnCopiarGs').addEventListener('click', function(){
+  var code = gsCode();
+  function ok(){ showStatus('cfgStatus','ok','Código do Apps Script copiado. Cole em script.google.com (Novo projeto).'); }
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(code).then(ok, function(){ showStatus('cfgStatus','warn','Não consegui copiar automaticamente. Tente de novo.'); }); }
+  else showStatus('cfgStatus','warn','Cópia automática indisponível neste navegador.');
+});
+
+/* ---------- Envio ao Google ---------- */
+// URL fixa do Web App: já vem preenchida no campo e vale como padrão mesmo
+// se o campo for apagado — não precisa colar a cada sessão.
+var URL_WEBAPP_PADRAO = 'https://script.google.com/macros/s/AKfycbzaUzLOD77xPuSO7C-X-wS399eymiKSXXQ1uSVJe5lyONn15O-WTKboJAJ0wAvPYr0/exec';
+function webAppUrl(){ return $('cfgUrl').value.trim() || URL_WEBAPP_PADRAO; }
+
+$('btnPing').addEventListener('click', function(){
+  var url = webAppUrl();
+  if (!url){ showStatus('cfgStatus','warn','Cole primeiro a URL do Web App (termina em /exec).'); return; }
+  showStatus('cfgStatus','info','Testando…');
+  fetch(url, {method:'GET'}).then(function(r){ return r.text(); }).then(function(t){
+    if (t.indexOf('Captura Atividade WO') >= 0 || t.indexOf('"ok":true') >= 0 || t.indexOf('"ok": true') >= 0){
+      showStatus('cfgStatus','ok','Conexão OK — o Web App respondeu. Pode enviar.');
+    } else {
+      showStatus('cfgStatus','warn','A URL respondeu, mas não reconheci a resposta do script da WO. Confira se implantou o Code.gs deste pacote como App da Web.');
+    }
+  }).catch(function(){
+    showStatus('cfgStatus','warn','Não consegui ler a resposta (o navegador pode bloquear a leitura mesmo com o script certo). Se a implantação foi feita com acesso “Qualquer pessoa”, tente um envio real e confira na planilha.');
   });
 });
 
-function readForm(){
-  const g=gpsDoForm();
-  return {contrato:$('contrato').value.trim(), movimento:$('movimento').value, tipo:$('tipo').value,
-  lat:g.lat, lng:g.lng, accuracy:g.accuracy, gpsManual:g.manual,
-  barcode:$('barcode').value.trim(), fabricante:$('fabricante').value.trim(), modelo:$('modelo').value.trim(),
-  docsis:$('docsis').value.trim(), fabricacao:$('fabricacao').value.trim(), serial:$('serial').value.trim(),
-  input:$('input').value.trim(), cmMac:$('cmMac').value.trim().toUpperCase(), emtaMac:$('emtaMac').value.trim().toUpperCase(),
-  ipUsuario:$('ipUsuario').value.trim(), ipSenha:$('ipSenha').value.trim(),
-  wifiUsuario:$('wifiUsuario').value.trim(), wifiSenha:$('wifiSenha').value.trim(),
-  ssid24:$('ssid24').value.trim(), ssid5:$('ssid5').value.trim(), foto:''};
-}
-function fillForm(r){
-  $('contrato').value=r.contrato||''; setMovimento(r.movimento||'Cliente'); $('tipo').value=r.tipo||''; syncTipo();
-  $('barcode').value=r.barcode||''; $('fabricante').value=r.fabricante||''; $('modelo').value=r.modelo||'';
-  $('docsis').value=r.docsis||''; $('fabricacao').value=r.fabricacao||''; $('serial').value=r.serial||'';
-  $('input').value=r.input||''; $('cmMac').value=r.cmMac||''; $('emtaMac').value=r.emtaMac||'';
-  $('ipUsuario').value=r.ipUsuario||''; $('ipSenha').value=r.ipSenha||'';
-  $('wifiUsuario').value=r.wifiUsuario||''; $('wifiSenha').value=r.wifiSenha||'';
-  $('ssid24').value=r.ssid24||''; $('ssid5').value=r.ssid5||'';
-  $('ipSenhaHint').textContent=($('ipSenha').value.length)+' caracteres';
-  $('wifiSenhaHint').textContent=($('wifiSenha').value.length)+' caracteres';
-  gpsAtual={lat:(typeof r.lat==='number'?r.lat:null), lng:(typeof r.lng==='number'?r.lng:null), accuracy:(r.accuracy!=null?r.accuracy:null), manual:!!r.gpsManual};
-  gpsManualEdit=false;
-  $('manualLat').value=gpsAtual.lat!=null?gpsAtual.lat:'';
-  $('manualLng').value=gpsAtual.lng!=null?gpsAtual.lng:'';
-  $('coordsPaste').value='';
-  mostrarGps();
-  fotoDataUrl=r.foto||'';
-  const pv=$('fotoPreview');
-  if(fotoDataUrl){pv.src=fotoDataUrl; pv.style.display='block';} else {pv.style.display='none'; pv.removeAttribute('src');}
-}
-function selected(){return regs.find(x=>x.id===selId)||null;}
-let filtro='todos';
-function hojeStr(){ return new Date().toLocaleDateString('pt-BR'); }
-function ehHoje(r){ return (r.criadoEm||'').startsWith(hojeStr()); }
-function render(){
-  const q=($('busca').value||'').toLowerCase();
-  const list=regs.filter(r=>{
-    if(q && !JSON.stringify(r).toLowerCase().includes(q)) return false;
-    if(filtro==='Cliente') return r.movimento==='Cliente';
-    if(filtro==='Reversa') return r.movimento==='Reversa';
-    if(filtro==='pendentes') return r.movimento==='Reversa' && !r.entregaEm;
-    if(filtro==='entregues') return r.movimento==='Reversa' && r.entregaEm;
-    return true;
-  });
-  $('empty').style.display=list.length?'none':'block';
-  const hoje=regs.filter(ehHoje);
-  $('qHoje').textContent=hoje.length;
-  const setC=(id,v)=>{const el=$(id); if(el) el.textContent=v;};
-  setC('cTotal',regs.length);
-  setC('cInst',regs.filter(r=>r.movimento==='Cliente').length);
-  setC('cRev',regs.filter(r=>r.movimento==='Reversa').length);
-  setC('cPend',regs.filter(r=>r.movimento==='Reversa' && !r.entregaEm).length);
-  setC('cEnt',regs.filter(r=>r.movimento==='Reversa' && r.entregaEm).length);
-  document.querySelectorAll('.regcount').forEach(x=>x.classList.toggle('on', x.dataset.f===filtro));
-  $('listaRegistros').innerHTML=list.map(r=>{
-    const p=String(r.criadoEm||'').split(',');
-    const d=(p[0]||'').trim(), h=(p[1]||'').trim().slice(0,5);
-    const dataTxt=d?('Registrado em '+esc(d)+(h?', '+esc(h):'')+(ehHoje(r)&&h?' • hoje às '+esc(h):'')):'';
-    const pend=r.movimento==='Reversa' && !r.entregaEm;
-    return `<div class="regcard ${selId===r.id?'sel':''}" onclick="selId=${r.id};render()">
-      <div>${r.tipo?`<span class="chip chip-tipo">${esc(r.tipo)}</span>`:''}${r.movimento==='Reversa'?'<span class="chip chip-rev">Reversa</span>':'<span class="chip chip-cli">Cliente</span>'}${pend?'<span class="chip chip-pend">Entrega pendente</span>':''}${r.entregaEm?'<span class="chip chip-ent">✓ Entregue</span>':''}</div>
-      <div class="reg-contrato">Contrato ${esc(r.contrato)}</div>
-      ${r.barcode?`<div class="reg-codigo">${esc(r.barcode)}</div>`:''}
-      ${dataTxt?`<div class="reg-data">${dataTxt}</div>`:''}
-      ${(typeof r.lat==='number' && typeof r.lng==='number')?`<div class="reg-data">📍 <a class="map-link" href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank" rel="noopener">Ver no Maps</a>${r.driveUrl?` • <a class="map-link" href="${esc(r.driveUrl)}" target="_blank" rel="noopener">Drive</a>`:''}${r.onlineSynced?' • <span style="color:#4ade80">Enviado ao Drive</span>':''}</div>`:''}
-      <div class="btnrow" style="margin-top:12px">
-        <button class="btn load mini" onclick="event.stopPropagation();loadReg(${r.id})">Carregar</button>
-        ${r.movimento==='Reversa'?`<button class="btn save mini" onclick="event.stopPropagation();deliverReg(${r.id})">Entrega</button>`:''}
-        ${r.entregaEm?`<button class="btn undo mini" onclick="event.stopPropagation();undoEntregaReg(${r.id})">Desfazer</button>`:''}
-        <button class="btn load mini" onclick="event.stopPropagation();enviarRegistroDrive(${r.id})">Drive</button>
-        <button class="btn dup mini" onclick="event.stopPropagation();dupReg(${r.id})">Duplicar</button>
-        <button class="btn del-outline mini" onclick="event.stopPropagation();delReg(${r.id})">Excluir</button>
-      </div>
-    </div>`;
-  }).join('');
-}
-document.querySelectorAll('.regcount').forEach(b=>b.onclick=()=>{
-  filtro=b.dataset.f;
-  render();
+$('btnCsvLinha').addEventListener('click', function(){
+  var d = getData();
+  var csv = '\ufeff' + HEADERS.map(csvCell).join(',') + '\r\n' + csvRow(d, new Date().toLocaleString('pt-BR'), fotoAtual ? nomeFotoSugerido(d) : '', '') + '\r\n';
+  baixar('linha-wo-' + (d.contrato || 'sem-contrato') + '.csv', csv, 'text/csv;charset=utf-8');
 });
-$('busca').addEventListener('input',render);
-$('btnSave').onclick=()=>{
-  const f=readForm();
-  pushUndo();
-  const r=Object.assign({id:Date.now(),criadoEm:now(),entregaEm:''},f);
-  regs.unshift(r); selId=r.id;
-  if(saveLS()){ render(); toast('Registro salvo.'); }
-  else { regs.shift(); selId=null; undoStack.pop(); render(); }
-};
-window.loadReg=id=>{const r=regs.find(x=>x.id===id); if(!r)return; selId=id; fillForm(r); render(); window.scrollTo({top:0,behavior:'smooth'});};
-window.delReg=id=>{if(!confirm('Excluir este registro?'))return; pushUndo(); regs=regs.filter(x=>x.id!==id); if(selId===id)selId=null; saveLS(); render(); toast('Registro excluido. Use Desfazer para voltar.');};
-function deliver(id){
-  const r=regs.find(x=>x.id===id);
-  if(!r){alert('Selecione um registro de Reversa na lista.');return false;}
-  if(r.movimento!=='Reversa'){alert('Entrega so se aplica a registros de Reversa.');return false;}
-  pushUndo(); r.entregaEm=now(); saveLS(); filtro='entregues'; render(); toast('Entrega registrada: '+r.entregaEm); return true;
+
+/* ---------- Histórico geral (sessão + arquivados na planilha) ---------- */
+var historico = [];
+function addHist(d, fotoUrl, planilhaUrl){
+  historico.unshift({dados:d, fotoUrl:fotoUrl || '', planilhaUrl:planilhaUrl || '', quando:new Date()});
+  renderHist();
 }
-window.deliverReg=id=>deliver(id);
-function deliverSel(){ if(selId==null){ const bc=($('barcode').value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); const r=bc?regs.find(x=>(x.barcode||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()===bc):null; if(r){ deliver(r.id); return; } alert('Selecione um registro de Reversa na lista.');return;} deliver(selId); }
-$('btnDeliver2').onclick=deliverSel;
-window.undoEntregaReg=id=>{const r=regs.find(x=>x.id===id); if(!r||!r.entregaEm){toast('Este registro nao tem entrega para desfazer.',false);return;} pushUndo(); r.entregaEm=''; saveLS(); render(); toast('Entrega desfeita.');};
-$('btnUndo2').onclick=doUndo;
-window.dupReg=id=>{const r=regs.find(x=>x.id===id); if(!r)return; pushUndo();
-  const c=Object.assign({},r,{id:Date.now(),criadoEm:now(),entregaEm:''});
-  regs.unshift(c); selId=c.id; saveLS(); render(); toast('Registro duplicado.');};
-function download(name,content,type){const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500);}
-const FIELDS=['contrato','movimento','tipo','barcode','fabricante','modelo','docsis','fabricacao','serial','input','cmMac','emtaMac','ipUsuario','ipSenha','wifiUsuario','wifiSenha','ssid24','ssid5','lat','lng','accuracy','gpsManual','driveUrl','criadoEm','entregaEm'];
-$('expJson').onclick=()=>download('equipamentos.json',JSON.stringify(regs,null,2),'application/json');
-$('expCsv').onclick=()=>{const csv=[FIELDS.join(';')].concat(regs.map(r=>FIELDS.map(k=>'"'+String(r[k]||'').replace(/"/g,'""')+'"').join(';'))).join('\n'); download('equipamentos.csv','\ufeff'+csv,'text/csv');};
-$('expPdf').onclick=()=>window.print();
-$('fileImp').onchange=async e=>{
-  const f=e.target.files[0]; if(!f)return; const txt=await f.text();
-  try{
-    pushUndo();
-    if(f.name.toLowerCase().endsWith('.json')){const data=JSON.parse(txt); regs=(Array.isArray(data)?data:[]).map((o,i)=>Object.assign({id:Date.now()+i,entregaEm:'',foto:''},o));}
-    else{const lines=txt.replace(/^\ufeff/,'').split(/\r?\n/).filter(Boolean); const head=lines.shift().split(';').map(s=>s.replace(/"/g,'').trim()); regs=lines.map((ln,i)=>{const vals=ln.split(';').map(s=>s.replace(/^"|"$/g,'')); const o={id:Date.now()+i,entregaEm:'',foto:''}; head.forEach((h,j)=>o[h]=vals[j]||''); return o;});}
-    selId=null; saveLS(); render(); toast('Importacao concluida.');
-  }catch(err){undoStack.pop(); toast('Nao foi possivel importar o arquivo.',false);}
-  e.target.value='';
-};
-// ---- Foto da etiqueta + OCR ----
-const FABRICANTES=['ARRIS','TECHNICOLOR','SAGEMCOM','HITRON','HUAWEI','ZTE','NOKIA','CISCO','MOTOROLA','INTELBRAS','TP-LINK','MERCUSYS','UBIQUITI','D-LINK','ASUS','KAON','HUMAX'];
-function macs(text){
-  const m=text.match(/\b(?:[0-9A-F]{2}[:-]){5}[0-9A-F]{2}\b/g)||[];
-  const plain=text.match(/\b[0-9A-F]{12}\b/g)||[];
-  return m.concat(plain.filter(p=>/[A-F]/.test(p)));
+function chaveRec(rec){
+  var d = rec.dados || {};
+  return [d.contrato || '', d.numeroWO || '', d.nome || '', d.data || ''].join('|');
 }
-function parseLabelText(raw){
-  // Regras aprendidas com as etiquetas reais (KAON, HUMAX, Sagemcom, Arris):
-  // - A senha do painel NAO e so digitos: e alfanumerica, 12 a 15 caracteres
-  //   (ex.: 9877E7BA580F, 89xRRKVK729ykwq, 29TNKXwRJrnJ7yJ) e muitas vezes
-  //   e igual ao CM MAC. A senha do Wi-Fi tambem e alfanumerica, 8 a 12
-  //   caracteres (ex.: E7BA580F, Y8UEC48gwf, vHURGZAZTX, 5245FF25).
-  // - O erro da v1.5: a senha do painel virou 094891911373, que e o numero
-  //   da ANATEL (09489-19-11373) juntado — o ANATEL nunca pode ser senha.
-  // - Cada "Senha:" e decidida pelo contexto: o que vem ANTES dela na
-  //   etiqueta (IP/Usuario/Login = painel; SSID/Wi-Fi/Rede = Wi-Fi).
-  // - O usuario do painel vem numa linha propria ("Usuario: CLARO_..."),
-  //   sem precisar de 192.168 na mesma linha.
-  const text=(raw||'').replace(/[|]/g,'I');
-  const up=text.toUpperCase();
-  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-  const uplines=lines.map(l=>l.toUpperCase());
-  const set=(id,v)=>{ const el=$(id); if(v && el && !el.value) el.value=String(v).trim(); };
-  const cleanTok=s=>String(s||'').replace(/^[^A-Za-z0-9@]+|[^A-Za-z0-9]+$/g,'');
-  // OCR troca 0 por O, 5 por S/G e 1 por I em codigos hexadecimais.
-  // So corrige quando o valor so tem caracteres de hex (+O/S/I/G).
-  function normalizeHex(v){
-    v=String(v||'');
-    if(/^[0-9A-FOSIlG]+$/.test(v) && /[OSIlG]/.test(v) && v.length>=8)
-      return v.replace(/O/g,'0').replace(/S/g,'5').replace(/[Il]/g,'1').replace(/G/g,'5').toUpperCase();
-    return v;
+function registroDePlanilha(row){
+  var o = {};
+  Object.keys(row || {}).forEach(function(h){
+    var k = HEADER_KEYS[norm(h)];
+    if (!k) return;
+    if (k === '_envio'){ o.enviadoEm = row[h]; return; }
+    if (k.charAt(0) === '_') return;
+    o[k] = row[h];
+  });
+  return registroDeObjeto(o);
+}
+$('btnHistPlanilha').addEventListener('click', function(){
+  var url = webAppUrl();
+  var btn = this; btn.disabled = true; btn.textContent = 'Carregando…';
+  showStatus('histStatus','info','Carregando o histórico arquivado na planilha “os2”…');
+  function fim(){ btn.disabled = false; btn.textContent = 'Carregar histórico da planilha'; }
+  fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'acao=historico', {method:'GET'})
+  .then(function(r){ return r.text(); })
+  .then(function(t){
+    fim();
+    var resp = null;
+    try { resp = JSON.parse(t); } catch(e) {}
+    if (!resp || !resp.ok || !Array.isArray(resp.registros)){
+      showStatus('histStatus','warn','Não consegui ler o histórico da planilha. Para isso funcionar, o script implantado precisa ser o Code.gs atualizado: copie o código em <b>“Configuração do Google”</b> (botão “Copiar código do Apps Script”), cole no script.google.com e reimplante como <b>nova versão</b>.');
+      return;
+    }
+    var chaves = {};
+    historico.forEach(function(rec){ chaves[chaveRec(rec)] = true; });
+    var novos = 0;
+    resp.registros.forEach(function(row){
+      var rec = registroDePlanilha(row);
+      if (!rec.dados.nome && !rec.dados.contrato && !rec.dados.numeroWO) return;
+      var ch = chaveRec(rec);
+      if (chaves[ch]) return;
+      chaves[ch] = true;
+      historico.push(rec);
+      novos++;
+    });
+    historico.sort(function(a, b){ return b.quando - a.quando; });
+    renderHist();
+    if (novos){
+      showStatus('histStatus','ok','<b>' + novos + '</b> registro(s) arquivados carregados da planilha. Total no histórico: ' + historico.length + '.');
+    } else {
+      showStatus('histStatus','ok','Histórico já completo: nenhum registro novo na planilha (' + historico.length + ' no total).');
+    }
+  })
+  .catch(function(){
+    fim();
+    showStatus('histStatus','err','Não consegui acessar o Web App para ler a planilha. Confira a internet e a URL em “Configuração do Google”.');
+  });
+});
+function renderHist(){
+  $('histEmpty').style.display = historico.length ? 'none' : '';
+  var box = $('histList'); box.innerHTML = '';
+  historico.forEach(function(rec){
+    var d = rec.dados;
+    var hora = d.inicioFim || d.intervaloTempo || '';
+    var div = document.createElement('div'); div.className = 'hist-item';
+    var html = '<b>' + esc(d.nome || 'Sem nome') + '</b><br>' +
+      '<span class="meta">Contrato ' + esc(d.contrato || '—') + ' · ' + esc(d.data || '') + (hora ? ' · ' + esc(hora) : '') + '<br>' +
+      esc(d.tipoAtividade || '') + (rec.quando ? '<br>Arquivado em ' + esc(rec.quando.toLocaleString('pt-BR')) : '') + '</span>';
+    div.innerHTML = html;
+    var row = document.createElement('div'); row.className = 'row-btns';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Carregar';
+    btn.addEventListener('click', function(){
+      setData(rec.dados);
+      showStatus('ocrStatus','info','Registro carregado no formulário: <b>' + esc(rec.dados.nome || '') + '</b>. Confira os dados e envie se precisar.');
+      $('sec-dados').scrollIntoView({behavior:'smooth', block:'start'});
+    });
+    row.appendChild(btn);
+    div.appendChild(row);
+    box.appendChild(div);
+  });
+}
+function histVazio(){
+  if (historico.length) return false;
+  showStatus('histStatus','warn','O histórico está vazio — envie uma atividade primeiro.');
+  return true;
+}
+function registrosJson(){
+  return historico.map(function(rec){
+    var o = {};
+    FIELDS.forEach(function(f){ o[f.key] = rec.dados[f.key] || ''; });
+    o.enviadoEm = rec.quando ? rec.quando.toISOString() : '';
+    o.fotoUrl = rec.fotoUrl || '';
+    o.planilhaUrl = rec.planilhaUrl || '';
+    return o;
+  });
+}
+$('btnExpJson').addEventListener('click', function(){
+  if (histVazio()) return;
+  baixar('historico-wo.json', JSON.stringify(registrosJson(), null, 2), 'application/json;charset=utf-8');
+  showStatus('histStatus','ok','Histórico exportado em JSON (' + historico.length + ' registro(s)).');
+});
+$('btnExpCsv').addEventListener('click', function(){
+  if (histVazio()) return;
+  var linhas = ['\ufeff' + HEADERS.map(csvCell).join(',')];
+  historico.forEach(function(rec){
+    linhas.push(csvRow(rec.dados, rec.quando ? rec.quando.toLocaleString('pt-BR') : '', rec.fotoUrl ? nomeFotoSugerido(rec.dados) : '', rec.fotoUrl || ''));
+  });
+  baixar('historico-wo.csv', linhas.join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
+  showStatus('histStatus','ok','Histórico exportado em CSV (' + historico.length + ' registro(s)).');
+});
+$('btnExpPdf').addEventListener('click', function(){
+  if (histVazio()) return;
+  var linhas = ['Histórico de Atividades WO', 'Gerado em ' + new Date().toLocaleString('pt-BR'), ''];
+  historico.forEach(function(rec){
+    var d = rec.dados;
+    var hora = d.inicioFim || d.intervaloTempo || '';
+    linhas.push(d.nome || 'Sem nome');
+    linhas.push('Contrato: ' + (d.contrato || '-') + '   Data: ' + (d.data || '-') + '   Hora: ' + (hora || '-'));
+    linhas.push('Tipo de Atividade: ' + (d.tipoAtividade || '-'));
+    linhas.push('');
+  });
+  baixar('historico-wo.pdf', gerarPdf(linhas));
+  showStatus('histStatus','ok','Histórico exportado em PDF (' + historico.length + ' registro(s)).');
+});
+function gerarPdf(linhas){
+  function limpa(s){
+    return String(s).replace(/—/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/…/g,'...');
   }
-  // Dois valores sao o mesmo codigo hex quando so diferem por confusoes
-  // do OCR: S=5 ou 8, O=0, I/l=1, T=7, B=8, G=5 ou 6.
-  function ambig(a,b){
-    a=String(a||'').toUpperCase(); b=String(b||'').toUpperCase();
-    if(a.length!==b.length) return false;
-    return [...a].every((c,i)=>c===b[i]||((c==='S')&&(b[i]==='5'||b[i]==='8'))||((c==='O')&&b[i]==='0')||(((c==='I')||(c==='l'))&&b[i]==='1')||((c==='T')&&b[i]==='7')||((c==='B')&&b[i]==='8')||((c==='G')&&(b[i]==='5'||b[i]==='6')));
-  }
-  function lineHas(idx, words){ return idx>=0 && idx<lines.length && words.some(w=>uplines[idx].includes(w)); }
-  const WIFI_W=['WIFI','WI-FI','WI FI','SSID','REDE'];
-  const PAINEL_W=['192.168','USUARIO','USUÁRIO','LOGIN','IP PADRÃO','IP PADRAO','ADMIN','DEFAULT'];
-  // valor depois de "Senha:" — junta grupos de digitos com espaco ("1234 5678 9012")
-  function senhaValue(rest){
-    const toks=String(rest||'').split(/\s+/).filter(Boolean);
-    if(!toks.length) return '';
-    let v=cleanTok(toks[0]), i=1;
-    while(/^\d+$/.test(v) && v.length<8 && i<toks.length && /^\d+$/.test(cleanTok(toks[i]))){ v+=cleanTok(toks[i]); i++; }
-    return v;
-  }
-  // ---- Fabricante / modelo / DOCSIS / fabricacao / S/N / Input / MACs ----
-  const fab=FABRICANTES.find(f=>up.includes(f));
-  if(fab) set('fabricante', fab.charAt(0)+fab.slice(1).toLowerCase().replace('-link','-Link'));
-  let m=up.match(/MODEL[OE]?\s*:?\s*([A-Z0-9@][A-Z0-9@\-]{2,20})/)
-    || up.match(/\b(CG\d{4}|HGJ\d{3}|TG\d{4}[A-Z]?|F@?ST\d{4})\b/);
-  if(m) set('modelo', m[1].replace(/^FST/,'F@ST'));
-  if(!$('fabricante').value && $('modelo').value){
-    const mo=$('modelo').value.toUpperCase();
-    if(/^F@?ST/.test(mo)) set('fabricante','Sagemcom');
-    else if(/^TG/.test(mo)) set('fabricante','Arris');
-    else if(/^HGJ/.test(mo)) set('fabricante','Humax');
-    else if(/^CG/.test(mo)) set('fabricante','Kaon');
-  }
-  m=up.match(/DOCSIS\s*([0-9]\.[0-9])/) || up.match(/DOCS[|I1]?\s*S?\s*([0-9]\.[0-9])/) || up.match(/\bD3\.([01])\b/);
-  if(m) set('docsis', m[1].includes('.')?m[1]:('3.'+m[1]));
-  m=text.match(/(\d{2}\/\d{2}\/\d{4}|\d{2}\/\d{4}|\d{4}-\d{2})/); if(m) set('fabricacao', m[1]);
-  m=up.match(/(?:S\/?N|SERIAL(?:\s*NO\.?)?|SERIE)\s*:?\s*([A-Z0-9][A-Z0-9\-]{5,24})/);
-  if(m) set('serial', normalizeHex(m[1]));
-  m=up.match(/INPUT\s*:?\s*([0-9]+[.,]?[0-9]*\s*V(?:\s*DC)?(?:\s*[—\-–]\s*[0-9.]+A)?)/);
-  if(m) set('input', m[1].replace(/\s+/g,' ').trim());
-  function macsIn(s, allowPlainDigits){
-    const u=(s||'').toUpperCase();
-    const out=[];
-    (u.match(/\b(?:[0-9A-F]{2}[:-]){5}[0-9A-F]{2}\b/g)||[]).forEach(x=>out.push(x));
-    (u.match(/\b(?:[0-9A-F]{2}\s){5}[0-9A-F]{2}\b/g)||[]).forEach(x=>out.push(x.replace(/\s/g,':')));
-    (u.match(/\b[0-9A-F]{12}\b/g)||[]).filter(p=>/[A-F]/.test(p)||allowPlainDigits).forEach(p=>out.push(p.replace(/(..)(?=..)/g,'$1:')));
+  function escPdf(s){ return limpa(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)'); }
+  function wrap(s, n){
+    var out = []; s = String(s);
+    while (s.length > n){
+      var c = s.lastIndexOf(' ', n);
+      if (c < 20) c = n;
+      out.push(s.slice(0, c));
+      s = s.slice(c).trim();
+    }
+    if (s) out.push(s);
     return out;
   }
-  const cmIdx=uplines.findIndex(l=>l.includes('CM')&&l.includes('MAC'));
-  const emtaIdx=uplines.findIndex(l=>l.includes('EMTA')&&l.includes('MAC'));
-  // O CM MAC vem sempre dentro do retangulo, perto de outro codigo de
-  // barras (EMTA MAC, S/N) — ancora na palavra "CM MAC" e aceita o token
-  // mesmo com letras que o OCR confunde (O=0, S=5/8, I=1, T=7).
-  // Sem isso o CM MAC nao era capturado e TODAS as correcoes que dependem
-  // dele (senhas, usuario, SSIDs) falhavam juntas.
-  function macTokenAfter(idx,labelRe){
-    if(idx<0) return '';
-    const line=lines[idx]||'';
-    const li=line.search(labelRe);
-    const tail=((li>=0?line.slice(li):line)+' '+(lines[idx+1]||'')).replace(/([0-9A-FOSIT])\s+([0-9A-FOSIT])/g,'$1$2');
-    const m=tail.match(/[0-9A-FOSIT]{12}/);
-    return m?m[0].toUpperCase():'';
+  var linhasOk = [];
+  linhas.forEach(function(l){
+    if (l === ''){ linhasOk.push(''); return; }
+    wrap(l, 92).forEach(function(x){ linhasOk.push(x); });
+  });
+  var porPagina = 46, paginas = [];
+  for (var i = 0; i < linhasOk.length; i += porPagina) paginas.push(linhasOk.slice(i, i + porPagina));
+  if (!paginas.length) paginas.push([]);
+  var objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  var kids = paginas.map(function(_, i){ return (4 + i * 2) + ' 0 R'; }).join(' ');
+  objs[2] = '<< /Type /Pages /Kids [' + kids + '] /Count ' + paginas.length + ' >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  paginas.forEach(function(pag, i){
+    var pageNum = 4 + i * 2, contNum = 5 + i * 2;
+    objs[pageNum] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + contNum + ' 0 R >>';
+    var stream = 'BT /F1 11 Tf 40 800 Td 15 TL';
+    pag.forEach(function(l){ stream += ' (' + escPdf(l) + ') Tj T*'; });
+    stream += ' ET';
+    objs[contNum] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+  });
+  var pdf = '%PDF-1.4\n', offsets = [], n, m, k;
+  for (n = 1; n < objs.length; n++){
+    offsets[n] = pdf.length;
+    pdf += n + ' 0 obj\n' + objs[n] + '\nendobj\n';
   }
-  function cleanDefault(v){ return String(v||'').replace(/O/g,'0').replace(/S/g,'5').replace(/[Il]/g,'1').replace(/T/g,'7').replace(/G/g,'5').toUpperCase(); }
-  let rawCm=macTokenAfter(cmIdx,/CM\s*MAC/i), rawEm=macTokenAfter(emtaIdx,/EMTA\s*MAC/i);
-  let cmClean=cleanDefault(rawCm), emClean=cleanDefault(rawEm);
-  // Tokens de senha (12 hex) — a senha do painel muitas vezes E o CM MAC:
-  // servem de referencia para confirmar/corrigir o CM MAC confuso.
-  const senhaToks=[];
-  for(let i=0;i<lines.length;i++){
-    if(/ANATEL|CNPJ/.test(uplines[i])) continue;
-    const re=/(SENHA|PASSWORD)\s*:?\s*([^\s]+)/gi; let occ;
-    while((occ=re.exec(lines[i]))){
-      const v=cleanDefault(senhaValue(occ[2]+' '+lines[i].slice(re.lastIndex).split(/\s+/).slice(0,2).join(' ')));
-      if(/^[0-9A-F]{12}$/.test(v)) senhaToks.push(v);
+  var xrefPos = pdf.length;
+  pdf += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+  for (m = 1; m < objs.length; m++) pdf += ('0000000000' + offsets[m]).slice(-10) + ' 00000 n \n';
+  pdf += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+  var bytes = new Uint8Array(pdf.length);
+  for (k = 0; k < pdf.length; k++){ var code = pdf.charCodeAt(k); bytes[k] = code <= 255 ? code : 63; }
+  return new Blob([bytes], {type:'application/pdf'});
+}
+function parseCsv(texto){
+  var rows = [], row = [], cur = '', inQ = false, i, ch;
+  texto = String(texto || '').replace(/^\ufeff/, '');
+  for (i = 0; i < texto.length; i++){
+    ch = texto[i];
+    if (inQ){
+      if (ch === '"'){ if (texto[i + 1] === '"'){ cur += '"'; i++; } else inQ = false; }
+      else cur += ch;
     }
+    else if (ch === '"') inQ = true;
+    else if (ch === ','){ row.push(cur); cur = ''; }
+    else if (ch === '\n'){ row.push(cur); cur = ''; rows.push(row); row = []; }
+    else if (ch !== '\r') cur += ch;
   }
-  const senhaRef=senhaToks.length?senhaToks[0]:'';
-  // CM e EMTA MACs compartilham os 10 primeiros caracteres. Se um deles
-  // foi lido com letra confusa e o outro com o digito certo, usa o digito.
-  // O OCR tambem troca digito por digito (5 com 6 e 8) — nesses casos a
-  // senha do painel desempata; sem ela, vale o CM MAC (a referencia de
-  // usuario, senhas e SSIDs). Ex.: CM "9877E7BA580F" e EMTA "9877E7BA6813"
-  // viram CM "9877E7BA580F" e EMTA "9877E7BA5813".
-  if(rawCm && rawEm){
-    const a=[...cmClean], b=[...emClean];
-    for(let i=0;i<10;i++){
-      if(a[i]!==b[i]){
-        const ambA=/[OSITG]/.test(rawCm[i]||''), ambB=/[OSITG]/.test(rawEm[i]||'');
-        if(ambA && !ambB) a[i]=b[i];
-        else if(ambB && !ambA) b[i]=a[i];
-        else if(senhaRef && senhaRef[i]===b[i] && senhaRef[i]!==a[i]) a[i]=b[i];
-        else if(senhaRef && senhaRef[i]===a[i]) b[i]=a[i];
-        else if('568'.includes(a[i]) && '568'.includes(b[i])) b[i]=a[i];
-      }
-    }
-    cmClean=a.join(''); emClean=b.join('');
-  }
-  for(const t of senhaToks){
-    if(!cmClean && cmIdx>=0){ cmClean=t; break; }
-    if(!cmClean) break;
-    let ok=true, diffs=0;
-    for(let i=0;i<12;i++){ if(t[i]!==cmClean[i]){ diffs++; if(!/[OSITG]/.test(rawCm[i]||'')) ok=false; } }
-    if(ok && diffs>0 && diffs<=3){ cmClean=t; break; }
-  }
-  if(cmClean && /^[0-9A-F]{12}$/.test(cmClean)) set('cmMac', cmClean.replace(/(..)(?=..)/g,'$1:'));
-  if(emClean && /^[0-9A-F]{12}$/.test(emClean)) set('emtaMac', emClean.replace(/(..)(?=..)/g,'$1:'));
-  if(!cmClean && !emClean){ const all=macsIn(up); if(all[0]) set('cmMac', all[0]); if(all[1]) set('emtaMac', all[1]); }
-  const cmPlain=($('cmMac').value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
-  // ---- SSIDs ----
-  function ssidFromLine(i){
-    // Exige um separador (_ espaco ou hifen) depois de CLARO/NET:
-    // "Network" comeca com NET mas nao e um SSID.
-    const toks=[...uplines[i].matchAll(/(CLARO|NET)[\s\-_]+([25]G)?[\s\-_]*([A-Z0-9]{3,14})/g)];
-    // Banda sem sufixo na linha ("CLARO_2G" com o sufixo na linha de baixo)
-    const bandOnly=[...uplines[i].matchAll(/(CLARO|NET)[\s\-_]+([25]G)(?![A-Z0-9])/g)];
-    return [...toks.map(t=>({token:(t[1]+'_'+(t[2]||'')+t[3]).replace(/__/g,'_'), band:t[2]||''})),
-            ...bandOnly.map(t=>({token:t[1]+'_'+t[2], band:t[2]}))];
-  }
-  let singleSsid='';
-  for(let i=0;i<lines.length;i++){
-    const toks=ssidFromLine(i);
-    for(const s of toks){
-      let tok=normalizeHex(s.token.replace(/^(CLARO_|NET_)/, (p)=>p));
-      // normaliza so o sufixo apos 2G/5G quando for hex; o sufixo e os
-      // ultimos 6 caracteres do CM MAC, o que corrige erros do OCR nele.
-      const mm2=tok.match(/^(CLARO_|NET_)([25]G)(.*)$/);
-      if(mm2){
-        let suf=normalizeHex(mm2[3]);
-        // sufixo partido na linha de baixo ("CLARO_2G" / "BA580F")
-        if(suf.length<6 && i+1<lines.length){
-          const nc=cleanTok((lines[i+1].trim().split(/\s+/)[0]||''));
-          if(/^[A-Z0-9]{2,8}$/i.test(nc) && (suf.length+nc.length)<=8) suf=suf+nc.toUpperCase();
+  if (cur !== '' || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return r.length > 1 || (r[0] && r[0].trim() !== ''); });
+}
+var HEADER_KEYS = {'data do envio':'_envio','nome':'nome','contrato':'contrato','numero da wo':'numeroWO','id da atividade':'idAtividade','codigo da base':'codigoBase','tipo de atividade':'tipoAtividade','status':'statusAtividade','status da atividade':'statusAtividade','data da atividade':'data','data':'data','intervalo de tempo':'intervaloTempo','contador de log':'contadorLog','validacao baixa':'validacaoBaixa','duracao':'duracao','inicio - fim':'inicioFim','arquivo da foto':'_fotoNome','link da foto no drive':'fotoUrl'};
+function registroDeObjeto(o){
+  var d = {};
+  FIELDS.forEach(function(f){
+    var v = o[f.key];
+    if (v == null) v = o[f.label];
+    d[f.key] = v == null ? '' : String(v);
+  });
+  var quando = o.enviadoEm ? new Date(o.enviadoEm) : new Date();
+  if (isNaN(quando.getTime())) quando = new Date();
+  return {dados:d, fotoUrl:o.fotoUrl || '', planilhaUrl:o.planilhaUrl || '', quando:quando};
+}
+$('importFile').addEventListener('change', function(){
+  var file = this.files && this.files[0];
+  this.value = '';
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var texto = String(reader.result || '');
+    var novos = [];
+    try {
+      if (/\.json$/i.test(file.name) || texto.trim().charAt(0) === '['){
+        var arr = JSON.parse(texto);
+        if (!Array.isArray(arr)) throw new Error('json');
+        arr.forEach(function(o){ if (o && typeof o === 'object') novos.push(registroDeObjeto(o)); });
+      } else {
+        var rows = parseCsv(texto);
+        if (rows.length < 2) throw new Error('csv');
+        var mapa = rows[0].map(function(h){ return HEADER_KEYS[norm(h)] || null; });
+        for (var r = 1; r < rows.length; r++){
+          var o = {};
+          mapa.forEach(function(key, idx){
+            if (!key || key.charAt(0) === '_') return;
+            o[key] = rows[r][idx] || '';
+          });
+          if (o.nome || o.contrato || o.numeroWO) novos.push(registroDeObjeto(o));
         }
-        if(suf.length===6 && cmPlain && ambig(suf, cmPlain.slice(-6))) suf=cmPlain.slice(-6);
-        tok=mm2[1]+mm2[2]+suf;
       }
-      if(s.band==='2G') set('ssid24', tok);
-      else if(s.band==='5G') set('ssid5', tok);
-      // Sem banda no nome: so vale como SSID se for o UNICO token da linha
-      // e a linha for de Wi-Fi/Rede. ("Login: CLARO_D6DFCE" ao lado de
-      // "Wifi 5GHz: ..." NAO e SSID; "Usuario: CLARO_BA580F" tambem nao.)
-      else if(toks.length===1 && lineHas(i, WIFI_W)){ if(!$('ssid24').value) set('ssid24', tok); singleSsid=singleSsid||tok; }
+    } catch (e) { novos = []; }
+    if (!novos.length){
+      showStatus('histStatus','err','Não consegui importar esse arquivo. Use um JSON ou CSV exportado por esta página.');
+      return;
     }
-  }
-  // Uma so rede Wi-Fi, sem banda (ex.: "REDE Wi-Fi: CLARO_662DAC"): vale para as duas.
-  if(singleSsid && $('ssid24').value===singleSsid && !$('ssid5').value) set('ssid5', singleSsid);
-  // O codigo de barras do campo 4 e o mesmo codigo do CM MAC: se o OCR
-  // leu o CM MAC e o campo 4 esta vazio, preenche o campo 4 com ele
-  // (e o tipo e reconhecido sozinho).
-  const cp=($('cmMac').value||'').replace(/[^A-Za-z0-9]/g,'');
-  if(cp.length===12 && !$('barcode').value){
-    $('barcode').value=cp;
-    if(typeof detect==='function'){ const t=detect(cp); if(t && !$('tipo').value) $('tipo').value=t; }
-  }
-  // ---- Usuarios ----
-  for(let i=0;i<lines.length;i++){
-    const mm=lines[i].match(/(USUARIO|USUÁRIO|LOGIN|USERNAME|USER)\s*:?\s*(.*)$/i);
-    if(!mm) continue;
-    // O OCR quebra o identificador no meio: "_" vira espaco, ou o sufixo
-    // cai na linha de baixo ("Usuario: CLARO" / "BA580F"). Junta os
-    // pedacos ate completar o sufixo de 6 caracteres do CM MAC.
-    let toks=(mm[2]||'').trim().split(/\s+/).filter(Boolean);
-    const stopAt=toks.findIndex(t=>/^(SENHA|PASSWORD|SSID|REDE|WIFI|IP|FABR|MODELO|S\/N|CM|EMTA|ANATEL)/i.test(t));
-    if(stopAt>=0) toks=toks.slice(0,stopAt);
-    let v='';
-    for(const t of toks){
-      const c=cleanTok(t);
-      if(!c) continue;
-      if(!v) v=c;
-      else if(/^(CLARO|NET)$/i.test(v) && /^[A-Z0-9]{2,12}$/i.test(c)) v=v.toUpperCase()+'_'+c.toUpperCase();
-      else if(/^(CLARO|NET)_/i.test(v) && /^[A-Z0-9]{1,8}$/i.test(c) && v.split('_').pop().length<6) v=v+c.toUpperCase();
-      else break;
-    }
-    if(/^(CLARO|NET)(_|$)/i.test(v)){
-      const suf=v.includes('_')?v.split('_').pop():'';
-      if(suf.length<6 && i+1<lines.length){
-        const nc=cleanTok((lines[i+1].trim().split(/\s+/)[0]||''));
-        if(/^[A-Z0-9]{2,8}$/i.test(nc) && (suf.length+nc.length)<=8)
-          v=v.includes('_')?v+nc.toUpperCase():v.toUpperCase()+'_'+nc.toUpperCase();
-      }
-    }
-    if(!v || /^(SENHA|PASSWORD)$/i.test(v)) continue;
-    // O sufixo do usuario e os ultimos 6 caracteres do CM MAC.
-    const mu=v.match(/^(CLARO|NET)_(.+)$/i);
-    if(mu && mu[2].length===6 && cmPlain && ambig(mu[2], cmPlain.slice(-6))) v=mu[1].toUpperCase()+'_'+cmPlain.slice(-6);
-    // So e usuario de Wi-Fi se o rotulo disser isso ("Usuario Wi-Fi:").
-    // Uma linha "Login: CLARO_D6DFCE" ao lado de "Wifi 5GHz:" continua
-    // sendo o usuario do painel.
-    if(/USUARIO\s*WI|USUÁRIO\s*WI|LOGIN\s*WI/i.test(lines[i]) && !$('wifiUsuario').value) set('wifiUsuario', v);
-    else if(!$('ipUsuario').value) set('ipUsuario', v);
-  }
-  if(!$('wifiUsuario').value && $('ssid24').value) set('wifiUsuario', $('ssid24').value);
-  // ---- Senhas: cada "Senha:" decidida pelo contexto anterior ----
-  function sectionBefore(idx){
-    for(let j=idx-1;j>=Math.max(0,idx-4);j--){
-      if(lineHas(j, WIFI_W)) return 'wifi';
-      if(lineHas(j, PAINEL_W)) return 'painel';
-    }
-    return '';
-  }
-  // "SENHA WiFi / SENHA Wi-Fi 2.4GHz:" — o valor vem depois do rotulo
-  // completo, nao depois da palavra SENHA sozinha.
-  for(let i=0;i<lines.length;i++){
-    const reW=/(SENHA|PASSWORD)[\s\-]*WI[-\s]?FI(?:\s*(?:2\.4|5)\s*GHZ)?\s*:?\s*([A-Za-z0-9][A-Za-z0-9\-_]{5,19})/gi;
-    let mW;
-    while((mW=reW.exec(lines[i]))){ const wv=normalizeHex(snapToMac(cleanTok(mW[2]))); if(!/[^A-Za-z0-9]/.test(wv) && !$('wifiSenha').value) set('wifiSenha', wv); }
-  }
-  const ipLineIdx=uplines.findIndex(l=>l.includes('192.168'));
-  const userLineIdx=uplines.findIndex(l=>/(USUARIO|USUÁRIO|LOGIN|USERNAME)/.test(l));
-  // A senha do painel muitas vezes e igual ao CM MAC, e a do Wi-Fi e os
-  // ultimos 8 caracteres dele. Isso tambem corrige erros do OCR (0 lido
-  // como O, 5/8 lidos como S, 7 lido como T, 8 lido como B) quando o
-  // valor e hex. Ex.: "ETBASBOF" lido na foto vira "E7BA580F".
-  function snapToMac(v){
-    if(!cmPlain) return v;
-    const t=String(v||'').toUpperCase();
-    if(t.length===12 && ambig(t, cmPlain)) return cmPlain;
-    if(t.length===8 && ambig(t, cmPlain.slice(-8))) return cmPlain.slice(-8);
-    return v;
-  }
-  for(let i=0;i<lines.length;i++){
-    if(/ANATEL|CNPJ/.test(uplines[i])) continue; // ANATEL/CNPJ nunca sao senha
-    const re=/(SENHA|PASSWORD)\s*:?\s*([^\s]+)/gi;
-    let occ, n=0;
-    while((occ=re.exec(lines[i]))){
-      n++;
-      let v=normalizeHex(snapToMac(senhaValue(occ[2]+' '+lines[i].slice(re.lastIndex).split(/\s+/).slice(0,2).join(' '))));
-      // senha partida na linha de baixo ("Senha: 9877E7BA" / "580F")
-      if(v.length>=6 && v.length<12 && i+1<lines.length){
-        const nx=(lines[i+1].trim().split(/\s+/)[0]||'');
-        const nc=cleanTok(nx);
-        if(/^[A-Za-z0-9]{2,8}$/.test(nc) && (v.length+nc.length)>=10 && (v.length+nc.length)<=16 && !/^(SENHA|PASSWORD|SSID|REDE|WIFI|USUARIO|LOGIN|IP|FABR|MODELO|ANATEL|CM|EMTA|S\/N)/i.test(lines[i+1].trim()))
-          v=normalizeHex(snapToMac(v+nc));
-      }
-      if(!v || v.length<6 || v.length>20) continue;
-      if(/[^A-Za-z0-9]/.test(v)) continue;
-      if(/^(SENHA|PASSWORD|SSID|WIFI|REDE)$/i.test(v)) continue;
-      const plain=v.replace(/[^A-Za-z0-9]/g,'').toUpperCase();
-      // A senha do painel muitas vezes e o proprio CM MAC; a do Wi-Fi,
-      // os ultimos 8 caracteres dele.
-      if(plain===cmPlain && cmPlain){ if(!$('ipSenha').value) set('ipSenha', v); else if(!$('wifiSenha').value) set('wifiSenha', v); continue; }
-      if(plain.length===8 && cmPlain.endsWith(plain)){ if(!$('wifiSenha').value) set('wifiSenha', v); continue; }
-      // Regra do tecnico: a senha do painel tem sempre MAIS DE 8
-      // caracteres e fica SEMPRE ABAIXO das linhas do IP 192.168.0.1
-      // e do usuario. A do Wi-Fi fica junto dos SSIDs.
-      let sec='';
-      if(lineHas(i, WIFI_W)) sec='wifi';
-      else if(ipLineIdx>=0 && userLineIdx>=0 && i>Math.max(ipLineIdx,userLineIdx) && v.length>8 && !$('ipSenha').value) sec='painel';
-      else if(ipLineIdx>=0 && userLineIdx>=0 && i>Math.max(ipLineIdx,userLineIdx) && !$('ipSenha').value && !$('wifiSenha').value) sec=sectionBefore(i)||'painel';
-      else sec=sectionBefore(i);
-      if(!sec) sec=$('ipSenha').value?'wifi':'painel';
-      if(sec==='wifi'){ if(!$('wifiSenha').value) set('wifiSenha', v); }
-      else { if(!$('ipSenha').value) set('ipSenha', v); }
-    }
-  }
-  // Se a mesma senha aparece em duas linhas "Senha:" (ex.: HUMAX, onde a
-  // senha do painel e a do Wi-Fi sao iguais) e o Wi-Fi ficou sem senha,
-  // usa o mesmo valor para o Wi-Fi.
-  if(!$('wifiSenha').value && $('ipSenha').value){
-    let count=0;
-    for(const l of lines){ const mm2=l.match(/SENHA\s*:?\s*([A-Za-z0-9][A-Za-z0-9\-_]{5,19})/gi); if(mm2) count+=mm2.length; }
-    if(count>=2) set('wifiSenha', $('ipSenha').value);
-  }
-  $('ipSenhaHint').textContent=($('ipSenha').value.length)+' caracteres';
-  $('wifiSenhaHint').textContent=($('wifiSenha').value.length)+' caracteres';
-  const found=['ipUsuario','ipSenha','wifiUsuario','wifiSenha','ssid24','ssid5'].filter(id=>$(id).value);
-  const missing=['ipUsuario','ipSenha','wifiUsuario','wifiSenha','ssid24','ssid5'].filter(id=>!$(id).value);
-  const allFilled=['fabricante','modelo','docsis','fabricacao','serial','input','cmMac','emtaMac','ipUsuario','ipSenha','wifiUsuario','wifiSenha','ssid24','ssid5'].filter(id=>$(id).value).length;
-  return {count:allFilled, found, missing};
-}
-function preprocessFoto(dataUrl){
-  // Clareia/realca a foto antes do OCR: foto de etiqueta com brilho ou
-  // torta costuma sair com os numeros falhados sem este passo.
-  return new Promise((resolve)=>{
-    const img=new Image();
-    img.onload=()=>{
-      const scale=Math.min(2.2, 2200/Math.max(img.width,img.height));
-      const c=document.createElement('canvas');
-      c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
-      const x=c.getContext('2d'); x.drawImage(img,0,0,c.width,c.height);
-      const d=x.getImageData(0,0,c.width,c.height), p=d.data;
-      for(let i=0;i<p.length;i+=4){
-        const g=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];
-        const v=Math.max(0,Math.min(255,(g-128)*1.5+128));
-        p[i]=p[i+1]=p[i+2]=v;
-      }
-      x.putImageData(d,0,0); resolve(c.toDataURL('image/png'));
-    };
-    img.onerror=()=>resolve(dataUrl);
-    img.src=dataUrl;
-  });
-}
-const LABEL_NOME={ipUsuario:'usuário 192.168.0.1',ipSenha:'senha 192.168.0.1',wifiUsuario:'usuário Wi-Fi',wifiSenha:'senha Wi-Fi',ssid24:'SSID 2.4 GHz',ssid5:'SSID 5 GHz'};
-function limparCamposEtiqueta(){
-  // Nova foto: limpa os campos da etiqueta anterior para a leitura nova
-  // preencher tudo do zero (o parser so preenche campos vazios).
-  ['fabricante','modelo','docsis','fabricacao','serial','input','cmMac','emtaMac','ipUsuario','ipSenha','wifiUsuario','wifiSenha','ssid24','ssid5','barcode'].forEach(id=>{const el=$(id); if(el) el.value='';});
-  $('tipo').value=''; syncTipo();
-  $('ipSenhaHint').textContent='0 caracteres'; $('wifiSenhaHint').textContent='0 caracteres';
-}
-async function runOcr(){
-  if(!fotoDataUrl) return;
-  limparCamposEtiqueta();
-  $('ocrStatus').textContent='Lendo a etiqueta... aguarde.';
-  $('btnOcrAgain').style.display='none';
-  try{
-    if(typeof Tesseract==='undefined') throw new Error('OCR indisponivel (sem internet para carregar o leitor).');
-    const limpa=await preprocessFoto(fotoDataUrl);
-    let txt='';
-    const r1=await Tesseract.recognize(limpa,'eng+por',{logger:()=>{}});
-    txt=r1.data.text||'';
-    let res=parseLabelText(txt);
-    if(res.missing.length){
-      // Segunda passada, na foto original: o OCR le coisas diferentes
-      // em cada passada; junta o que faltou na primeira.
-      const r2=await Tesseract.recognize(fotoDataUrl,'eng+por',{logger:()=>{}});
-      txt=txt+'\n'+(r2.data.text||'');
-      res=parseLabelText(r2.data.text||'');
-    }
-    $('ocrText').textContent=txt; $('ocrBox').style.display='block';
-    const achou=res.found.map(id=>LABEL_NOME[id]).join(', ');
-    const falta=res.missing.map(id=>LABEL_NOME[id]).join(', ');
-    // CM e EMTA MACs compartilham os 10 primeiros caracteres: se nao
-    // batem, o OCR confundiu algum digito (5 com 6 ou 8) — avisa para
-    // conferir antes de salvar.
-    const cmV=($('cmMac').value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
-    const emV=($('emtaMac').value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
-    const macAlerta=(cmV.length===12 && emV.length===12 && cmV.slice(0,10)!==emV.slice(0,10))
-      ?'\nAtenção: CM MAC e EMTA MAC não batem nos primeiros dígitos — confira os campos antes de salvar, ou toque em "Tentar ler a etiqueta de novo".':'';
-    $('ocrStatus').textContent='Leitura concluida: '+res.count+' campo(s) preenchido(s).'
-      +(achou?'\nEncontrado: '+achou+'.':'')
-      +(falta?'\nFaltando: '+falta+' — veja o texto lido abaixo e complete manualmente.':'\nUsuários, senhas e SSIDs encontrados.')
-      +macAlerta;
-    syncTipo();
-    $('btnOcrAgain').style.display='block';
-  }catch(err){
-    $('ocrStatus').textContent='Nao foi possivel ler a foto automaticamente. A foto ficou salva no registro — preencha os campos manualmente.';
-    $('btnOcrAgain').style.display='block';
-  }
-}
-$('btnOcrAgain').onclick=()=>runOcr();
-function fotoEscolhida(input){
-  const st=$('ocrStatus');
-  const f=input.files && input.files[0];
-  if(!f){ if(st) st.textContent='A foto foi escolhida mas não chegou ao app. Tente tirar a foto com a câmera.'; return; }
-  const pv=$('fotoPreview');
-  if(st) st.textContent='Foto escolhida: '+f.name+' — lendo a etiqueta, aguarde...';
-  try{ pv.src=URL.createObjectURL(f); }catch(_){}
-  pv.style.display='block';
-  const reader=new FileReader();
-  reader.onload=async ()=>{
-    fotoDataUrl=reader.result;
-    capturarGps();
-    await runOcr();
+    historico = novos.concat(historico);
+    renderHist();
+    showStatus('histStatus','ok','<b>' + novos.length + '</b> registro(s) importados para o histórico.');
   };
-  reader.onerror=()=>{
-    if(st) st.textContent='Não consegui ler o arquivo dessa foto. Tente escolher outra foto ou tirar uma nova.';
-  };
-  reader.readAsDataURL(f);
-  input.value='';
-}
-$('fileFoto').onchange=e=>fotoEscolhida(e.target);
-// diagnostico: mostra na tela se o toque chegou ao botao da foto
-const fw=$('fotoWrap'); if(fw) fw.addEventListener('click',()=>{ const st=$('ocrStatus'); if(st) st.textContent='Abrindo a galeria...'; });
-// ---- GPS + Google Drive (funcoes do app Print + GPS) ----
-const DEFAULT_WEBHOOK_URL='https://script.google.com/macros/s/AKfycbyzQEKK6Mv0A5EH0UFy07xNMR-x0fDPw8WqHCLsTK_NlP7XNKHGiEl_uf3Tf4W5lCZatg/exec';
-const DEFAULT_FOLDER_ID='11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
-const STORAGE_WEBHOOK_KEY='foto_gps_webhook_v1';
-const STORAGE_FOLDER_KEY='foto_gps_drive_folder_v1';
-let gpsAtual={lat:null,lng:null,accuracy:null,manual:false};
-let gpsManualEdit=false;
-function normalizeFolderId(input){ const raw=String(input||'').trim(); if(!raw) return ''; const m=raw.match(/folders\/([a-zA-Z0-9_-]+)/); return m?m[1]:raw; }
-function getWebhookUrl(){ const s=localStorage.getItem(STORAGE_WEBHOOK_KEY); return s===null?DEFAULT_WEBHOOK_URL:s.trim(); }
-function getDriveFolderId(){ const s=localStorage.getItem(STORAGE_FOLDER_KEY); const v=s===null?DEFAULT_FOLDER_ID:s.trim(); return normalizeFolderId(v); }
-function parseCoordsFromText(text){
-  if(!text) return null;
-  const m=String(text).match(/(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)/);
-  if(!m) return null;
-  const lat=parseFloat(m[1].replace(',','.')), lng=parseFloat(m[2].replace(',','.'));
-  if(Number.isNaN(lat)||Number.isNaN(lng)||lat<-90||lat>90||lng<-180||lng>180) return null;
-  return {lat,lng};
-}
-function mostrarGps(){
-  const el=$('gpsStatus'); if(!el) return;
-  if(gpsAtual.lat!=null && gpsAtual.lng!=null)
-    el.textContent='GPS: '+gpsAtual.lat.toFixed(6)+', '+gpsAtual.lng.toFixed(6)+(gpsAtual.manual?' (manual)':(gpsAtual.accuracy!=null?' ±'+Math.round(gpsAtual.accuracy)+'m':''));
-  else el.textContent='GPS: —';
-}
-function capturarGps(){
-  const btn=$('btnGps');
-  if(!navigator.geolocation){ $('gpsStatus').textContent='GPS indisponível neste navegador — use as coordenadas manuais.'; return Promise.resolve(false); }
-  if(btn) btn.disabled=true;
-  $('gpsStatus').textContent='Obtendo GPS...';
-  return new Promise(res=>{
-    navigator.geolocation.getCurrentPosition(
-      pos=>{ gpsAtual={lat:pos.coords.latitude, lng:pos.coords.longitude, accuracy:pos.coords.accuracy, manual:false};
-        gpsManualEdit=false; $('manualLat').value=''; $('manualLng').value=''; $('coordsPaste').value='';
-        mostrarGps(); if(btn) btn.disabled=false; res(true); },
-      err=>{ if(btn) btn.disabled=false;
-        if((err && err.message||'').toLowerCase().includes('permissions policy')) $('gpsManualBox').open=true;
-        $('gpsStatus').textContent='GPS indisponível ('+(err.message||'erro')+') — use as coordenadas manuais.';
-        res(false); },
-      {enableHighAccuracy:true, timeout:10000, maximumAge:0});
-  });
-}
-$('btnGps').onclick=()=>capturarGps();
-$('coordsPaste').addEventListener('input',()=>{
-  const p=parseCoordsFromText($('coordsPaste').value);
-  if(p){ $('manualLat').value=p.lat; $('manualLng').value=p.lng; gpsManualEdit=true; mostrarGpsManual(); }
+  reader.onerror = function(){ showStatus('histStatus','err','Não consegui ler esse arquivo.'); };
+  reader.readAsText(file);
 });
-function mostrarGpsManual(){
-  const lat=parseFloat(String($('manualLat').value||'').replace(',','.'));
-  const lng=parseFloat(String($('manualLng').value||'').replace(',','.'));
-  if(!Number.isNaN(lat) && !Number.isNaN(lng)){
-    gpsAtual={lat, lng, accuracy:null, manual:true};
-    mostrarGps();
+
+$('btnEnviarTopo').addEventListener('click', function(){ $('btnEnviar').click(); });
+
+$('btnEnviar').addEventListener('click', function(){
+  var d = getData();
+  if (!d.nome && !d.contrato && !d.numeroWO){
+    showStatus('sendStatus','warn','O formulário está vazio. Envie uma foto e leia com OCR, ou preencha os campos.');
+    return;
   }
-}
-$('manualLat').addEventListener('input',()=>{ gpsManualEdit=true; mostrarGpsManual(); });
-$('manualLng').addEventListener('input',()=>{ gpsManualEdit=true; mostrarGpsManual(); });
-function gpsDoForm(){
-  if(gpsManualEdit){
-    const lat=parseFloat(String($('manualLat').value||'').replace(',','.'));
-    const lng=parseFloat(String($('manualLng').value||'').replace(',','.'));
-    if(!Number.isNaN(lat) && !Number.isNaN(lng) && lat>=-90 && lat<=90 && lng>=-180 && lng<=180)
-      return {lat, lng, accuracy:null, manual:true};
+  var url = webAppUrl();
+  if (!url){
+    showStatus('sendStatus','warn','Falta a URL do Web App. Abra <b>“Configuração do Google”</b> acima, confira a URL do seu Apps Script e toque em Enviar de novo. Sem ela, use “Baixar esta linha em CSV” para guardar o registro.');
+    $('cfgBox').open = true;
+    return;
   }
-  return gpsAtual;
-}
-// Compacta a foto para o envio (max 800px, qualidade 0.58, WebP/JPG),
-// igual ao app Print + GPS — leve o bastante para o 4G.
-function compressFotoParaDrive(dataUrl){
-  return new Promise((resolve,reject)=>{
-    const img=new Image();
-    img.onerror=()=>reject(new Error('Imagem inválida.'));
-    img.onload=()=>{
-      let width=img.width, height=img.height; const maxDim=800;
-      if(width>maxDim||height>maxDim){
-        if(width>=height){ height=Math.round(height*maxDim/width); width=maxDim; }
-        else { width=Math.round(width*maxDim/height); height=maxDim; }
-      }
-      const c=document.createElement('canvas'); c.width=width; c.height=height;
-      c.getContext('2d').drawImage(img,0,0,width,height);
-      let mimeType='image/webp', out=c.toDataURL(mimeType,0.58), ext='webp';
-      if(!out.startsWith('data:image/webp')){ mimeType='image/jpeg'; out=c.toDataURL(mimeType,0.58); ext='jpg'; }
-      const base64=out.split(',')[1];
-      const sizeKB=Math.max(1,Math.round(base64.length*3/4/1024));
-      resolve({dataUrl:out, base64, mimeType, fileName:'print.'+ext, sizeKB, width, height});
-    };
-    img.src=dataUrl;
+  var btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
+  var payload = {};
+  FIELDS.forEach(function(f){ payload[f.key] = d[f.key]; });
+  var sheetId = $('cfgSheet').value.trim();
+  if (sheetId && (sheetId.length > 44 || /[^\w-]/.test(sheetId))){
+    // ID de planilha do Google tem 44 caracteres. Um ID maior que isso é
+    // colagem errada e fazia o script responder "Illegal spreadsheet id",
+    // derrubando o envio (e o registro nunca chegava ao histórico).
+    // Ignora o campo: o script acha a planilha "os2" pelo nome.
+    sheetId = '';
+    showStatus('cfgStatus','warn','O ID da planilha na configuração não é válido e foi ignorado — o script vai usar a planilha “os2” pelo nome.');
+  }
+  payload.planilhaId = sheetId;
+  payload.pastaId = $('cfgFolder').value.trim();
+  if (fotoAtual){
+    payload.fotoBase64 = fotoAtual.base64;
+    payload.fotoNome = nomeFotoSugerido(d);
+    payload.fotoTipo = 'image/jpeg';
+  }
+  function fim(){ btn.disabled = false; btn.textContent = '⬆ Enviar dados + foto'; }
+
+  fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
+  .then(function(r){ return r.text(); })
+  .then(function(t){
+    var resp = null;
+    try { resp = JSON.parse(t); } catch(e) {}
+    if (resp && resp.ok){
+      fim();
+      var msg = '<b>Enviado!</b> A linha entrou na planilha, a foto foi para a pasta do Drive e o registro ficou no <b>Histórico</b> aqui embaixo.';
+      if (resp.fotoUrl) msg += '<br><a href="' + esc(resp.fotoUrl) + '" target="_blank" rel="noopener">Ver foto no Drive</a>';
+      if (resp.planilhaUrl) msg += ' &nbsp;·&nbsp; <a href="' + esc(resp.planilhaUrl) + '" target="_blank" rel="noopener">Abrir planilha</a>';
+      showStatus('sendStatus','ok', msg);
+      addHist(d, resp.fotoUrl || '', resp.planilhaUrl || '');
+    } else if (resp && resp.erro){
+      fim();
+      showStatus('sendStatus','err','O script respondeu com erro: ' + esc(resp.erro));
+    } else {
+      fim();
+      showStatus('sendStatus','warn','Enviei, mas não consegui ler a confirmação do Google. Confira a planilha “os2” — se a linha estiver lá, deu certo.');
+      addHist(d, '', '');
+    }
+  })
+  .catch(function(){
+    // Leitura bloqueada pelo navegador: tenta envio sem leitura de resposta.
+    fetch(url, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
+    .then(function(){
+      fim();
+      showStatus('sendStatus','warn','Envio feito sem confirmação de leitura (o navegador bloqueou a resposta do Google). Confira a planilha “os2” e a pasta indicada no Drive.');
+      addHist(d, '', '');
+    })
+    .catch(function(){
+      fim();
+      showStatus('sendStatus','err','O envio falhou — sem conexão ou URL inválida. Confira a internet e a URL do Web App na configuração.');
+    });
   });
-}
-async function sendToWebhook(url,payload){
-  const isAppsScript=url.includes('script.google.com');
-  const bodyStr=JSON.stringify(payload);
-  try{
-    const res=await fetch(url,{method:'POST', headers:{'Content-Type':isAppsScript?'text/plain;charset=utf-8':'application/json'}, body:bodyStr});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    let data=null; try{ data=await res.json(); }catch{}
-    return {ok:true, mode:'cors', data};
-  }catch(err){
-    if(!isAppsScript) throw err;
-    await fetch(url,{method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:bodyStr});
-    return {ok:true, mode:'no-cors', data:null};
-  }
-}
-async function enviarParaDrive(d){
-  const webhook=getWebhookUrl(), folderId=getDriveFolderId();
-  if(!webhook) throw new Error('Configure a URL do Web App na seção Drive.');
-  let foto=null;
-  if(d.photoDataUrl) foto=await compressFotoParaDrive(d.photoDataUrl);
-  const payload={type:'foto_gps', label:d.placeName, placeName:d.placeName, description:d.description,
-    fileName:foto?foto.fileName:undefined, mimeType:foto?foto.mimeType:undefined,
-    imageBase64:foto?foto.base64:undefined, folderId:folderId||undefined,
-    lat:d.lat!=null?d.lat:null, lng:d.lng!=null?d.lng:null, accuracy:d.accuracy!=null?d.accuracy:null,
-    manual:!!d.manual, timestamp:new Date().toISOString()};
-  const res=await sendToWebhook(webhook,payload);
-  return {res, foto, driveUrl:(res.data&&res.data.fileUrl)||''};
-}
-$('btnDriveForm').onclick=async ()=>{
-  const f=readForm();
-  const btn=$('btnDriveForm'); btn.disabled=true;
-  toast('Enviando foto + GPS para o Drive...');
-  try{
-    const g=gpsDoForm();
-    const r=await enviarParaDrive({placeName:'Contrato '+(f.contrato||'sem contrato'),
-      description:'Contrato '+(f.contrato||'')+' • '+(f.tipo||'')+' • '+f.movimento+' • '+(f.barcode||''),
-      photoDataUrl:fotoDataUrl||'', lat:g.lat, lng:g.lng, accuracy:g.accuracy, manual:g.manual});
-    if(selId!=null){ const rec=regs.find(x=>x.id===selId); if(rec){ rec.onlineSynced=true; if(r.driveUrl) rec.driveUrl=r.driveUrl; saveLS(); render(); } }
-    toast(r.foto?('Enviado ao Drive como print ('+r.foto.sizeKB+' KB).'):'Enviado ao Drive (só GPS, sem foto).');
-  }catch(err){ toast('Falha no envio ao Drive: '+err.message,false); }
-  btn.disabled=false;
-};
-window.enviarRegistroDrive=async id=>{
-  const r=regs.find(x=>x.id===id); if(!r) return;
-  toast('Enviando registro para o Drive...');
-  try{
-    const res=await enviarParaDrive({placeName:'Contrato '+(r.contrato||'sem contrato'),
-      description:'Contrato '+(r.contrato||'')+' • '+(r.tipo||'')+' • '+r.movimento+' • '+(r.barcode||''),
-      photoDataUrl:r.foto||'', lat:r.lat, lng:r.lng, accuracy:r.accuracy, manual:r.gpsManual});
-    r.onlineSynced=true; if(res.driveUrl) r.driveUrl=res.driveUrl; saveLS(); render();
-    toast(res.foto?('Registro enviado ao Drive como print ('+res.foto.sizeKB+' KB).'):'Registro enviado ao Drive (só GPS, sem foto).');
-  }catch(err){ toast('Falha no envio ao Drive: '+err.message,false); }
-};
-$('btnSaveConfig').onclick=()=>{
-  localStorage.setItem(STORAGE_WEBHOOK_KEY,$('webhookUrl').value.trim());
-  localStorage.setItem(STORAGE_FOLDER_KEY,normalizeFolderId($('driveFolderId').value));
-  $('driveFolderId').value=getDriveFolderId();
-  toast('Configurações do Drive salvas.');
-};
-$('btnTestPing').onclick=async ()=>{
-  const v=$('webhookUrl').value.trim()||getWebhookUrl();
-  if(!v){ toast('Informe a URL antes de testar.',false); return; }
-  toast('Testando envio...');
-  try{ await sendToWebhook(v,{type:'ping_teste', timestamp:new Date().toISOString()}); toast('Teste enviado! Confira a planilha.'); }
-  catch(err){ toast('Falha no teste: '+err.message,false); }
-};
-$('webhookUrl').value=getWebhookUrl();
-$('driveFolderId').value=getDriveFolderId();
-mostrarGps();
-syncTipo();
-render();
-</script></body></html>
+});
+})();
+</script>
+</body>
+</html>
