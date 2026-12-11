@@ -9,10 +9,41 @@ Seção nova, no mesmo padrão da O.S. Foto da etiqueta do EMTA/ONT, OCR
 preenche os campos, conferência na tela, GPS do local e envio para o
 Google.
 
-**Versão atual: 1.6 - 11/12/2026 09:08.** Só correção de rótulo: o
+**Versão 1.6 - 11/12/2026 09:08.** Só correção de rótulo: o
 README e a página citavam a versão errada do Code.gs em dois
 lugares, e o certo é v2.1 (o arquivo do pacote). Nenhuma mudança de
 funcionamento.
+
+**Versão atual: 1.7 - 11/12/2026 20:46.** Correção do erro que o
+Fernando achou no celular: a senha do painel sumia numa etiqueta Kaon
+e o envio ficava bloqueado.
+
+O que estava errado: numa etiqueta de duas colunas o OCR mistura as
+colunas na mesma linha ("Senha: 9877E7C0CBE5 SSID 5GHz: ..."), e o
+classificador jogava a senha do painel (12 dígitos) no campo da senha
+do Wi-Fi 5GHz, deixando o painel vazio. O resgate pelo CM MAC também
+falhava quando o OCR lia o 0 como O, porque o `hex12` apagava o O em
+vez de trocar por 0 — o CM MAC ficava com 11 dígitos e todas as
+correções pelo CM MAC morriam. E o usuário "CLARO C0CBE5" (o "_" lido
+como espaço) era cortado em "CLARO_".
+
+O que mudou no parser (v1.7):
+- A senha do painel agora é ancorada no IP: é a primeira "Senha:" com
+  mais de 8 caracteres nas 5 linhas abaixo do 192.168.0.1. O usuário e
+  a senha ficam sempre abaixo e perto do IP — é a regra da etiqueta.
+  Essa linha não vai mais para o Wi-Fi.
+- `hex12` agora troca O por 0 antes de tirar o resto — CM MAC lido
+  com O volta a ter 12 dígitos e as correções funcionam.
+- O usuário aceita espaço no lugar do "_": "CLARO C0CBE5" vira
+  "CLARO_C0CBE5". E usuário só com o prefixo ("CLARO_") conta como
+  vazio e é refeito pelo CM MAC.
+- Duas etiquetas Kaon novas do Fernando entram no Excel e no CSV
+  (linhas 10 e 11 da planilha): CG3000 S/N F200011181B4FD3 (CM MAC 9877E7C0CBE5) e
+  CG3000 S/N F200011316B0FB3 (CM MAC 84011281343E). As fotos do Arris
+  TG1692A e do Technicolor TC3106 que ele mandou conferem com os
+  registros que já estavam no Excel.
+- Teste do parser agora com 175/175 campos (eram 123/123), incluindo
+  as 2 Kaon novas na leitura misturada e com 0 lido como O.
 
 ## O que a O.S continua fazendo — sem mudar nada
 
