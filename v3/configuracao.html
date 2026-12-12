@@ -9,7 +9,6 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root{
     --bg:#eef1f4; --surface:#ffffff; --surface2:#f6f8fa; --ink:#17202a; --muted:#5d6d7e;
@@ -145,12 +144,29 @@
 
 <section class="card" id="sec-wifi">
   <h2>Wi-Fi do cliente</h2>
-  <p class="sub">QR para o cliente conectar sem digitar a senha. Gera sozinho quando a rede e a senha do Wi-Fi estão preenchidas.</p>
+  <p class="sub">Preencha depois de configurar o equipamento, com o nome e a senha novos que você colocou para o cliente. O QR personalizado e o WhatsApp usam esses valores — não os de fábrica da etiqueta.</p>
+  <div class="row-btns" style="margin-top:0">
+    <button type="button" class="btn green" id="btnModoInteligente">Wi-Fi inteligente</button>
+    <button type="button" class="btn" id="btnModoSeparado">2.4 e 5 separados</button>
+  </div>
+  <div class="grid" id="clienteUnico">
+    <label class="field"><span>Rede do cliente (nome único)</span><input type="text" id="c_ssidUnico" autocomplete="off"></label>
+    <label class="field"><span>Senha do cliente</span><input type="text" id="c_senhaUnica" autocomplete="off"></label>
+  </div>
+  <div class="grid" id="clienteSeparado" style="display:none">
+    <label class="field"><span>Rede do cliente 2.4GHz</span><input type="text" id="c_ssid24" autocomplete="off"></label>
+    <label class="field"><span>Senha do cliente 2.4GHz</span><input type="text" id="c_senha24" autocomplete="off"></label>
+    <label class="field"><span>Rede do cliente 5GHz</span><input type="text" id="c_ssid5" autocomplete="off"></label>
+    <label class="field"><span>Senha do cliente 5GHz</span><input type="text" id="c_senha5" autocomplete="off"></label>
+  </div>
+  <div class="row-btns" id="rowClienteIgual" style="display:none">
+    <button type="button" class="btn" id="btnClienteIgual">5GHz igual ao 2.4GHz</button>
+  </div>
   <div class="qr-box" id="qrBox">
     <div class="qr-item"><div id="qr24"></div><div class="qr-legenda" id="qr24Legenda"></div></div>
     <div class="qr-item"><div id="qr5"></div><div class="qr-legenda" id="qr5Legenda"></div></div>
   </div>
-  <p class="hist-empty" id="qrVazio">Preencha a rede e a senha do Wi-Fi (2.4GHz ou 5GHz) para gerar o QR.</p>
+  <p class="hist-empty" id="qrVazio">Preencha a rede e a senha do cliente para gerar o QR.</p>
   <div class="row-btns">
     <button type="button" class="btn" id="btnQrBaixar">Baixar QR (PNG)</button>
     <button type="button" class="btn green" id="btnQrWhats">Enviar Wi-Fi no WhatsApp</button>
@@ -188,19 +204,19 @@
     <button type="button" class="btn" id="btnExpPdf">Exportar PDF</button>
   </div>
   <div class="status" id="histStatus" role="status"></div>
-  <p class="hist-empty" id="histEmpty">Nenhum registro carregado ainda. Envie uma atividade ou toque em “Carregar histórico da planilha” para trazer os arquivados.</p>
+  <p class="hist-empty" id="histEmpty">Nenhum registro ainda. Os registros enviados aparecem aqui, ficam salvos neste aparelho e a página busca os arquivados na planilha ao abrir.</p>
   <div id="histList"></div>
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 1.8 - 11/12/2026 21:14
+  Criado por: Fernando Sato - Versão 2.3 - 12/12/2026 15:22
 </footer>
 
 </div>
 
 <template id="gsCode">
 /**
- * Projeto Claro — Apps Script (Code.gs) — v2.1
+ * Projeto Claro — Apps Script (Code.gs) — v2.3
  * Serve DUAS secoes do mesmo projeto, na mesma planilha "os2" e na
  * mesma pasta do Drive das fotos:
  *
@@ -208,6 +224,13 @@
  *   2) Configuracao (secao nova)  -> aba "Configuracao"
  *
  * A pagina de cada secao manda um campo "tipo": "os" ou "configuracao".
+ * NOVO NA v2.2: acao "galeria" no doGet — lista as fotos da pasta
+ * Equipamentos e devolve JSON para a Galeria Equipamentos (galeria.html).
+ * NOVO NA v2.3: Wi-Fi do cliente na aba "Configuracao" — 4 colunas novas
+ * no fim (SSID/Senha Cliente 2.4GHz e 5GHz), com o nome e a senha que o
+ * tecnico configurou para o cliente (nao os de fabrica da etiqueta).
+ * A funcao "configurar" acrescenta os cabecalhos novos na aba que ja
+ * existe, sem mexer nas colunas nem nas linhas atuais.
  * O script decide a aba pelos cabecalhos de cada tipo. A funcao da O.S
  * nao mudou: quem manda tipo "os" (ou sem tipo) cai na aba "os2" como
  * antes, com os mesmos 16 cabecalhos.
@@ -215,8 +238,12 @@
  * COMO USAR (uma unica vez, para ativar a secao nova):
  * 1) script.google.com > abra o projeto que ja esta implantado (o da URL
  *    AKfycbw9Zw...) > apague o Code.gs velho e cole este codigo > Salvar.
+ *    Se voce ainda nao ativou as versoes anteriores, ative direto a
+ *    v2.3 — e o mesmo passo, uma so implantacao, e ja entra
+ *    O.S + Configuracao + Galeria + Wi-Fi do cliente.
  * 2) Execute a funcao "configurar" uma vez e autorize: ela cria a aba
- *    "Configuracao" na planilha "os2" (a aba "os2" continua como esta).
+ *    "Configuracao" na planilha "os2" (ou acrescenta as colunas novas
+ *    do Wi-Fi do cliente se a aba ja existe; a aba "os2" continua como esta).
  * 3) Implantar > Gerenciar implantacoes > lapis na implantacao da URL
  *    AKfycbw9Zw... > em "Versao" escolha "Nova versao" > Implantar.
  *    ATENCAO: tem que ser NOVA VERSAO na MESMA implantacao. Criar uma
@@ -243,7 +270,8 @@ var CABECALHOS_OS = ['Data do Envio','Nome','Contrato','Número da WO','ID da At
 var CABECALHOS_CONFIG = ['Data do Envio','Nome','Contrato','Fabricante','Modelo','DOCSIS',
   'Serial (S/N)','CM MAC','EMTA MAC','WiFi 2G MAC','WiFi 5G MAC','IP','Usuário Painel',
   'Senha Painel','SSID 2.4GHz','Senha Wi-Fi 2.4GHz','SSID 5GHz','Senha Wi-Fi 5GHz',
-  'Fabricação','Alimentação','Latitude','Longitude','Precisão GPS (m)','GPS Manual','Arquivo da Foto','Link da Foto no Drive'];
+  'Fabricação','Alimentação','Latitude','Longitude','Precisão GPS (m)','GPS Manual','Arquivo da Foto','Link da Foto no Drive',
+  'SSID Cliente 2.4GHz','Senha Cliente 2.4GHz','SSID Cliente 5GHz','Senha Cliente 5GHz'];
 
 function obterPlanilha(idOpcional) {
   var ss = null;
@@ -266,6 +294,15 @@ function obterAba(ss, nomeAba, cabecalhos) {
     aba.appendRow(cabecalhos);
     aba.getRange(1, 1, 1, cabecalhos.length).setFontWeight('bold');
     aba.setFrozenRows(1);
+  } else {
+    // Aba que ja existe: completa cabecalhos novos (colunas acrescentadas
+    // em versao nova do script) sem sobrescrever o que ja esta la.
+    var atuais = aba.getRange(1, 1, 1, cabecalhos.length).getValues()[0];
+    for (var c = 0; c < cabecalhos.length; c++) {
+      if (!atuais[c]) {
+        aba.getRange(1, c + 1).setValue(cabecalhos[c]).setFontWeight('bold');
+      }
+    }
   }
   return aba;
 }
@@ -302,9 +339,45 @@ function linhasDaAba(aba, cabecalhos) {
   return linhas;
 }
 
+function listarFotosGaleria() {
+  var pasta = obterPasta('');
+  var it = pasta.getFiles();
+  var fotos = [];
+  while (it.hasNext()) {
+    var f = it.next();
+    var tipo = f.getMimeType() || '';
+    if (tipo.indexOf('image/') !== 0) continue;
+    var id = f.getId();
+    fotos.push({
+      id: id,
+      nome: f.getName(),
+      tipo: tipo,
+      criado: f.getDateCreated().toISOString(),
+      modificado: f.getLastUpdated().toISOString(),
+      thumb: 'https://drive.google.com/thumbnail?id=' + id + '&sz=w800',
+      foto: 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1600',
+      drive: 'https://drive.google.com/file/d/' + id + '/view'
+    });
+  }
+  fotos.sort(function(a, b) { return b.criado.localeCompare(a.criado); });
+  return fotos;
+}
+
 function doGet(e) {
   var acao = e && e.parameter && e.parameter.acao;
   var tipo = e && e.parameter && e.parameter.tipo;
+  if (acao === 'galeria') {
+    try {
+      var fotos = listarFotosGaleria();
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: true, total: fotos.length, fotos: fotos }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   if (acao === 'historico') {
     try {
       var ss = obterPlanilha('');
@@ -320,7 +393,7 @@ function doGet(e) {
     }
   }
   return ContentService
-    .createTextOutput(JSON.stringify({ ok: true, servico: 'Projeto Claro — O.S + Configuracao' }))
+    .createTextOutput(JSON.stringify({ ok: true, servico: 'Projeto Claro — O.S + Configuracao + Galeria' }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -349,7 +422,8 @@ function doPost(e) {
         d.ssid24 || '', d.senhaWifi24 || '', d.ssid5 || '', d.senhaWifi5 || '',
         d.fabricacao || '', d.alimentacao || '',
         d.latitude || '', d.longitude || '', d.precisaoGps || '', d.gpsManual || '',
-        nomeFoto, linkFoto
+        nomeFoto, linkFoto,
+        d.clienteSsid24 || '', d.clienteSenha24 || '', d.clienteSsid5 || '', d.clienteSenha5 || ''
       ]);
     } else {
       // O.S — exatamente como antes, aba "os2".
@@ -489,7 +563,24 @@ function getData(){
   var d = {};
   FIELDS.forEach(function(f){ if (f.key !== 'senhaFixa') d[f.key] = $('f_' + f.key).value.trim(); });
   d.ip = '192.168.0.1'; // IP fixo do painel — sem campo na tela, mas vai para a planilha/CSV.
+  // Wi-Fi do cliente: o que foi configurado para ele, nao o de fabrica.
+  // Vai para as colunas novas da aba Configuracao (Code.gs v2.3).
+  d.clienteSsid24 = $('c_ssid24').value.trim();
+  d.clienteSenha24 = $('c_senha24').value.trim();
+  d.clienteSsid5 = $('c_ssid5').value.trim();
+  d.clienteSenha5 = $('c_senha5').value.trim();
   return d;
+}
+function setClienteWifi(d){
+  d = d || {};
+  $('c_ssid24').value = d.clienteSsid24 || '';
+  $('c_senha24').value = d.clienteSenha24 || '';
+  $('c_ssid5').value = d.clienteSsid5 || '';
+  $('c_senha5').value = d.clienteSenha5 || '';
+  $('c_ssidUnico').value = d.clienteSsid24 || '';
+  $('c_senhaUnica').value = d.clienteSenha24 || '';
+  var igual = d.clienteSsid24 && d.clienteSsid24 === d.clienteSsid5 && (d.clienteSenha24 || '') === (d.clienteSenha5 || '');
+  setClienteModo((!d.clienteSsid24 && !d.clienteSsid5) || igual ? 'inteligente' : 'separado');
 }
 function setData(d){
   FIELDS.forEach(function(f){
@@ -499,7 +590,11 @@ function setData(d){
   // Guarda: usuario do painel vazio se vier a senha fixa por engano.
   if ($('f_usuarioPainel').value === 'Claro_123456789') $('f_usuarioPainel').value = '';
 }
-function clearForm(){ FIELDS.forEach(function(f){ $('f_' + f.key).value = ''; }); }
+function clearForm(){
+  FIELDS.forEach(function(f){ $('f_' + f.key).value = ''; });
+  setClienteWifi({});
+  gerarQR();
+}
 
 $('btnLimparForm').addEventListener('click', function(){ clearForm(); });
 
@@ -669,11 +764,11 @@ function fixPrefix(v){
 // S com 5, T com 7, O com 0, I/L com 1, Z com 2, G com 6 e "/" com 7.
 // Como esses caracteres nao existem em hex, a troca e segura aqui.
 function hexNorm(v){
-  return String(v||'').toUpperCase().replace(/O/g,'0').replace(/S/g,'5').replace(/[IL]/g,'1').replace(/T/g,'7').replace(/Z/g,'2').replace(/G/g,'6').replace(/\//g,'7').replace(/[^0-9A-F]/g,'');
+  return String(v||'').toUpperCase().replace(/O/g,'0').replace(/S/g,'5').replace(/[IL]/g,'1').replace(/T/g,'7').replace(/Z/g,'2').replace(/G/g,'6').replace(/H/g,'E').replace(/\//g,'7').replace(/[^0-9A-F]/g,'');
 }
 // So aplica o hexNorm quando o valor so tem caracteres hex ou confundiveis.
 // Senha aleatoria (Technicolor/Sagemcom) tem outras letras e fica como lida.
-function hexGate(v){ return /^[0-9A-FOSTILZG\/]+$/i.test(v||'') && String(v).length>=8; }
+function hexGate(v){ return /^[0-9A-FOSTILZGH\/]+$/i.test(v||'') && String(v).length>=8; }
 // Repara um valor hex com 1 caractere a mais (o OCR as vezes insere um,
 // tipo o "T" em "9877E7TCOCBES"): tira 1 caractere em cada posicao e fica
 // com o candidato que bate com um valor esperado (string) ou sufixo (RegExp).
@@ -714,6 +809,20 @@ function addHex(mac, n){
   if (!mac || mac.length!==12) return '';
   var v = parseInt(mac, 16) + n;
   return ('000000000000' + v.toString(16).toUpperCase()).slice(-12);
+}
+// Como o snapClose, mas aceita 1 caractere a mais no lido (o OCR insere
+// um, tipo "CLARO_S5GO6S469" com um S a mais): tira 1 caractere em cada
+// posicao e fica com a referencia se algum candidato fechar com ela.
+function snapDrop(lido, referencia){
+  lido = String(lido||''); referencia = String(referencia||'');
+  if (lido.length === referencia.length) return snapClose(lido, referencia);
+  if (lido.length === referencia.length + 1){
+    for (var i=0;i<lido.length;i++){
+      var cand = lido.slice(0,i)+lido.slice(i+1);
+      if (snapClose(cand, referencia) === referencia) return referencia;
+    }
+  }
+  return lido;
 }
 
 function parseConfig(texto){
@@ -765,20 +874,23 @@ function parseConfig(texto){
   // serial — S/N primeiro, BOX S/N so como fallback
   var sn=null, boxSn=null;
   linhas.forEach(function(L){
-    var m = L.match(/S\/N\s*:?\s*([A-Z0-9\-]{6,})/i);
+    var m = L.match(/S\/N[^A-Z0-9]{0,4}([A-Z0-9\-]{6,})/i);
     if (m){ if (/BOX/i.test(L)) boxSn=m[1].toUpperCase(); else if(!sn) sn=m[1].toUpperCase(); }
   });
   if (sn) out.serial=sn; else if (boxSn) out.serial=boxSn;
   // se o OCR destruiu o modelo ("coxo"), o serial entrega: os CG3000 da
-  // Kaon que ja passaram aqui tem serial comecando com F200011.
-  if (!out.modelo && out.fabricante==='Kaon' && /^F200011/.test(out.serial||'')) out.modelo = 'CG3000';
+  // Kaon que ja passaram aqui tem serial comecando com F20001.
+  if (!out.modelo && out.fabricante==='Kaon' && /^F20001/.test(out.serial||'')) out.modelo = 'CG3000';
+  // CG3000 e DOCSIS 3.1 em todos os exemplos; se a linha do DOCSIS foi
+  // destruida pelo OCR, restaura. Modelo que nao imprime DOCSIS fica vazio.
+  if (!out.docsis && out.modelo==='CG3000') out.docsis = '3.1';
   // MACs — captura larga (S, T, O, / confundidos) e normaliza depois;
   // o token cru fica guardado para o reparo de 1 caractere a mais.
   function macOf(re){ var mm = texto.match(re); return mm ? mm[1] : ''; }
-  var cmTok = macOf(/CM\s*MAC\s*:?\s*([0-9A-FOSTILZG\/]{12,})/i);
-  var emtaTok = macOf(/EMTA\s*MAC\s*:?\s*([0-9A-FOSTILZG\/]{12,})/i);
-  var w2Tok = macOf(/WIFI\s*2G\s*MAC\s*:?\s*([0-9A-FOSTILZG\/]{12,})/i);
-  var w5Tok = macOf(/WIFI\s*5G\s*MAC\s*:?\s*([0-9A-FOSTILZG\/]{12,})/i);
+  var cmTok = macOf(/CM\s*MAC\s*:?\s*([0-9A-FOSTILZGH\/]{2,}(?:\s[0-9A-FOSTILZGH\/]{2,})?)/i);
+  var emtaTok = macOf(/EMTA\s*MAC\s*:?\s*([0-9A-FOSTILZGH\/]{2,}(?:\s[0-9A-FOSTILZGH\/]{2,})?)/i);
+  var w2Tok = macOf(/WIFI\s*2G\s*MAC\s*:?\s*([0-9A-FOSTILZGH\/]{2,}(?:\s[0-9A-FOSTILZGH\/]{2,})?)/i);
+  var w5Tok = macOf(/WIFI\s*5G\s*MAC\s*:?\s*([0-9A-FOSTILZGH\/]{2,}(?:\s[0-9A-FOSTILZGH\/]{2,})?)/i);
   out.cmMac = hexNorm(cmTok).slice(0,12);
   out.emtaMac = hexNorm(emtaTok).slice(0,12);
   out.wifi2gMac = hexNorm(w2Tok).slice(0,12);
@@ -796,10 +908,16 @@ function parseConfig(texto){
     var U=L.toUpperCase();
     if (/NETWORK NAME|REDE\)|REDE SEM FIO/.test(U)) { sobRede=true; }
     var tok=null;
-    var apos = L.split(':').pop().trim().split(/\s+/).slice(0,2).join(' ');
-    if (apos){
-      var alnum = apos.toUpperCase().replace(/[^A-Z0-9]/g,'');
-      if (alnum.length >= 5) tok = fixPrefix(alnum);
+    // o SSID e o token CLARO_/NET_ da linha — nem sempre vem depois de ":"
+    // ("SSID 2 4GHr CLARO 2G065469" perdeu os dois pontos da banda).
+    var cm2 = L.match(/(CLARO|NET)[\s_\-:]?([A-Za-z0-9]{4,})/i);
+    if (cm2 && /\d/.test(cm2[2])) tok = fixPrefix(cm2[1] + cm2[2]);
+    if (!tok){
+      var apos = L.split(':').pop().trim().split(/\s+/).slice(0,2).join(' ');
+      if (apos){
+        var alnum = apos.toUpperCase().replace(/[^A-Z0-9]/g,'');
+        if (alnum.length >= 5) tok = fixPrefix(alnum);
+      }
     }
     if (!tok) return;
     var isSsid = /SSID|WIFI|REDE|NETWORK/i.test(L) || sobRede;
@@ -817,7 +935,17 @@ function parseConfig(texto){
   // duas colunas o OCR mistura as colunas na mesma linha, entao o
   // contexto das linhas anteriores sozinho erra: ele jogava a senha do
   // painel (12 digitos) no Wi-Fi 5GHz e deixava o painel vazio.
-  function senhaValor(L){ var mm=L.match(/SENHA(?:\s+WI-?FI)?\s*:?\s*(\S+)/i); return mm ? mm[1].replace(/[.,;]+$/,'') : null; }
+  function senhaValor(L){
+    var mm=L.match(/SENHA(?:\s+WI-?FI)?\s*:?\s*(\S+)(?:\s+(\S+))?/i);
+    if (!mm) return null;
+    var v = mm[1].replace(/[.,;]+$/,'');
+    var v2 = mm[2] ? mm[2].replace(/[.,;]+$/,'') : '';
+    // valor partido por espaco ("9877E 7065469", "E 7065469"): junta so se
+    // o primeiro pedaco esta incompleto. Nao junta "E7065469 09489" nem
+    // "E7TCOCBES 489" (senha + numero da ANATEL).
+    if (v2 && v.length < 8) v = v + v2;
+    return v;
+  }
   var painel='', painelIdx=-1, wifi=[];
   var ipIdx=-1;
   for (var li=0; li<linhas.length; li++){ if (/192\D*168\D*0\D*1/.test(linhas[li])){ ipIdx=li; break; } }
@@ -850,6 +978,7 @@ function parseConfig(texto){
   // fabricacao
   var fm = texto.match(/(?:FABR|FAB\.|FABRICACAO)\s*:?\s*(\d{2}\/\d{4})/i);
   if (fm) out.fabricacao=fm[1];
+  else { var fm2 = texto.match(/\b(0[1-9]|1[0-2])\/(20\d{2})\b/); if (fm2) out.fabricacao = fm2[1]+'/'+fm2[2]; }
   // alimentacao
   var am = texto.match(/(?:INPUT|TENSAO DE ENTRADA)\s*:?\s*([^\n]{3,40})/i);
   if (am) out.alimentacao=am[1].replace(/\s*FABR.*$/i,'').trim();
@@ -864,7 +993,7 @@ function parseConfig(texto){
   // Senha do painel: se for hex, normaliza; se sobrar 1 caractere, repara pelo sufixo.
   if (out.senhaPainel && hexGate(out.senhaPainel)){
     var spN = hexNorm(out.senhaPainel);
-    if (spN.length === 12) out.senhaPainel = spN;
+    if (spN.length === 12 && (spN === out.senhaPainel || (suf && spN.slice(6) === suf) || (out.cmMac && snapClose(spN, out.cmMac) === out.cmMac))) out.senhaPainel = spN;
     else if (spN.length > 12 && sufRe){ var spR = repairHex(spN, 12, [sufRe]); if (spR) out.senhaPainel = spR; }
   }
   // CM MAC: repara 1 caractere a mais usando a senha do painel e o sufixo.
@@ -880,10 +1009,22 @@ function parseConfig(texto){
   // EMTA MAC: repara igual; se o OCR leu CM e EMTA com o mesmo texto,
   // o valor se perdeu — deriva do CM MAC pelo padrao da marca (+4 Kaon/Humax, +1 resto).
   var emN = hexNorm(emtaTok);
-  if (emN.length === 12) out.emtaMac = emN;
+  var emOffset = (out.fabricante==='Kaon'||out.fabricante==='Humax') ? 4 : 1;
+  if (emN.length === 12){
+    out.emtaMac = emN;
+    // digito confundido (B/8, 6/8): fecha com CM+1 ou CM+4, conforme a marca
+    if (out.cmMac && out.cmMac.length===12 && emN !== addHex(out.cmMac,1) && emN !== addHex(out.cmMac,4)){
+      if (snapClose(emN, addHex(out.cmMac,emOffset)) === addHex(out.cmMac,emOffset)) out.emtaMac = addHex(out.cmMac,emOffset);
+    }
+  }
   else if (emN.length > 12){
     var emR = repairHex(emN, 12, [addHex(out.cmMac,1), addHex(out.cmMac,4)]);
     if (emR) out.emtaMac = emR;
+    else if (out.cmMac && out.cmMac.length===12) out.emtaMac = addHex(out.cmMac, emOffset);
+  }
+  else if (emtaTok && out.cmMac && out.cmMac.length===12){
+    // linha do EMTA existe mas o valor veio ilegivel: deriva pelo padrao da marca
+    out.emtaMac = addHex(out.cmMac, emOffset);
   }
   if (emtaTok && cmTok && hexNorm(emtaTok) === hexNorm(cmTok) && out.cmMac && out.cmMac.length===12){
     out.emtaMac = addHex(out.cmMac, (out.fabricante==='Kaon'||out.fabricante==='Humax') ? 4 : 1);
@@ -913,12 +1054,17 @@ function parseConfig(texto){
     var prefixo = 'CLARO_';
     if ((out.usuarioPainel && out.usuarioPainel.indexOf('NET_') === 0) || (out.ssid24 && out.ssid24.indexOf('NET_') === 0) || /NET_DD|NET_EB/.test(texto)) prefixo = 'NET_';
     if (!out.usuarioPainel || out.usuarioPainel.length < 8 || !/^(CLARO|NET)_/.test(out.usuarioPainel)) out.usuarioPainel = prefixo + last6;
-    else out.usuarioPainel = snapClose(out.usuarioPainel, prefixo + last6);
-    if (out.senhaPainel) out.senhaPainel = snapClose(out.senhaPainel, cm);
-    if (out.ssid24) out.ssid24 = snapClose(out.ssid24, prefixo + '2G' + last6);
+    else out.usuarioPainel = snapDrop(out.usuarioPainel, prefixo + last6);
+    if (out.senhaPainel){
+      // senha do painel partida e lida so o comeco: se e o comeco do CM MAC, completa
+      var spP = hexNorm(out.senhaPainel);
+      if (spP.length >= 8 && spP.length < 12 && cm.indexOf(spP) === 0) out.senhaPainel = cm;
+      else out.senhaPainel = snapClose(out.senhaPainel, cm);
+    }
+    if (out.ssid24) out.ssid24 = snapDrop(out.ssid24, prefixo + '2G' + last6);
     if (!out.ssid24 && out.ssid5) out.ssid24 = out.ssid5.replace('5G','2G');
     if (!out.ssid24) out.ssid24 = prefixo + last6;
-    if (out.ssid5) out.ssid5 = snapClose(out.ssid5, prefixo + '5G' + last6);
+    if (out.ssid5) out.ssid5 = snapDrop(out.ssid5, prefixo + '5G' + last6);
     else if (out.ssid24 && out.ssid24.indexOf('2G') >= 0) out.ssid5 = out.ssid24.replace('2G','5G');
     if (out.senhaWifi24 && out.senhaWifi24.length === 8) out.senhaWifi24 = snapClose(out.senhaWifi24, last8);
     if (out.senhaWifi5 && out.senhaWifi5.length === 8) out.senhaWifi5 = snapClose(out.senhaWifi5, last8);
@@ -962,53 +1108,349 @@ $('btnGps').addEventListener('click', function(){
   $(id).addEventListener('input', function(){ if (this.value.trim()) $('f_gpsManual').value = 'sim'; });
 });
 
+/* QR Code (byte mode, ECC M, versoes 1-10) — gerador proprio, sem CDN.
+   Retorna a matriz de modulos (true = preto) ou null se nao couber. */
+var QR_EC_M = [
+  [10,[[1,16]]],[16,[[1,28]]],[26,[[1,44]]],[18,[[2,32]]],[24,[[2,43]]],
+  [16,[[4,27]]],[18,[[4,31]]],[22,[[2,38],[2,39]]],[22,[[3,36],[2,37]]],[26,[[4,43],[1,44]]]
+];
+var QR_ALIGN = [[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+var QR_EXP = [], QR_LOG = [];
+(function(){
+  var x = 1;
+  for (var i = 0; i < 255; i++){ QR_EXP[i] = x; QR_LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11D; }
+  for (var j = 255; j < 512; j++) QR_EXP[j] = QR_EXP[j - 255];
+})();
+function qrMul(a, b){ return (a && b) ? QR_EXP[QR_LOG[a] + QR_LOG[b]] : 0; }
+function qrRsGen(n){
+  var poly = [1];
+  for (var i = 0; i < n; i++){
+    var next = [];
+    for (var j = 0; j <= poly.length; j++){
+      var v = 0;
+      if (j < poly.length) v ^= qrMul(poly[j], QR_EXP[i]);
+      if (j > 0) v ^= poly[j - 1];
+      next[j] = v;
+    }
+    poly = next;
+  }
+  return poly; // coeficientes do maior grau para o menor, poly[0] = 1
+}
+function qrRsEcc(data, gen){
+  var n = gen.length - 1;
+  var res = [];
+  for (var i = 0; i < n; i++) res[i] = 0;
+  for (var d = 0; d < data.length; d++){
+    var factor = data[d] ^ res[0];
+    res.shift(); res.push(0);
+    if (factor){
+      for (var j = 0; j < n; j++) res[j] ^= qrMul(gen[j + 1], factor);
+    }
+  }
+  return res;
+}
+function qrUtf8(str){
+  var bytes = [];
+  for (var i = 0; i < str.length; i++){
+    var c = str.codePointAt(i);
+    if (c > 0xFFFF) i++;
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800){ bytes.push(0xC0 | (c >> 6), 0x80 | (c & 0x3F)); }
+    else if (c < 0x10000){ bytes.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F)); }
+    else { bytes.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 0x3F), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F)); }
+  }
+  return bytes;
+}
+function qrDataCodewords(bytes, version){
+  var spec = QR_EC_M[version - 1];
+  var totalData = 0;
+  spec[1].forEach(function(g){ totalData += g[0] * g[1]; });
+  var bits = [];
+  function push(val, len){ for (var i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); }
+  push(0x4, 4); // byte mode
+  push(bytes.length, version >= 10 ? 16 : 8);
+  bytes.forEach(function(b){ push(b, 8); });
+  var capBits = totalData * 8;
+  var term = Math.min(4, capBits - bits.length);
+  for (var i = 0; i < term; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  var pads = [0xEC, 0x11], pi = 0;
+  while (bits.length < capBits){ push(pads[pi % 2], 8); pi++; }
+  var cw = [];
+  for (var k = 0; k < bits.length; k += 8){
+    var v = 0;
+    for (var j = 0; j < 8; j++) v = (v << 1) | bits[k + j];
+    cw.push(v);
+  }
+  return cw;
+}
+function qrFinalBits(bytes, version){
+  var spec = QR_EC_M[version - 1];
+  var gen = qrRsGen(spec[0]);
+  var data = qrDataCodewords(bytes, version);
+  var blocks = [], pos = 0;
+  spec[1].forEach(function(g){
+    for (var i = 0; i < g[0]; i++){
+      var block = data.slice(pos, pos + g[1]); pos += g[1];
+      blocks.push({data: block, ecc: qrRsEcc(block, gen)});
+    }
+  });
+  var out = [];
+  var maxData = Math.max.apply(null, blocks.map(function(b){ return b.data.length; }));
+  for (var i = 0; i < maxData; i++)
+    blocks.forEach(function(b){ if (i < b.data.length) out.push(b.data[i]); });
+  for (var e = 0; e < spec[0]; e++)
+    blocks.forEach(function(b){ out.push(b.ecc[e]); });
+  var bits = [];
+  out.forEach(function(cw){ for (var j = 7; j >= 0; j--) bits.push((cw >> j) & 1); });
+  return bits;
+}
+function qrMatrix(texto){
+  var bytes = qrUtf8(String(texto || ''));
+  var version = 0;
+  for (var v = 1; v <= 10; v++){
+    var spec = QR_EC_M[v - 1];
+    var totalData = 0;
+    spec[1].forEach(function(g){ totalData += g[0] * g[1]; });
+    var need = 4 + (v >= 10 ? 16 : 8) + bytes.length * 8;
+    if (need <= totalData * 8){ version = v; break; }
+  }
+  if (!version) return null;
+  var size = 17 + 4 * version;
+  var mod = [], fun = [];
+  for (var r = 0; r < size; r++){ mod.push(new Array(size).fill(false)); fun.push(new Array(size).fill(false)); }
+  function set(x, y, val){ if (x >= 0 && x < size && y >= 0 && y < size){ mod[y][x] = !!val; fun[y][x] = true; } }
+  // finders + separadores
+  [[0,0],[size-7,0],[0,size-7]].forEach(function(o){
+    for (var dy = -1; dy <= 7; dy++) for (var dx = -1; dx <= 7; dx++){
+      var inside = dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6;
+      var dark = inside && (dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4));
+      set(o[0] + dx, o[1] + dy, dark);
+    }
+  });
+  // timing
+  for (var i = 8; i < size - 8; i++){ set(i, 6, i % 2 === 0); set(6, i, i % 2 === 0); }
+  // alinhamento
+  var centers = QR_ALIGN[version - 1];
+  centers.forEach(function(cy){
+    centers.forEach(function(cx){
+      var corner = (cx === centers[0] && cy === centers[0]) ||
+                   (cx === centers[centers.length-1] && cy === centers[0]) ||
+                   (cx === centers[0] && cy === centers[centers.length-1]);
+      if (corner) return;
+      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++)
+        set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    });
+  });
+  // reserva formato + modulo escuro
+  for (var f = 0; f < 9; f++){ if (!fun[8][f]) set(f, 8, false); if (!fun[f][8]) set(8, f, false); }
+  for (var g = 0; g < 8; g++){ set(size - 1 - g, 8, false); set(8, size - 1 - g, false); }
+  set(8, size - 8, true); // dark module
+  // versao (V >= 7)
+  if (version >= 7){
+    var rem = version;
+    for (var vi = 0; vi < 12; vi++) rem = (rem << 1) ^ (((rem >> 11) & 1) ? 0x1F25 : 0);
+    var vbits = (version << 12) | (rem & 0xFFF);
+    for (var b = 0; b < 18; b++){
+      var bit = ((vbits >> b) & 1) === 1;
+      set(Math.floor(b / 3), size - 11 + (b % 3), bit);
+      set(size - 11 + (b % 3), Math.floor(b / 3), bit);
+    }
+  }
+  // dados
+  var bits = qrFinalBits(bytes, version);
+  var bi = 0;
+  for (var right = size - 1; right >= 1; right -= 2){
+    if (right === 6) right = 5;
+    for (var vert = 0; vert < size; vert++){
+      for (var j = 0; j < 2; j++){
+        var x = right - j;
+        var upward = ((right + 1) & 2) === 0;
+        var y = upward ? size - 1 - vert : vert;
+        if (!fun[y][x]){
+          mod[y][x] = bi < bits.length ? bits[bi] === 1 : false;
+          bi++;
+        }
+      }
+    }
+  }
+  // mascara: escolhe a de menor penalidade
+  var masks = [
+    function(x,y){ return (x + y) % 2 === 0; },
+    function(x,y){ return y % 2 === 0; },
+    function(x,y){ return x % 3 === 0; },
+    function(x,y){ return (x + y) % 3 === 0; },
+    function(x,y){ return (Math.floor(y/2) + Math.floor(x/3)) % 2 === 0; },
+    function(x,y){ var p = x*y; return (p % 2) + (p % 3) === 0; },
+    function(x,y){ var p = x*y; return ((p % 2) + (p % 3)) % 2 === 0; },
+    function(x,y){ return (((x + y) % 2) + ((x*y) % 3)) % 2 === 0; }
+  ];
+  function applyMask(m){
+    var out = mod.map(function(row){ return row.slice(); });
+    for (var y = 0; y < size; y++) for (var x = 0; x < size; x++)
+      if (!fun[y][x] && masks[m](x, y)) out[y][x] = !out[y][x];
+    return out;
+  }
+  function drawFormat(mtx, mask){
+    var data = (0 << 3) | mask; // ECC M = 00
+    var rem = data;
+    for (var i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >> 9) & 1) ? 0x537 : 0);
+    var fmt = ((data << 10) | (rem & 0x3FF)) ^ 0x5412;
+    function bit(i){ return ((fmt >> i) & 1) === 1; }
+    var pos1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    for (var i2 = 0; i2 < 15; i2++) mtx[pos1[i2][1]][pos1[i2][0]] = bit(i2);
+    for (var i3 = 0; i3 < 8; i3++) mtx[8][size - 1 - i3] = bit(i3);
+    for (var i4 = 8; i4 < 15; i4++) mtx[size - 15 + i4][8] = bit(i4);
+    mtx[size - 8][8] = true;
+    return mtx;
+  }
+  function penalty(mtx){
+    var score = 0, x, y;
+    // regra 1: sequencias de 5+
+    function runs(line){
+      var s = 0, run = 1;
+      for (var i = 1; i < line.length; i++){
+        if (line[i] === line[i-1]) run++;
+        else { if (run >= 5) s += 3 + (run - 5); run = 1; }
+      }
+      if (run >= 5) s += 3 + (run - 5);
+      return s;
+    }
+    for (y = 0; y < size; y++){
+      score += runs(mtx[y]);
+      var col = []; for (x = 0; x < size; x++) col.push(mtx[x][y]);
+      score += runs(col);
+    }
+    // regra 2: blocos 2x2
+    for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++)
+      if (mtx[y][x] === mtx[y][x+1] && mtx[y][x] === mtx[y+1][x] && mtx[y][x] === mtx[y+1][x+1]) score += 3;
+    // regra 3: padrao tipo finder
+    var pat1 = [1,0,1,1,1,0,1,0,0,0,0], pat2 = [0,0,0,0,1,0,1,1,1,0,1];
+    function matchPat(line, i, pat){
+      for (var k = 0; k < 11; k++) if ((line[i+k] ? 1 : 0) !== pat[k]) return false;
+      return true;
+    }
+    for (y = 0; y < size; y++){
+      var col2 = []; for (x = 0; x < size; x++) col2.push(mtx[x][y]);
+      for (var i2 = 0; i2 + 11 <= size; i2++){
+        if (matchPat(mtx[y], i2, pat1) || matchPat(mtx[y], i2, pat2)) score += 40;
+        if (matchPat(col2, i2, pat1) || matchPat(col2, i2, pat2)) score += 40;
+      }
+    }
+    // regra 4: proporcao de escuros
+    var dark = 0;
+    mtx.forEach(function(row){ row.forEach(function(c){ if (c) dark++; }); });
+    var pct = dark * 100 / (size * size);
+    score += Math.floor(Math.abs(pct - 50) / 5) * 10;
+    return score;
+  }
+  var best = null, bestScore = Infinity;
+  for (var m = 0; m < 8; m++){
+    var cand = drawFormat(applyMask(m), m);
+    var s = penalty(cand);
+    if (s < bestScore){ bestScore = s; best = cand; }
+  }
+  return best;
+}
+
 /* ---------- QR do Wi-Fi do cliente ---------- */
 function wifiString(ssid, senha){
   function esc(s){ return String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/:/g,'\\:').replace(/"/g,'\\"'); }
   if (!senha) return 'WIFI:T:nopass;S:' + esc(ssid) + ';;';
   return 'WIFI:T:WPA;S:' + esc(ssid) + ';P:' + esc(senha) + ';H:false;;';
 }
+var clienteModo = 'inteligente'; // band steering: um nome so para as duas bandas
+function setClienteModo(modo){
+  clienteModo = modo;
+  $('clienteUnico').style.display = modo === 'inteligente' ? '' : 'none';
+  $('clienteSeparado').style.display = modo === 'separado' ? '' : 'none';
+  $('rowClienteIgual').style.display = modo === 'separado' ? '' : 'none';
+  $('btnModoInteligente').className = 'btn' + (modo === 'inteligente' ? ' green' : '');
+  $('btnModoSeparado').className = 'btn' + (modo === 'separado' ? ' green' : '');
+  gerarQR();
+}
+function sincronizarUnico(){
+  $('c_ssid24').value = $('c_ssid5').value = $('c_ssidUnico').value;
+  $('c_senha24').value = $('c_senha5').value = $('c_senhaUnica').value;
+}
+$('btnModoInteligente').addEventListener('click', function(){
+  $('c_ssidUnico').value = $('c_ssid24').value;
+  $('c_senhaUnica').value = $('c_senha24').value;
+  sincronizarUnico();
+  setClienteModo('inteligente');
+});
+$('btnModoSeparado').addEventListener('click', function(){ setClienteModo('separado'); });
+['c_ssidUnico','c_senhaUnica'].forEach(function(id){
+  $(id).addEventListener('input', function(){ sincronizarUnico(); gerarQR(); });
+});
+function desenharQR(box, texto){
+  var mtx = qrMatrix(texto);
+  if (!mtx) return false;
+  var n = mtx.length, quiet = 4;
+  var escala = Math.max(4, Math.floor(220 / (n + quiet * 2)));
+  var lado = (n + quiet * 2) * escala;
+  var canvas = document.createElement('canvas');
+  canvas.width = lado; canvas.height = lado;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, lado, lado);
+  ctx.fillStyle = '#000';
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+    if (mtx[y][x]) ctx.fillRect((x + quiet) * escala, (y + quiet) * escala, escala, escala);
+  box.appendChild(canvas);
+  return true;
+}
 function gerarQR(){
-  if (typeof QRCode === 'undefined') return;
   var d = getData();
-  var tem = false;
-  [['qr24','qr24Legenda',d.ssid24,d.senhaWifi24,'2.4GHz'],['qr5','qr5Legenda',d.ssid5,d.senhaWifi5,'5GHz']].forEach(function(cfg){
-    var box = $(cfg[0]), leg = $(cfg[1]);
-    box.innerHTML = ''; leg.textContent = '';
+  var tem = false, erro = false;
+  var itens = clienteModo === 'inteligente'
+    ? [['qr24','qr24Legenda',d.clienteSsid24,d.clienteSenha24,'Wi-Fi inteligente']]
+    : [['qr24','qr24Legenda',d.clienteSsid24,d.clienteSenha24,'2.4GHz'],['qr5','qr5Legenda',d.clienteSsid5,d.clienteSenha5,'5GHz']];
+  ['qr24','qr5'].forEach(function(id){ $(id).innerHTML = ''; $(id + 'Legenda').textContent = ''; });
+  itens.forEach(function(cfg){
     if (cfg[2] && cfg[3]){
-      tem = true;
-      try {
-        new QRCode(box, {text: wifiString(cfg[2], cfg[3]), width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M});
-        leg.innerHTML = '<b>' + esc(cfg[2]) + '</b> (' + cfg[4] + ')<br>Senha: ' + esc(cfg[3]);
-      } catch(e){}
+      if (desenharQR($(cfg[0]), wifiString(cfg[2], cfg[3]))){
+        tem = true;
+        $(cfg[1]).innerHTML = '<b>' + esc(cfg[2]) + '</b> (' + cfg[4] + ')<br>Senha: ' + esc(cfg[3]);
+      } else erro = true;
     }
   });
   $('qrVazio').style.display = tem ? 'none' : '';
+  if (erro) showStatus('qrStatus','err','Nome ou senha longos demais para o QR. Confira os valores do cliente.');
 }
 function baixarQR(){
   var img = document.querySelector('#qr24 img') || document.querySelector('#qr24 canvas') || document.querySelector('#qr5 img') || document.querySelector('#qr5 canvas');
-  if (!img){ showStatus('qrStatus','warn','Nenhum QR gerado ainda — preencha a rede e a senha do Wi-Fi.'); return; }
+  if (!img){ showStatus('qrStatus','warn','Nenhum QR gerado ainda — preencha a rede e a senha do cliente.'); return; }
   var url = img.tagName === 'IMG' ? img.src : img.toDataURL('image/png');
   var d = getData();
   var a = document.createElement('a');
-  a.href = url; a.download = 'wifi-' + (d.modelo || 'cliente') + '-' + (d.cmMac || 'qr') + '.png';
+  a.href = url; a.download = 'wifi-cliente-' + ((d.clienteSsid24 || d.clienteSsid5 || d.modelo || 'qr').replace(/\s+/g,'-')) + '.png';
   document.body.appendChild(a); a.click(); a.remove();
   showStatus('qrStatus','ok','QR baixado. Mostre para o cliente apontar a câmera.');
 }
 $('btnQrBaixar').addEventListener('click', baixarQR);
 $('btnQrWhats').addEventListener('click', function(){
   var d = getData();
-  if (!d.ssid24 && !d.ssid5){ showStatus('qrStatus','warn','Preencha a rede e a senha do Wi-Fi primeiro.'); return; }
+  if (!d.clienteSsid24 && !d.clienteSsid5){ showStatus('qrStatus','warn','Preencha a rede e a senha do cliente primeiro — o WhatsApp não manda o Wi-Fi de fábrica.'); return; }
   var linhas = ['Wi-Fi da sua internet Claro:'];
-  if (d.ssid24) linhas.push('Rede 2.4GHz: ' + d.ssid24 + ' — Senha: ' + (d.senhaWifi24 || ''));
-  if (d.ssid5) linhas.push('Rede 5GHz: ' + d.ssid5 + ' — Senha: ' + (d.senhaWifi5 || ''));
+  if (clienteModo === 'inteligente'){
+    linhas.push('Rede: ' + d.clienteSsid24 + ' — Senha: ' + (d.clienteSenha24 || ''));
+  } else {
+    if (d.clienteSsid24) linhas.push('Rede 2.4GHz: ' + d.clienteSsid24 + ' — Senha: ' + (d.clienteSenha24 || ''));
+    if (d.clienteSsid5) linhas.push('Rede 5GHz: ' + d.clienteSsid5 + ' — Senha: ' + (d.clienteSenha5 || ''));
+  }
   if (d.modelo) linhas.push('Equipamento: ' + d.modelo + (d.cmMac ? ' (' + d.cmMac + ')' : ''));
   window.open('https://wa.me/?text=' + encodeURIComponent(linhas.join('\n')), '_blank', 'noopener');
 });
-// Atualiza o QR quando a rede/senha mudam, inclusive apos o OCR.
-['ssid24','senhaWifi24','ssid5','senhaWifi5'].forEach(function(k){
-  var el = $('f_' + k);
+// Atualiza o QR conforme ele digita o Wi-Fi do cliente.
+['c_ssid24','c_senha24','c_ssid5','c_senha5'].forEach(function(id){
+  var el = $(id);
   if (el) el.addEventListener('input', gerarQR);
+});
+// Atalho: 5GHz com o mesmo nome e senha do 2.4GHz (ele ajusta depois se precisar).
+$('btnClienteIgual').addEventListener('click', function(){
+  $('c_ssid5').value = $('c_ssid24').value;
+  $('c_senha5').value = $('c_senha24').value;
+  gerarQR();
 });
 
 /* ---------- Mapa dos equipamentos ---------- */
@@ -1064,14 +1506,14 @@ function templateText(id){
 }
 function gsCode(){ return templateText('gsCode'); }
 
-var HEADERS = ['Data do Envio','Nome','Contrato','Fabricante','Modelo','DOCSIS','Serial (S/N)','CM MAC','EMTA MAC','WiFi 2G MAC','WiFi 5G MAC','IP','Usuário Painel','Senha Painel','SSID 2.4GHz','Senha Wi-Fi 2.4GHz','SSID 5GHz','Senha Wi-Fi 5GHz','Fabricação','Alimentação','Latitude','Longitude','Precisão GPS (m)','GPS Manual','Arquivo da Foto','Link da Foto no Drive'];
+var HEADERS = ['Data do Envio','Nome','Contrato','Fabricante','Modelo','DOCSIS','Serial (S/N)','CM MAC','EMTA MAC','WiFi 2G MAC','WiFi 5G MAC','IP','Usuário Painel','Senha Painel','SSID 2.4GHz','Senha Wi-Fi 2.4GHz','SSID 5GHz','Senha Wi-Fi 5GHz','Fabricação','Alimentação','Latitude','Longitude','Precisão GPS (m)','GPS Manual','Arquivo da Foto','Link da Foto no Drive','SSID Cliente 2.4GHz','Senha Cliente 2.4GHz','SSID Cliente 5GHz','Senha Cliente 5GHz'];
 
 function csvCell(v){
   v = String(v == null ? '' : v);
   return '"' + v.replace(/"/g, '""') + '"';
 }
 function csvRow(d, envio, nomeFoto, linkFoto){
-  var vals = [envio, d.nome, d.contrato, d.fabricante, d.modelo, d.docsis, d.serial, d.cmMac, d.emtaMac, d.wifi2gMac, d.wifi5gMac, d.ip, d.usuarioPainel, d.senhaPainel, d.ssid24, d.senhaWifi24, d.ssid5, d.senhaWifi5, d.fabricacao, d.alimentacao, d.latitude, d.longitude, d.precisaoGps, d.gpsManual, nomeFoto || '', linkFoto || ''];
+  var vals = [envio, d.nome, d.contrato, d.fabricante, d.modelo, d.docsis, d.serial, d.cmMac, d.emtaMac, d.wifi2gMac, d.wifi5gMac, d.ip, d.usuarioPainel, d.senhaPainel, d.ssid24, d.senhaWifi24, d.ssid5, d.senhaWifi5, d.fabricacao, d.alimentacao, d.latitude, d.longitude, d.precisaoGps, d.gpsManual, nomeFoto || '', linkFoto || '', d.clienteSsid24 || '', d.clienteSenha24 || '', d.clienteSsid5 || '', d.clienteSenha5 || ''];
   return vals.map(csvCell).join(',');
 }
 /* ---------- Downloads ---------- */
@@ -1099,10 +1541,29 @@ $('btnCsvLinha').addEventListener('click', function(){
   baixar('linha-configuracao-' + (d.contrato || 'sem-contrato') + '.csv', csv, 'text/csv;charset=utf-8');
 });
 
-/* ---------- Histórico geral (sessão + arquivados na planilha) ---------- */
+/* ---------- Histórico geral (aparelho + arquivados na planilha) ---------- */
 var historico = [];
+var HIST_KEY = 'claro-configuracao-historico-v1';
+// O historico fica salvo neste aparelho: ao voltar para a pagina ele
+// continua aqui, sem precisar carregar de novo. Ao abrir, a pagina
+// tambem busca os arquivados na planilha e junta sem duplicar.
+function salvarHistoricoLocal(){
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(registrosJson().slice(0, 200))); } catch(e){}
+}
+function restaurarHistoricoLocal(){
+  try {
+    var arr = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+    if (!Array.isArray(arr)) return;
+    historico = arr.map(registroDeObjeto).filter(function(rec){
+      return rec.dados.modelo || rec.dados.contrato || rec.dados.cmMac;
+    });
+    historico.sort(function(a, b){ return b.quando - a.quando; });
+  } catch(e){ historico = []; }
+  renderHist();
+}
 function addHist(d, fotoUrl, planilhaUrl){
   historico.unshift({dados:d, fotoUrl:fotoUrl || '', planilhaUrl:planilhaUrl || '', quando:new Date()});
+  salvarHistoricoLocal();
   renderHist();
 }
 function chaveRec(rec){
@@ -1120,10 +1581,10 @@ function registroDePlanilha(row){
   });
   return registroDeObjeto(o);
 }
-$('btnHistPlanilha').addEventListener('click', function(){
+function carregarHistoricoPlanilha(automatico){
   var url = webAppUrl();
-  var btn = this; btn.disabled = true; btn.textContent = 'Carregando…';
-  showStatus('histStatus','info','Carregando o histórico arquivado na aba “Configuracao”…');
+  var btn = $('btnHistPlanilha'); btn.disabled = true; btn.textContent = 'Carregando…';
+  if (!automatico) showStatus('histStatus','info','Carregando o histórico arquivado na aba “Configuracao”…');
   function fim(){ btn.disabled = false; btn.textContent = 'Carregar histórico da planilha'; }
   fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'acao=historico&tipo=configuracao', {method:'GET'})
   .then(function(r){ return r.text(); })
@@ -1132,7 +1593,11 @@ $('btnHistPlanilha').addEventListener('click', function(){
     var resp = null;
     try { resp = JSON.parse(t); } catch(e) {}
     if (!resp || !resp.ok || !Array.isArray(resp.registros)){
-      showStatus('histStatus','warn','Não consegui ler o histórico da planilha. Para isso funcionar, o script implantado no script.google.com precisa ser o Code.gs v2.1 — cole o código novo e reimplante como <b>nova versão</b> na mesma implantação.');
+      if (automatico && historico.length){
+        showStatus('histStatus','info','Mostrando os registros salvos neste aparelho. Não consegui atualizar da planilha agora — toque em “Carregar histórico da planilha” para tentar de novo.');
+      } else {
+        showStatus('histStatus','warn','Não consegui ler o histórico da planilha. Para isso funcionar, o script implantado no script.google.com precisa ser o Code.gs v2.3 — cole o código novo e reimplante como <b>nova versão</b> na mesma implantação.');
+      }
       return;
     }
     var chaves = {};
@@ -1148,18 +1613,24 @@ $('btnHistPlanilha').addEventListener('click', function(){
       novos++;
     });
     historico.sort(function(a, b){ return b.quando - a.quando; });
+    salvarHistoricoLocal();
     renderHist();
     if (novos){
       showStatus('histStatus','ok','<b>' + novos + '</b> registro(s) arquivados carregados da planilha. Total no histórico: ' + historico.length + '.');
-    } else {
+    } else if (!automatico) {
       showStatus('histStatus','ok','Histórico já completo: nenhum registro novo na planilha (' + historico.length + ' no total).');
     }
   })
   .catch(function(){
     fim();
-    showStatus('histStatus','err','Não consegui acessar o Web App para ler a planilha. Confira a internet e tente de novo.');
+    if (automatico && historico.length){
+      showStatus('histStatus','info','Mostrando os registros salvos neste aparelho. Sem internet para atualizar da planilha agora.');
+    } else {
+      showStatus('histStatus','err','Não consegui acessar o Web App para ler a planilha. Confira a internet e tente de novo.');
+    }
   });
-});
+}
+$('btnHistPlanilha').addEventListener('click', function(){ carregarHistoricoPlanilha(false); });
 function renderHist(){
   $('histEmpty').style.display = historico.length ? 'none' : '';
   atualizarMapa();
@@ -1177,6 +1648,7 @@ function renderHist(){
     btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Carregar';
     btn.addEventListener('click', function(){
       setData(rec.dados);
+      setClienteWifi(rec.dados);
       gerarQR();
       showStatus('ocrStatus','info','Registro carregado no formulário: <b>' + esc(rec.dados.nome || '') + '</b>. Confira os dados e envie se precisar.');
       $('sec-dados').scrollIntoView({behavior:'smooth', block:'start'});
@@ -1195,6 +1667,10 @@ function registrosJson(){
   return historico.map(function(rec){
     var o = {};
     FIELDS.forEach(function(f){ o[f.key] = rec.dados[f.key] || ''; });
+    o.clienteSsid24 = rec.dados.clienteSsid24 || '';
+    o.clienteSenha24 = rec.dados.clienteSenha24 || '';
+    o.clienteSsid5 = rec.dados.clienteSsid5 || '';
+    o.clienteSenha5 = rec.dados.clienteSenha5 || '';
     o.enviadoEm = rec.quando ? rec.quando.toISOString() : '';
     o.fotoUrl = rec.fotoUrl || '';
     o.planilhaUrl = rec.planilhaUrl || '';
@@ -1225,6 +1701,7 @@ $('btnExpPdf').addEventListener('click', function(){
     linhas.push('Contrato: ' + (d.contrato || '-') + '   Nome: ' + (d.nome || '-'));
     linhas.push('CM MAC: ' + (d.cmMac || '-') + '   EMTA MAC: ' + (d.emtaMac || '-'));
     linhas.push('SSID 2.4GHz: ' + (d.ssid24 || '-') + '   SSID 5GHz: ' + (d.ssid5 || '-'));
+    if (d.clienteSsid24 || d.clienteSsid5) linhas.push('Wi-Fi do cliente: ' + (d.clienteSsid24 || '-') + ' / ' + (d.clienteSenha24 || '-') + '   5GHz: ' + (d.clienteSsid5 || '-') + ' / ' + (d.clienteSenha5 || '-'));
     linhas.push('');
   });
   baixar('historico-configuracao.pdf', gerarPdf(linhas));
@@ -1297,13 +1774,16 @@ function parseCsv(texto){
   if (cur !== '' || row.length){ row.push(cur); rows.push(row); }
   return rows.filter(function(r){ return r.length > 1 || (r[0] && r[0].trim() !== ''); });
 }
-var HEADER_KEYS = {'data do envio':'_envio','nome':'nome','contrato':'contrato','fabricante':'fabricante','modelo':'modelo','docsis':'docsis','serial (s/n)':'serial','cm mac':'cmMac','emta mac':'emtaMac','wifi 2g mac':'wifi2gMac','wifi 5g mac':'wifi5gMac','ip':'ip','usuario painel':'usuarioPainel','senha painel':'senhaPainel','ssid 2.4ghz':'ssid24','senha wi-fi 2.4ghz':'senhaWifi24','ssid 5ghz':'ssid5','senha wi-fi 5ghz':'senhaWifi5','fabricacao':'fabricacao','alimentacao':'alimentacao','latitude':'latitude','longitude':'longitude','precisao gps (m)':'precisaoGps','gps manual':'gpsManual','arquivo da foto':'_fotoNome','link da foto no drive':'fotoUrl'};
+var HEADER_KEYS = {'data do envio':'_envio','nome':'nome','contrato':'contrato','fabricante':'fabricante','modelo':'modelo','docsis':'docsis','serial (s/n)':'serial','cm mac':'cmMac','emta mac':'emtaMac','wifi 2g mac':'wifi2gMac','wifi 5g mac':'wifi5gMac','ip':'ip','usuario painel':'usuarioPainel','senha painel':'senhaPainel','ssid 2.4ghz':'ssid24','senha wi-fi 2.4ghz':'senhaWifi24','ssid 5ghz':'ssid5','senha wi-fi 5ghz':'senhaWifi5','fabricacao':'fabricacao','alimentacao':'alimentacao','latitude':'latitude','longitude':'longitude','precisao gps (m)':'precisaoGps','gps manual':'gpsManual','arquivo da foto':'_fotoNome','link da foto no drive':'fotoUrl','ssid cliente 2.4ghz':'clienteSsid24','senha cliente 2.4ghz':'clienteSenha24','ssid cliente 5ghz':'clienteSsid5','senha cliente 5ghz':'clienteSenha5'};
 function registroDeObjeto(o){
   var d = {};
   FIELDS.forEach(function(f){
     var v = o[f.key];
     if (v == null) v = o[f.label];
     d[f.key] = v == null ? '' : String(v);
+  });
+  ['clienteSsid24','clienteSenha24','clienteSsid5','clienteSenha5'].forEach(function(k){
+    d[k] = o[k] == null ? '' : String(o[k]);
   });
   var quando = o.enviadoEm ? new Date(o.enviadoEm) : new Date();
   if (isNaN(quando.getTime())) quando = new Date();
@@ -1341,12 +1821,18 @@ $('importFile').addEventListener('change', function(){
       return;
     }
     historico = novos.concat(historico);
+    salvarHistoricoLocal();
     renderHist();
     showStatus('histStatus','ok','<b>' + novos.length + '</b> registro(s) importados para o histórico.');
   };
   reader.onerror = function(){ showStatus('histStatus','err','Não consegui ler esse arquivo.'); };
   reader.readAsText(file);
 });
+
+// Ao abrir: mostra o historico salvo neste aparelho e busca os
+// arquivados na planilha em segundo plano, juntando sem duplicar.
+restaurarHistoricoLocal();
+carregarHistoricoPlanilha(true);
 
 $('btnEnviarTopo').addEventListener('click', function(){ $('btnEnviar').click(); });
 
@@ -1366,6 +1852,9 @@ $('btnEnviar').addEventListener('click', function(){
   var btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
   var payload = {tipo:'configuracao'};
   FIELDS.forEach(function(f){ payload[f.key] = d[f.key]; });
+  // Wi-Fi do cliente vai para as colunas novas da aba Configuracao (Code.gs v2.3).
+  payload.clienteSsid24 = d.clienteSsid24; payload.clienteSenha24 = d.clienteSenha24;
+  payload.clienteSsid5 = d.clienteSsid5; payload.clienteSenha5 = d.clienteSenha5;
   // Planilha: ID fixo da "os2" (PLANILHA_ID_FIXO), que o script abre
   // direto — sem procurar por nome. Pasta: ID fixo da pasta das fotos.
   payload.planilhaId = PLANILHA_ID_FIXO;

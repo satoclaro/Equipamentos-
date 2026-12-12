@@ -14,7 +14,17 @@ README e a página citavam a versão errada do Code.gs em dois
 lugares, e o certo é v2.1 (o arquivo do pacote). Nenhuma mudança de
 funcionamento.
 
-**Versão atual: 1.8 - 11/12/2026 21:14.** Correção das confusões do OCR no texto bruto real do celular do Fernando (Kaon nova nº 2, 11/12/2026 20:59): S confundido com 5, T com 7, "/" no lugar do 7, "7TC" juntado no MAC, modelo sem "Model" e "DOCSIS 231". O parser agora recupera todos os 15 campos da etiqueta desse texto (antes eram 9 de 23 no app). Teste: 222/222 campos.
+**Versão atual: 2.3 - 12/12/2026 15:22.** Wi-Fi inteligente (band steering) é o modo padrão da seção do cliente: um nome e uma senha únicos, um QR personalizado só. Botão "2.4 e 5 separados" volta aos 4 campos e 2 QRs. O gerador de QR agora é próprio, embutido na página — antes dependia de biblioteca de CDN e, quando ela não carregava (internet fraca no campo), o QR simplesmente não aparecia, sem aviso. Encoder conferido decodificando a matriz de volta (formato, máscara, ECC e conteúdo) em 7 casos, incluindo acentos e nome/senha longos. Na planilha, o modo inteligente grava o mesmo nome/senha nas colunas 2.4 e 5 do cliente.
+
+**Versão 2.2 - 12/12/2026 15:18.** Histórico geral persistente: os registros ficam salvos no aparelho e aparecem ao voltar para a página (antes o histórico era só da sessão e voltava vazio); ao abrir, a página também busca os arquivados na planilha em segundo plano e junta sem duplicar. Sem internet, mostra os salvos no aparelho e avisa. O botão "Carregar histórico da planilha" continua para atualizar na mão. Correção junto: cabeçalhos do CSV exportado agora têm as 30 colunas e o Code.gs embutido na página (template) foi sincronizado com o v2.3.
+
+**Versão 2.1 - 12/12/2026 15:14.** O Wi-Fi do cliente agora também salva na planilha: 4 colunas novas no fim da aba Configuracao (SSID/Senha Cliente 2.4GHz e 5GHz), via Code.gs **v2.3** (o mesmo script da O.S + Configuração + Galeria, idêntico nos três pacotes). Rodar "configurar" uma vez acrescenta os cabeçalhos na aba que já existe, sem mexer nas linhas atuais. Histórico carregado da planilha restaura o Wi-Fi do cliente. Excel/CSV com as 30 colunas.
+
+**Versão 2.0 - 12/12/2026 15:12.** Seção "Wi-Fi do cliente" refeita: campos próprios editáveis (rede e senha do cliente, 2.4GHz e 5GHz) para preencher depois de configurar o equipamento — o QR, o baixar PNG e o WhatsApp usam esses valores, nunca os de fábrica da etiqueta. Botão "5GHz igual ao 2.4GHz" copia nome e senha. Os campos de fábrica continuam indo para a planilha; o Wi-Fi do cliente fica no registro do histórico local (JSON/PDF levam junto) e não bloqueia o envio. Ler a etiqueta de novo não apaga o que foi digitado do cliente; limpar o formulário ou carregar outro registro limpa.
+
+**Versão 1.9 - 12/12/2026 13:04.** Correção do texto bruto real de outra Kaon CG3000 (S/N F200010353E3C30, testada no celular em 12/12/2026 12:59): espaço no meio do CM MAC e da senha do painel, SENHA sem dois pontos, SSID sem os dois pontos da banda. O parser saiu de 7 para 14 campos preenchidos nesse texto (só a alimentação ficou vazia — a linha INPUT foi destruída). Teste: 251/251 campos. A etiqueta nova entrou no Excel/CSV (11 etiquetas).
+
+**Versão 1.8 - 11/12/2026 21:14.** Correção das confusões do OCR no texto bruto real do celular do Fernando (Kaon nova nº 2, 11/12/2026 20:59): S confundido com 5, T com 7, "/" no lugar do 7, "7TC" juntado no MAC, modelo sem "Model" e "DOCSIS 231". O parser agora recupera todos os 15 campos da etiqueta desse texto (antes eram 9 de 23 no app). Teste: 222/222 campos.
 
 **Versão 1.7 - 11/12/2026 20:46.** Correção do erro que o
 Fernando achou no celular: a senha do painel sumia numa etiqueta Kaon
@@ -28,6 +38,17 @@ falhava quando o OCR lia o 0 como O, porque o `hex12` apagava o O em
 vez de trocar por 0 — o CM MAC ficava com 11 dígitos e todas as
 correções pelo CM MAC morriam. E o usuário "CLARO C0CBE5" (o "_" lido
 como espaço) era cortado em "CLARO_".
+
+O que mudou no parser (v1.9):
+
+- Valor partido por espaço: CM MAC e senha lidos como `9877E 7065469` agora são juntados (MAC captura 2 pedaços; senha junta se o primeiro pedaço tem menos de 8 caracteres — não junta senha + número da ANATEL).
+- `SENHA E 7065469` (sem dois pontos, valor partido) agora rende `E7065469`, não só `E`.
+- SSID é o token CLARO_/NET_ da linha, não o que vem depois do último ":" — `SSID 2 4GHr CLARO 2G065469` (dois pontos da banda perdidos) rende `CLARO_2G065469`, não `19216801SSID`.
+- SSID com 1 caractere a mais (`CLARO_S5GO6S469`) é reparado tirando o caractere inserido e fechando com o derivado do CM MAC.
+- Serial com lixo entre S/N e o valor (`S/N “ F2000...`) agora é capturado; o fallback do modelo Kaon alargou de F200011 para F20001 (essa etiqueta é F200010...); CG3000 sem linha de DOCSIS legível restaura 3.1.
+- Fabricação: data MM/AAAA solta na etiqueta é aproveitada quando o FABR foi destruído.
+- EMTA com H confundido (`9877Ht106546D`) normaliza H→E e repara; se a linha do EMTA existe mas o valor veio ilegível, deriva do CM MAC pelo padrão da marca (+4 Kaon/Humax, +1 resto).
+- Senha do painel normalizada só é usada se fechar com o sufixo dos últimos 6 do CM MAC (protege senha aleatória que por acaso só tem caracteres hex).
 
 O que mudou no parser (v1.8):
 
