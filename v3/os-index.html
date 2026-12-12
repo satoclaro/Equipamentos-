@@ -146,7 +146,7 @@
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 1.5 - 12/12/2026 18:27
+  Criado por: Fernando Sato - Versão 1.6 - 12/12/2026 18:54
 </footer>
 
 </div>
@@ -834,7 +834,7 @@ $('btnEnviar').addEventListener('click', function(){
       fim();
       var msg = '<b>Enviado!</b> A linha entrou na planilha, a foto foi para a pasta do Drive e o registro ficou no <b>Histórico</b> aqui embaixo.';
       if (resp.fotoUrl) msg += '<br><a href="' + esc(resp.fotoUrl) + '" target="_blank" rel="noopener">Ver foto no Drive</a>';
-      if (resp.planilhaUrl) msg += ' &nbsp;·&nbsp; <a href="' + esc(resp.planilhaUrl) + '" target="_blank" rel="noopener">Abrir planilha</a>';
+      if (resp.planilhaUrl) msg += ' &nbsp;·&nbsp; <a href="' + esc(resp.planilhaUrl + (resp.planilhaUrl.indexOf('#gid=') < 0 ? '#gid=1563002584' : '')) + '" target="_blank" rel="noopener">Abrir planilha (aba os2)</a>';
       showStatus('sendStatus','ok', msg);
       addHist(d, resp.fotoUrl || '', resp.planilhaUrl || '');
     } else if (resp && resp.erro){
