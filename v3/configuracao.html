@@ -209,7 +209,7 @@
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 2.5 - 12/12/2026 18:54
+  Criado por: Fernando Sato - Versão 2.6 - 12/12/2026 19:16
 </footer>
 
 </div>
@@ -681,6 +681,7 @@ function nomeFotoSugerido(d){
 $('fileInput').addEventListener('change', function(){
   var file = this.files && this.files[0];
   if (!file) return;
+  capturarGPS(); // localizacao automatica ao carregar a foto, sem apertar o botao
   showStatus('ocrStatus','info','Foto carregada. Lendo com OCR…');
   fileToDataUrl(file).then(function(url){
     ultimaFotoUrl = url;
@@ -1091,23 +1092,29 @@ function setGps(lat, lng, acc, manual){
   $('f_precisaoGps').value = acc == null ? '' : String(Math.round(acc));
   $('f_gpsManual').value = manual ? 'sim' : 'não';
 }
-$('btnGps').addEventListener('click', function(){
-  var btn = this;
+var gpsCapturando = false;
+function capturarGPS(){
+  if (gpsCapturando) return;
+  var btn = $('btnGps');
   if (!navigator.geolocation){
     showStatus('gpsStatus','warn','GPS indisponível neste aparelho — use as coordenadas manuais.');
     return;
   }
+  gpsCapturando = true;
   btn.disabled = true; btn.textContent = 'Capturando GPS…';
   showStatus('gpsStatus','info','Capturando GPS…');
   navigator.geolocation.getCurrentPosition(function(pos){
+    gpsCapturando = false;
     btn.disabled = false; btn.textContent = '📍 Capturar GPS';
     setGps(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false);
     showStatus('gpsStatus','ok','GPS capturado: ' + pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6) + ' (precisão ~' + Math.round(pos.coords.accuracy) + ' m). <a href="https://maps.google.com/?q=' + pos.coords.latitude + ',' + pos.coords.longitude + '" target="_blank" rel="noopener">Ver no Maps</a>');
   }, function(){
+    gpsCapturando = false;
     btn.disabled = false; btn.textContent = '📍 Capturar GPS';
-    showStatus('gpsStatus','warn','GPS indisponível — use as coordenadas manuais.');
+    showStatus('gpsStatus','warn','GPS indisponível — toque em Capturar GPS para tentar de novo ou use as coordenadas manuais.');
   }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
-});
+}
+$('btnGps').addEventListener('click', capturarGPS);
 // Se latitude/longitude forem digitadas a mao, marca GPS manual.
 ['f_latitude','f_longitude'].forEach(function(id){
   $(id).addEventListener('input', function(){ if (this.value.trim()) $('f_gpsManual').value = 'sim'; });
