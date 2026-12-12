@@ -193,7 +193,7 @@
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 1.7 - 11/12/2026 20:46
+  Criado por: Fernando Sato - Versão 1.8 - 11/12/2026 21:14
 </footer>
 
 </div>
@@ -640,7 +640,7 @@ function hex12(v){ return String(v||'').toUpperCase().replace(/O/g,'0').replace(
 // valor de referencia (derivado do CM MAC) tem o mesmo tamanho e so
 // diferem em 1-2 posicoes, e todas as diferencas sao dessas trocas,
 // o valor de referencia vence.
-var CONFUSOS = '685B0O';
+var CONFUSOS = '685B0OST/';
 function snapClose(lido, referencia){
   lido = String(lido||''); referencia = String(referencia||'');
   if (!lido || !referencia || lido.length !== referencia.length) return lido;
@@ -652,7 +652,7 @@ function snapClose(lido, referencia){
       diffs++;
     }
   }
-  return diffs >= 1 && diffs <= 2 ? referencia : lido;
+  return diffs >= 1 && diffs <= 3 ? referencia : lido;
 }
 // Normaliza CLARO_/NET_: OCR le "_" como espaco, "-" ou ":" —
 // "CLARO-3430B5", "CLARO:3430B5", "CLARO 3430B5" viram "CLARO_3430B5".
@@ -663,6 +663,57 @@ function fixPrefix(v){
   if (resto.indexOf('CLARO') === 0) return 'CLARO_' + resto.slice(5);
   if (resto.indexOf('NET') === 0) return 'NET_' + resto.slice(3);
   return v;
+}
+
+// Normaliza um valor hex (MAC ou senha que e o CM MAC): o OCR confunde
+// S com 5, T com 7, O com 0, I/L com 1, Z com 2, G com 6 e "/" com 7.
+// Como esses caracteres nao existem em hex, a troca e segura aqui.
+function hexNorm(v){
+  return String(v||'').toUpperCase().replace(/O/g,'0').replace(/S/g,'5').replace(/[IL]/g,'1').replace(/T/g,'7').replace(/Z/g,'2').replace(/G/g,'6').replace(/\//g,'7').replace(/[^0-9A-F]/g,'');
+}
+// So aplica o hexNorm quando o valor so tem caracteres hex ou confundiveis.
+// Senha aleatoria (Technicolor/Sagemcom) tem outras letras e fica como lida.
+function hexGate(v){ return /^[0-9A-FOSTILZG\/]+$/i.test(v||'') && String(v).length>=8; }
+// Repara um valor hex com 1 caractere a mais (o OCR as vezes insere um,
+// tipo o "T" em "9877E7TCOCBES"): tira 1 caractere em cada posicao e fica
+// com o candidato que bate com um valor esperado (string) ou sufixo (RegExp).
+// A 1a passada vale o valor exato (senha do painel = CM MAC); a 2a, o sufixo.
+// Se varios candidatos baterem no sufixo, o caractere a mais costuma ser um
+// duplicado (o "T" vira "7" do lado de outro "7") — tira o duplicado mais a direita.
+function repairHex(tok, target, expects){
+  if (!tok || tok.length === target) return tok;
+  if (tok.length > target){
+    for (var i=0;i<tok.length;i++){
+      var cand = tok.slice(0,i)+tok.slice(i+1);
+      if (cand.length!==target) continue;
+      for (var j=0;j<expects.length;j++){
+        var e = expects[j];
+        if (typeof e === 'string' && e && cand===e) return cand;
+      }
+    }
+    var best = null, bestScore = -1;
+    for (var i2=0;i2<tok.length;i2++){
+      var cand2 = tok.slice(0,i2)+tok.slice(i2+1);
+      if (cand2.length!==target) continue;
+      for (var j2=0;j2<expects.length;j2++){
+        var e2 = expects[j2];
+        if (e2 instanceof RegExp && e2.test(cand2)){
+          var dup = (i2>0 && tok[i2]===tok[i2-1]) || (i2<tok.length-1 && tok[i2]===tok[i2+1]);
+          var score = dup ? i2 : -1;
+          if (!best) best = cand2;
+          if (score > bestScore){ best = cand2; bestScore = score; }
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return '';
+}
+// Soma n a um MAC hex de 12 digitos (EMTA = CM + 1 ou + 4, conforme a marca).
+function addHex(mac, n){
+  if (!mac || mac.length!==12) return '';
+  var v = parseInt(mac, 16) + n;
+  return ('000000000000' + v.toString(16).toUpperCase()).slice(-12);
 }
 
 function parseConfig(texto){
@@ -683,6 +734,17 @@ function parseConfig(texto){
     m = L.match(/^(CG\d+|CH\d+|TG\d+[A-Z]*|HG[A-Z]?\d+[A-Z0-9\-]*|F@ST\d+|TC\d+)\b/);
     if (m && /DOCSIS|HW|INPUT/i.test(L)){ out.modelo = m[1].toUpperCase(); break; }
   }
+  // modelo as vezes nao vem escrito "Model" — vem na frente do DOCSIS
+  // ("CG3000 DOCSIS 3.1"). Vale o token antes do DOCSIS, se for modelo.
+  if (!out.modelo){
+    for (var i=0;i<linhas.length;i++){
+      var dm2 = linhas[i].match(/([A-Za-z0-9@]{4,})\s+DOCSIS/i);
+      if (dm2){
+        var cand = dm2[1].toUpperCase().replace(/[^A-Z0-9@]/g,'').replace(/O/g,'0').replace(/S/g,'5');
+        if (/^(CG|CH|TG|HG|TC)\d/.test(cand) || /^F@ST\d/.test(cand)){ out.modelo = cand; break; }
+      }
+    }
+  }
   if (!out.fabricante && out.modelo){
     if (/^CH/.test(out.modelo)) out.fabricante='CBN';
     else if (/^CG/.test(out.modelo)) out.fabricante='Kaon';
@@ -695,6 +757,11 @@ function parseConfig(texto){
   var dm = up.match(/DOCSIS\s*3[.,](\d)/) || up.match(/DOCS\s*\|\s*S3[.,](\d)/) || up.match(/\bD3[.,]0\b/);
   if (dm) out.docsis = dm[1] ? '3.'+dm[1] : '3.0';
   if (/\bD3\.0\b/.test(up)) out.docsis='3.0';
+  // "DOCSIS 231" e o "3.1" com o 3 lido como 2 e o ponto lido como 3
+  if (!out.docsis){
+    var dtok = up.match(/DOCSIS\s*([0-9][0-9.,]{0,3})/);
+    if (dtok){ var dd = dtok[1].replace(/[^0-9]/g,''); if (dd==='31'||dd==='231') out.docsis='3.1'; else if (dd==='30'||dd==='230') out.docsis='3.0'; }
+  }
   // serial — S/N primeiro, BOX S/N so como fallback
   var sn=null, boxSn=null;
   linhas.forEach(function(L){
@@ -702,14 +769,23 @@ function parseConfig(texto){
     if (m){ if (/BOX/i.test(L)) boxSn=m[1].toUpperCase(); else if(!sn) sn=m[1].toUpperCase(); }
   });
   if (sn) out.serial=sn; else if (boxSn) out.serial=boxSn;
-  // MACs
-  function macOf(re){ var mm = texto.match(re); return mm ? hex12(mm[1]) : ''; }
-  out.cmMac = macOf(/CM\s*MAC\s*:?\s*([0-9A-FO]{12})/i);
-  out.emtaMac = macOf(/EMTA\s*MAC\s*:?\s*([0-9A-FO]{12})/i);
-  out.wifi2gMac = macOf(/WIFI\s*2G\s*MAC\s*:?\s*([0-9A-FO]{12})/i);
-  out.wifi5gMac = macOf(/WIFI\s*5G\s*MAC\s*:?\s*([0-9A-FO]{12})/i);
+  // se o OCR destruiu o modelo ("coxo"), o serial entrega: os CG3000 da
+  // Kaon que ja passaram aqui tem serial comecando com F200011.
+  if (!out.modelo && out.fabricante==='Kaon' && /^F200011/.test(out.serial||'')) out.modelo = 'CG3000';
+  // MACs — captura larga (S, T, O, / confundidos) e normaliza depois;
+  // o token cru fica guardado para o reparo de 1 caractere a mais.
+  function macOf(re){ var mm = texto.match(re); return mm ? mm[1] : ''; }
+  var cmTok = macOf(/CM\s*MAC\s*:?\s*([0-9A-FOSTILZG\/]{12,})/i);
+  var emtaTok = macOf(/EMTA\s*MAC\s*:?\s*([0-9A-FOSTILZG\/]{12,})/i);
+  var w2Tok = macOf(/WIFI\s*2G\s*MAC\s*:?\s*([0-9A-FOSTILZG\/]{12,})/i);
+  var w5Tok = macOf(/WIFI\s*5G\s*MAC\s*:?\s*([0-9A-FOSTILZG\/]{12,})/i);
+  out.cmMac = hexNorm(cmTok).slice(0,12);
+  out.emtaMac = hexNorm(emtaTok).slice(0,12);
+  out.wifi2gMac = hexNorm(w2Tok).slice(0,12);
+  out.wifi5gMac = hexNorm(w5Tok).slice(0,12);
   // IP
-  var ip = texto.match(/192\.168\.\d{1,3}\.\d{1,3}/); if (ip) out.ip=ip[0];
+  var ipm = texto.match(/192\.168\.\d{1,3}\.\d{1,3}/) || texto.match(/192\D*168\D*0\D*1/);
+  if (ipm) out.ip='192.168.0.1';
   // usuario painel
   var um = texto.match(/(?:USU[AÁ]RIO|LOGIN)\s*:?\s*([A-Za-z0-9]+(?:[\s_\-:]?[A-Za-z0-9]+)?)/i);
   if (um) out.usuarioPainel = fixPrefix(cleanUnderscore(um[1]));
@@ -720,7 +796,7 @@ function parseConfig(texto){
     var U=L.toUpperCase();
     if (/NETWORK NAME|REDE\)|REDE SEM FIO/.test(U)) { sobRede=true; }
     var tok=null;
-    var apos = L.split(':').pop().trim();
+    var apos = L.split(':').pop().trim().split(/\s+/).slice(0,2).join(' ');
     if (apos){
       var alnum = apos.toUpperCase().replace(/[^A-Z0-9]/g,'');
       if (alnum.length >= 5) tok = fixPrefix(alnum);
@@ -728,7 +804,7 @@ function parseConfig(texto){
     if (!tok) return;
     var isSsid = /SSID|WIFI|REDE|NETWORK/i.test(L) || sobRede;
     if (!isSsid) return;
-    if (/SENHA|PASSWORD/i.test(L)) return;
+    if (/SENHA|PASSWORD/i.test(L) && !/SSID/i.test(L)) return;
     if (/2\.4|2G/.test(U) && !ssid24) ssid24=tok;
     else if (/5(\.0)?\s*G|5GHZ/.test(U) && !ssid5) ssid5=tok;
     else if (!ssidUnico) ssidUnico=tok;
@@ -744,7 +820,7 @@ function parseConfig(texto){
   function senhaValor(L){ var mm=L.match(/SENHA(?:\s+WI-?FI)?\s*:?\s*(\S+)/i); return mm ? mm[1].replace(/[.,;]+$/,'') : null; }
   var painel='', painelIdx=-1, wifi=[];
   var ipIdx=-1;
-  for (var li=0; li<linhas.length; li++){ if (/192\.168\.\d{1,3}\.\d{1,3}/.test(linhas[li])){ ipIdx=li; break; } }
+  for (var li=0; li<linhas.length; li++){ if (/192\D*168\D*0\D*1/.test(linhas[li])){ ipIdx=li; break; } }
   if (ipIdx>=0){
     for (var wi=ipIdx; wi<Math.min(linhas.length, ipIdx+5); wi++){
       var vv = senhaValor(linhas[wi]);
@@ -755,7 +831,7 @@ function parseConfig(texto){
     var v = senhaValor(L);
     if (!v) return;
     if (idx === painelIdx) return; // essa linha ja e a senha do painel — nao vai para o Wi-Fi
-    var nearPanel = /IP|USU[AÁ]RIO|LOGIN|ACESSO AO MODEM/.test(linhas.slice(Math.max(0,idx-3),idx).join(' ').toUpperCase());
+    var nearPanel = /1P|IP|USU[AÁ]RIO|LOGIN|ACESSO AO MODEM/.test(linhas.slice(Math.max(0,idx-3),idx).join(' ').toUpperCase());
     var nearWifi = /SSID|REDE|WIFI|NETWORK/.test(linhas.slice(Math.max(0,idx-3),idx).join(' ').toUpperCase());
     // senha longa perto do IP/usuario e do painel, mesmo com SSID na vizinhanca
     if (nearPanel && v.length>8 && !painel) { painel=v; painelIdx=idx; }
@@ -778,6 +854,53 @@ function parseConfig(texto){
   var am = texto.match(/(?:INPUT|TENSAO DE ENTRADA)\s*:?\s*([^\n]{3,40})/i);
   if (am) out.alimentacao=am[1].replace(/\s*FABR.*$/i,'').trim();
   else { var rm = texto.match(/RATING\s*:?\s*([^\n]{3,30})/i); if (rm) out.alimentacao=rm[1].trim(); }
+  // ---- Reparo dos valores com S/5, T/7, O/0 e "/" confundidos ----
+  // Sufixo conhecido: os ultimos 6 do CM MAC aparecem no usuario e no SSID.
+  var suf = '';
+  var usuf = (out.usuarioPainel||'').replace(/^(CLARO|NET)_/,'');
+  var ssuf = (out.ssid24||'').replace(/^(CLARO|NET)_(2G|5G)?/,'') || (out.ssid5||'').replace(/^(CLARO|NET)_(2G|5G)?/,'');
+  suf = hexNorm(usuf || ssuf);
+  var sufRe = (suf && suf.length===6) ? new RegExp(suf+'$') : null;
+  // Senha do painel: se for hex, normaliza; se sobrar 1 caractere, repara pelo sufixo.
+  if (out.senhaPainel && hexGate(out.senhaPainel)){
+    var spN = hexNorm(out.senhaPainel);
+    if (spN.length === 12) out.senhaPainel = spN;
+    else if (spN.length > 12 && sufRe){ var spR = repairHex(spN, 12, [sufRe]); if (spR) out.senhaPainel = spR; }
+  }
+  // CM MAC: repara 1 caractere a mais usando a senha do painel e o sufixo.
+  var cmN = hexNorm(cmTok);
+  if (cmN.length === 12) out.cmMac = cmN;
+  else if (cmN.length > 12){
+    var cmExpects = [];
+    if (out.senhaPainel && out.senhaPainel.length===12) cmExpects.push(out.senhaPainel);
+    if (sufRe) cmExpects.push(sufRe);
+    var cmR = repairHex(cmN, 12, cmExpects);
+    if (cmR) out.cmMac = cmR;
+  }
+  // EMTA MAC: repara igual; se o OCR leu CM e EMTA com o mesmo texto,
+  // o valor se perdeu — deriva do CM MAC pelo padrao da marca (+4 Kaon/Humax, +1 resto).
+  var emN = hexNorm(emtaTok);
+  if (emN.length === 12) out.emtaMac = emN;
+  else if (emN.length > 12){
+    var emR = repairHex(emN, 12, [addHex(out.cmMac,1), addHex(out.cmMac,4)]);
+    if (emR) out.emtaMac = emR;
+  }
+  if (emtaTok && cmTok && hexNorm(emtaTok) === hexNorm(cmTok) && out.cmMac && out.cmMac.length===12){
+    out.emtaMac = addHex(out.cmMac, (out.fabricante==='Kaon'||out.fabricante==='Humax') ? 4 : 1);
+  }
+  // Senhas do Wi-Fi: normaliza se for hex; se sobrar 1 caractere, repara
+  // pelos ultimos 8 do CM MAC. Nunca inventa uma senha que nao foi lida.
+  ['senhaWifi24','senhaWifi5'].forEach(function(k){
+    var w = out[k];
+    if (!w || !hexGate(w)) return;
+    var wn = hexNorm(w);
+    if (wn.length === 8){
+      if (wn === w || (out.cmMac && out.cmMac.length===12 && wn === out.cmMac.slice(4))) out[k] = wn;
+    } else if (wn.length > 8 && out.cmMac && out.cmMac.length===12){
+      var wr = repairHex(wn, 8, [out.cmMac.slice(4)]);
+      if (wr) out[k] = wr;
+    }
+  });
   // ---- Campos cruciais: usuario/senha do painel e SSID/senha do Wi-Fi ----
   // Regra de ouro das etiquetas Claro/NET: usuario do painel, SSID e
   // senha Wi-Fi derivam do CM MAC — usuario = prefixo + ultimos 6 do

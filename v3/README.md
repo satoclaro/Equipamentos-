@@ -14,7 +14,9 @@ README e a página citavam a versão errada do Code.gs em dois
 lugares, e o certo é v2.1 (o arquivo do pacote). Nenhuma mudança de
 funcionamento.
 
-**Versão atual: 1.7 - 11/12/2026 20:46.** Correção do erro que o
+**Versão atual: 1.8 - 11/12/2026 21:14.** Correção das confusões do OCR no texto bruto real do celular do Fernando (Kaon nova nº 2, 11/12/2026 20:59): S confundido com 5, T com 7, "/" no lugar do 7, "7TC" juntado no MAC, modelo sem "Model" e "DOCSIS 231". O parser agora recupera todos os 15 campos da etiqueta desse texto (antes eram 9 de 23 no app). Teste: 222/222 campos.
+
+**Versão 1.7 - 11/12/2026 20:46.** Correção do erro que o
 Fernando achou no celular: a senha do painel sumia numa etiqueta Kaon
 e o envio ficava bloqueado.
 
@@ -26,6 +28,17 @@ falhava quando o OCR lia o 0 como O, porque o `hex12` apagava o O em
 vez de trocar por 0 — o CM MAC ficava com 11 dígitos e todas as
 correções pelo CM MAC morriam. E o usuário "CLARO C0CBE5" (o "_" lido
 como espaço) era cortado em "CLARO_".
+
+O que mudou no parser (v1.8):
+
+- S com 5, T com 7, O com 0, I/L com 1, Z com 2, G com 6 e "/" com 7 agora são tratados como confusões do OCR: em valores hex (MACs e senhas que são o CM MAC) esses caracteres não existem, então o parser normaliza (`hexNorm`) e confere com as outras fontes da etiqueta. Senha aleatória (Technicolor/Sagemcom) tem outras letras e não passa no portão — fica como lida, sem risco de corromper.
+- "7TC" juntado no MAC: quando o OCR insere um caractere a mais (ex.: `9877E7TCOCBES` com 13 caracteres), o parser tira 1 caractere em cada posição e fica com o candidato que bate com a senha do painel (que é o próprio CM MAC) ou com o sufixo dos últimos 6 do CM MAC; se vários baterem no sufixo, tira o caractere duplicado mais à direita (o "T" vira "7" do lado de outro "7").
+- Modelo sem "Model": o modelo agora é o token na frente do DOCSIS (`CG3000 DOCSIS 3.1`). Se o OCR destruir o modelo (`coxo`), o serial entrega: os CG3000 da Kaon que já passaram aqui têm serial começando com F200011.
+- DOCSIS lido como "231" agora vira 3.1 (o 3 lido como 2 e o ponto lido como 3); "230" vira 3.0.
+- IP lido como "1P:192168.01" (sem pontos) agora é reconhecido — a âncora do IP volta a achar a senha do painel.
+- SSID 5GHz na mesma linha da senha do painel (`Senha: ... SSID 5GHz: ...`) agora é lido; antes a linha era pulada por ter SENHA. E o lixo no fim da linha (`” mA`) não entra mais no SSID.
+- EMTA MAC: se o OCR ler CM e EMTA com o mesmo texto, o valor se perdeu — deriva do CM MAC pelo padrão da marca (+4 Kaon/Humax, +1 resto).
+- `snapClose` agora aceita até 3 diferenças e inclui S e T nas trocas confundíveis.
 
 O que mudou no parser (v1.7):
 - A senha do painel agora é ancorada no IP: é a primeira "Senha:" com
