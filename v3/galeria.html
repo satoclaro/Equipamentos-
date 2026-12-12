@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galeria Equipamentos</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#0f172a;color:#e2e8f0}
+header{padding:18px 16px 12px;background:#111827;position:sticky;top:0;z-index:5;border-bottom:1px solid #1f2937}
+h1{margin:0;font-size:22px} .sub{color:#94a3b8;font-size:13px;margin-top:4px}
+.row{display:flex;gap:8px;margin-top:12px} input{flex:1;padding:11px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:15px}
+button{padding:11px 14px;border-radius:10px;border:0;background:#16a34a;color:#fff;font-weight:bold;font-size:14px;cursor:pointer}
+button.sec{background:#334155} #status{margin:12px 16px 0;font-size:13px;color:#94a3b8}
+#count{margin:8px 16px 0;font-size:13px;color:#cbd5e1;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px 16px 24px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{background:#1e293b;border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid #334155}
+.card img{width:100%;height:180px;object-fit:cover;display:block;background:#0b1220}
+.card .info{padding:9px 10px} .wo{font-weight:bold;font-size:14px} .nm{font-size:12px;color:#94a3b8;word-break:break-all;margin-top:3px} .dt{font-size:12px;color:#94a3b8;margin-top:3px}
+.empty{padding:30px 16px;text-align:center;color:#94a3b8}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;padding:14px;flex-direction:column}
+.modal.open{display:flex} .modal img{max-width:100%;max-height:72vh;object-fit:contain;margin:auto;border-radius:8px}
+.modal .m-info{text-align:center;padding:12px 4px} .modal .m-info b{display:block;font-size:16px} .modal .m-info span{color:#94a3b8;font-size:13px}
+.modal .m-btns{display:flex;gap:8px;justify-content:center} .modal .m-btns a{padding:11px 14px;border-radius:10px;background:#2563eb;color:#fff;text-decoration:none;font-weight:bold;font-size:14px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:16px} a{color:#93c5fd}
+</style>
+</head>
+<body>
+<header>
+<h1>Galeria Equipamentos</h1>
+<div class="sub">Pasta Equipamentos &bull; Google Drive &bull; atualiza sozinha</div>
+<div class="row"><input id="busca" type="search" placeholder="Buscar por WO, contrato ou nome..."><button id="btnAtualizar">Atualizar</button></div>
+</header>
+<div id="status">Carregando fotos da pasta...</div>
+<div id="count"></div>
+<div class="grid" id="grid"></div>
+<div class="modal" id="modal"><img id="mImg" alt=""><div class="m-info"><b id="mTitulo"></b><span id="mSub"></span></div><div class="m-btns"><a id="mDrive" href="#" target="_blank" rel="noopener">Abrir no Drive</a><button class="sec" id="mFechar">Fechar</button></div></div>
+<footer>Vers&atilde;o 1.1 - 12/12/2026 18:27 &bull; Fotos da pasta Equipamentos (ID 11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4)</footer>
+<script>
+var SCRIPT_URL='https://script.google.com/macros/s/AKfycbzSc1Z3R8AcOT25m2CYxnXIKXbflvNzvJwm6Ta8wwLUGNsmExaSrQGT41kG_-OtJcG2/exec';
+var FOTOS_INICIAIS=[
+  {
+    "id": "16lwDfehSHegDPEKmaeh1oEB70GPh0cge",
+    "nome": "WO_424295263_11-12-26.jpg",
+    "criado": "2026-12-11T19:10:31.752Z",
+    "thumb": "https://drive.google.com/thumbnail?id=16lwDfehSHegDPEKmaeh1oEB70GPh0cge&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=16lwDfehSHegDPEKmaeh1oEB70GPh0cge&sz=w1600",
+    "drive": "https://drive.google.com/file/d/16lwDfehSHegDPEKmaeh1oEB70GPh0cge/view"
+  },
+  {
+    "id": "1Bdw7y4OjKlmwyzs2EJbqtkpvFMciz90O",
+    "nome": "WO_424291241_11-12-26.jpg",
+    "criado": "2026-12-11T12:00:02.741Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1Bdw7y4OjKlmwyzs2EJbqtkpvFMciz90O&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1Bdw7y4OjKlmwyzs2EJbqtkpvFMciz90O&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1Bdw7y4OjKlmwyzs2EJbqtkpvFMciz90O/view"
+  },
+  {
+    "id": "1NMiNRtuLSQIPQelgnYT4UyyE4u1xg8FK",
+    "nome": "WO_424203261_10-12-26.jpg",
+    "criado": "2026-12-11T03:47:31.490Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1NMiNRtuLSQIPQelgnYT4UyyE4u1xg8FK&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1NMiNRtuLSQIPQelgnYT4UyyE4u1xg8FK&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1NMiNRtuLSQIPQelgnYT4UyyE4u1xg8FK/view"
+  },
+  {
+    "id": "1JdmksnGDMekffMVE0q3NInqLFL7NdLcR",
+    "nome": "WO_424203261_10-12-26.jpg",
+    "criado": "2026-12-11T03:38:49.614Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1JdmksnGDMekffMVE0q3NInqLFL7NdLcR&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1JdmksnGDMekffMVE0q3NInqLFL7NdLcR&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1JdmksnGDMekffMVE0q3NInqLFL7NdLcR/view"
+  },
+  {
+    "id": "1qXJAAS9_M9yadtrH43YQzK3LLujnVtk5",
+    "nome": "WO_424203261_10-12-26.jpg",
+    "criado": "2026-12-11T03:32:41.654Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1qXJAAS9_M9yadtrH43YQzK3LLujnVtk5&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1qXJAAS9_M9yadtrH43YQzK3LLujnVtk5&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1qXJAAS9_M9yadtrH43YQzK3LLujnVtk5/view"
+  },
+  {
+    "id": "1v-Gc_VHmTcrru8-MH9_-ZNTG3jboWuDj",
+    "nome": "WO_424203261_10-12-26.jpg",
+    "criado": "2026-12-11T03:31:11.766Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1v-Gc_VHmTcrru8-MH9_-ZNTG3jboWuDj&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1v-Gc_VHmTcrru8-MH9_-ZNTG3jboWuDj&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1v-Gc_VHmTcrru8-MH9_-ZNTG3jboWuDj/view"
+  },
+  {
+    "id": "19te3uVdY_05zylHrRVRGQuTNwhWKQwU9",
+    "nome": "WO_424203261_10-12-26.jpg",
+    "criado": "2026-12-11T03:22:54.794Z",
+    "thumb": "https://drive.google.com/thumbnail?id=19te3uVdY_05zylHrRVRGQuTNwhWKQwU9&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=19te3uVdY_05zylHrRVRGQuTNwhWKQwU9&sz=w1600",
+    "drive": "https://drive.google.com/file/d/19te3uVdY_05zylHrRVRGQuTNwhWKQwU9/view"
+  },
+  {
+    "id": "1YcjPlshpTs70OIOOR6WMp4PlU2NpCq6B",
+    "nome": "WO_424203261_10-12-26.jpg",
+    "criado": "2026-12-11T03:03:24.228Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1YcjPlshpTs70OIOOR6WMp4PlU2NpCq6B&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1YcjPlshpTs70OIOOR6WMp4PlU2NpCq6B&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1YcjPlshpTs70OIOOR6WMp4PlU2NpCq6B/view"
+  },
+  {
+    "id": "1lsRHqPY5Ai5KErk0JrKAZiCrE5a5ZmS8",
+    "nome": "WO_424289867_10-12-26.jpg",
+    "criado": "2026-12-11T02:41:20.874Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1lsRHqPY5Ai5KErk0JrKAZiCrE5a5ZmS8&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1lsRHqPY5Ai5KErk0JrKAZiCrE5a5ZmS8&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1lsRHqPY5Ai5KErk0JrKAZiCrE5a5ZmS8/view"
+  },
+  {
+    "id": "1mMNDeZZBgHCFT_VpR9Iwl6j228zdLb8l",
+    "nome": "print.webp",
+    "criado": "2026-12-10T13:29:29.629Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1mMNDeZZBgHCFT_VpR9Iwl6j228zdLb8l&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1mMNDeZZBgHCFT_VpR9Iwl6j228zdLb8l&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1mMNDeZZBgHCFT_VpR9Iwl6j228zdLb8l/view"
+  },
+  {
+    "id": "17-2MqRanm2WRErsDewQrQaZMY1uOU3Bu",
+    "nome": "WO_424289867_10-12-26.jpg",
+    "criado": "2026-12-10T13:27:54.319Z",
+    "thumb": "https://drive.google.com/thumbnail?id=17-2MqRanm2WRErsDewQrQaZMY1uOU3Bu&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=17-2MqRanm2WRErsDewQrQaZMY1uOU3Bu&sz=w1600",
+    "drive": "https://drive.google.com/file/d/17-2MqRanm2WRErsDewQrQaZMY1uOU3Bu/view"
+  },
+  {
+    "id": "1wVjfSOUX5nthGyu525r-6zhXS7LzIZ-J",
+    "nome": "WO_424289867_10-12-26.jpg",
+    "criado": "2026-12-10T13:19:10.420Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1wVjfSOUX5nthGyu525r-6zhXS7LzIZ-J&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1wVjfSOUX5nthGyu525r-6zhXS7LzIZ-J&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1wVjfSOUX5nthGyu525r-6zhXS7LzIZ-J/view"
+  },
+  {
+    "id": "10thwxZ6XWUuOemG-b4wlkhQSHipUaPCM",
+    "nome": "WO_424221502_05-12-26.jpg",
+    "criado": "2026-12-10T05:37:53.775Z",
+    "thumb": "https://drive.google.com/thumbnail?id=10thwxZ6XWUuOemG-b4wlkhQSHipUaPCM&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=10thwxZ6XWUuOemG-b4wlkhQSHipUaPCM&sz=w1600",
+    "drive": "https://drive.google.com/file/d/10thwxZ6XWUuOemG-b4wlkhQSHipUaPCM/view"
+  },
+  {
+    "id": "1eyou5Ukjm0iEj2PkbQEZJe8Y5uGA2vNU",
+    "nome": "WO_424221502_05-12-26.jpg",
+    "criado": "2026-12-10T05:37:09.366Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1eyou5Ukjm0iEj2PkbQEZJe8Y5uGA2vNU&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1eyou5Ukjm0iEj2PkbQEZJe8Y5uGA2vNU&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1eyou5Ukjm0iEj2PkbQEZJe8Y5uGA2vNU/view"
+  },
+  {
+    "id": "1hlPI4p3ZNYG4DcYcKszYoOEkQ5xGrVw6",
+    "nome": "WO_424221502_05-12-26.jpg",
+    "criado": "2026-12-10T05:36:48.196Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1hlPI4p3ZNYG4DcYcKszYoOEkQ5xGrVw6&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1hlPI4p3ZNYG4DcYcKszYoOEkQ5xGrVw6&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1hlPI4p3ZNYG4DcYcKszYoOEkQ5xGrVw6/view"
+  },
+  {
+    "id": "11MLXzCBKiSQrbKl0qCTy--r7KIWKTEiM",
+    "nome": "print.webp",
+    "criado": "2026-12-10T04:39:51.507Z",
+    "thumb": "https://drive.google.com/thumbnail?id=11MLXzCBKiSQrbKl0qCTy--r7KIWKTEiM&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=11MLXzCBKiSQrbKl0qCTy--r7KIWKTEiM&sz=w1600",
+    "drive": "https://drive.google.com/file/d/11MLXzCBKiSQrbKl0qCTy--r7KIWKTEiM/view"
+  },
+  {
+    "id": "1CCABW3x-_7dlbriKpjJZEl6fdMaxlP_2",
+    "nome": "print.webp",
+    "criado": "2026-12-10T02:18:04.303Z",
+    "thumb": "https://drive.google.com/thumbnail?id=1CCABW3x-_7dlbriKpjJZEl6fdMaxlP_2&sz=w800",
+    "foto": "https://drive.google.com/thumbnail?id=1CCABW3x-_7dlbriKpjJZEl6fdMaxlP_2&sz=w1600",
+    "drive": "https://drive.google.com/file/d/1CCABW3x-_7dlbriKpjJZEl6fdMaxlP_2/view"
+  }
+];
+var fotos=FOTOS_INICIAIS.slice();
+function woDe(n){var m=(n||'').match(/WO_(\d+)/);return m?('WO '+m[1]):'Print / foto';}
+function dataBr(iso){try{var d=new Date(iso);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}catch(e){return iso||'';}}
+function render(){
+  var q=(document.getElementById('busca').value||'').toLowerCase().trim();
+  var lista=fotos.filter(function(f){return !q||(f.nome||'').toLowerCase().includes(q)||woDe(f.nome).toLowerCase().includes(q)||(f.criado||'').includes(q);});
+  document.getElementById('count').textContent=lista.length+' de '+fotos.length+' fotos';
+  var g=document.getElementById('grid'); g.innerHTML='';
+  if(!lista.length){g.innerHTML='<div class="empty">Nenhuma foto encontrada para essa busca.</div>';return;}
+  lista.forEach(function(f){
+    var c=document.createElement('div'); c.className='card';
+    c.innerHTML='<img loading="lazy" src="'+f.thumb+'" alt=""><div class="info"><div class="wo">'+woDe(f.nome)+'</div><div class="nm">'+f.nome+'</div><div class="dt">'+dataBr(f.criado)+'</div></div>';
+    c.onclick=function(){abrir(f);}; g.appendChild(c);
+  });
+}
+function abrir(f){
+  document.getElementById('mImg').src=f.foto||f.thumb;
+  document.getElementById('mTitulo').textContent=woDe(f.nome)+' — '+f.nome;
+  document.getElementById('mSub').textContent=dataBr(f.criado);
+  document.getElementById('mDrive').href=f.drive;
+  document.getElementById('modal').classList.add('open');
+}
+document.getElementById('mFechar').onclick=function(){document.getElementById('modal').classList.remove('open');};
+document.getElementById('modal').onclick=function(e){if(e.target.id==='modal')document.getElementById('modal').classList.remove('open');};
+document.getElementById('busca').addEventListener('input',render);
+async function carregar(){
+  document.getElementById('status').textContent='Atualizando pela pasta do Drive...';
+  try{
+    var r=await fetch(SCRIPT_URL+'?acao=galeria');
+    var d=await r.json();
+    if(d && d.ok && d.fotos && d.fotos.length){fotos=d.fotos; render(); document.getElementById('status').textContent='Atualizada via Drive às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' — '+fotos.length+' fotos. Foto nova na pasta já aparece aqui.'; return;}
+    throw new Error('sem fotos no script');
+  }catch(e){
+    fotos=FOTOS_INICIAIS.slice(); render();
+    document.getElementById('status').textContent='Mostrando as '+fotos.length+' fotos de 11/12 às 21:14. Para atualizar sozinha, ative o Code.gs v2.2 (mesma implantação da O.S) — depois é só tocar em Atualizar.';
+  }
+}
+document.getElementById('btnAtualizar').onclick=carregar;
+render(); carregar();
+</script>
+</body>
+</html>
