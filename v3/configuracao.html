@@ -129,22 +129,17 @@
 </section>
 
 <section class="card" id="sec-dados">
-  <h2>Localização</h2>
-  <p class="sub">GPS do local onde o equipamento está. Se o navegador bloquear, o botão não trava: preencha latitude e longitude à mão.</p>
-  <div class="row-btns" style="margin-top:0">
-    <button type="button" class="btn" id="btnGps">📍 Capturar GPS</button>
-  </div>
-  <div class="status" id="gpsStatus" role="status"></div>
   <div class="status" id="copyStatus" role="status"></div>
   <div class="grid" id="formGrid"><!-- campos gerados pelo script --></div>
   <div class="row-btns">
+    <button type="button" class="btn" id="btnGps">📍 Capturar GPS</button>
     <button type="button" class="btn" id="btnLimparForm">Limpar formulário</button>
   </div>
+  <div class="status" id="gpsStatus" role="status"></div>
 </section>
 
 <section class="card" id="sec-wifi">
   <h2>Wi-Fi do cliente</h2>
-  <p class="sub">Preencha depois de configurar o equipamento, com o nome e a senha novos que você colocou para o cliente. O QR personalizado e o WhatsApp usam esses valores — não os de fábrica da etiqueta.</p>
   <div class="row-btns" style="margin-top:0">
     <button type="button" class="btn green" id="btnModoInteligente">Wi-Fi inteligente</button>
     <button type="button" class="btn" id="btnModoSeparado">2.4 e 5 separados</button>
@@ -209,7 +204,7 @@
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 2.6 - 12/12/2026 19:16
+  Criado por: Fernando Sato - Versão 2.7 - 12/12/2026 23:17
 </footer>
 
 </div>
@@ -470,16 +465,16 @@ var FIELDS = [
   {key:'senhaWifi24', label:'Senha do Wi-Fi 2.4GHz', crucial:true, copy:true},
   {key:'ssid5', label:'Rede Wi-Fi 5GHz (SSID)', crucial:true, copy:true},
   {key:'senhaWifi5', label:'Senha do Wi-Fi 5GHz', crucial:true, copy:true},
-  {key:'fabricante', label:'Fabricante'},
-  {key:'modelo', label:'Modelo'},
-  {key:'docsis', label:'DOCSIS'},
-  {key:'serial', label:'Serial (S/N)'},
-  {key:'cmMac', label:'CM MAC'},
-  {key:'emtaMac', label:'EMTA MAC'},
-  {key:'wifi2gMac', label:'WiFi 2G MAC'},
-  {key:'wifi5gMac', label:'WiFi 5G MAC'},
-  {key:'fabricacao', label:'Fabricação'},
-  {key:'alimentacao', label:'Alimentação'},
+  {key:'fabricante', label:'Fabricante', oculto:true},
+  {key:'modelo', label:'Modelo', oculto:true},
+  {key:'docsis', label:'DOCSIS', oculto:true},
+  {key:'serial', label:'Serial (S/N)', oculto:true},
+  {key:'cmMac', label:'CM MAC', oculto:true},
+  {key:'emtaMac', label:'EMTA MAC', oculto:true},
+  {key:'wifi2gMac', label:'WiFi 2G MAC', oculto:true},
+  {key:'wifi5gMac', label:'WiFi 5G MAC', oculto:true},
+  {key:'fabricacao', label:'Fabricação', oculto:true},
+  {key:'alimentacao', label:'Alimentação', oculto:true},
   {key:'latitude', label:'Latitude'},
   {key:'longitude', label:'Longitude'},
   {key:'precisaoGps', label:'Precisão GPS (m)'},
@@ -518,6 +513,7 @@ FIELDS.forEach(function(f){
   }
   var lab = document.createElement('label');
   lab.className = 'field' + (f.full ? ' full' : '') + (f.crucial ? ' crucial' : '');
+  if (f.oculto) lab.style.display = 'none'; // versao especial: fora da tela, mas o OCR le e o envio leva
   var span = document.createElement('span'); span.textContent = f.label;
   var input;
   if (f.area){ input = document.createElement('textarea'); input.rows = 3; }
