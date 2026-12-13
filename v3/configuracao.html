@@ -101,13 +101,13 @@
 
 <section class="card" id="sec-foto">
   <label class="photo-btn">
-    📷 Foto da O.S ou da etiqueta
-    <input type="file" id="fileInput" accept="image/*" />
+    📷 Fotos da O.S e da etiqueta
+    <input type="file" id="fileInput" accept="image/*" multiple />
   </label>
   <button type="button" class="btn primary big" id="btnEnviarTopo" style="margin-top:10px">⬆ Enviar dados + foto</button>
   <div class="status" id="sendStatusTop" role="status"></div>
   <div class="row-btns">
-    <button type="button" class="btn" id="btnReocr">Ler a foto de novo</button>
+    <button type="button" class="btn" id="btnReocr">Ler as fotos de novo</button>
     <button type="button" class="btn" id="btnLimparFoto">Limpar foto</button>
   </div>
 
@@ -194,7 +194,7 @@
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 3.1 - 13/12/2026 00:18
+  Criado por: Fernando Sato - Versão 3.2 - 13/12/2026 00:25
 </footer>
 
 </div>
@@ -598,9 +598,7 @@ function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,
 var fotoAtual = null; // foto da etiqueta {base64, nome, tipo, dataUrl}
 var fotoOS = null;    // foto da O.S, idem
 var dadosOS = null;   // campos lidos da O.S (fora da tela, vao para a os2)
-var ultimaFotoUrl = null;
-var ultimaFotoNome = '';
-var ultimaFotoTipo = null; // 'os' ou 'etiqueta', depois de reconhecer
+var ultimasFotos = []; // [{url, nome}] da ultima selecao (1 ou 2 fotos)
 // Chave do que ja foi enviado: tocar em Enviar de novo sem mudar nada
 // nao duplica linha na planilha; se uma parte falhar, o proximo envio
 // manda so a parte que faltou.
@@ -616,9 +614,7 @@ function clearPhoto(){
   fotoAtual = null;
   fotoOS = null;
   dadosOS = null;
-  ultimaFotoUrl = null;
-  ultimaFotoNome = '';
-  ultimaFotoTipo = null;
+  ultimasFotos = [];
   $('previewImg').removeAttribute('src');
   $('previewBox').classList.remove('show');
   $('fileInput').value = '';
@@ -628,9 +624,9 @@ $('btnLimparFoto').addEventListener('click', function(){
   showStatus('ocrStatus','info','Fotos limpas (O.S e etiqueta). Os campos preenchidos continuam na tela.');
 });
 $('btnReocr').addEventListener('click', function(){
-  if (!ultimaFotoUrl){ showStatus('ocrStatus','warn','Nenhuma foto carregada para ler de novo.'); return; }
-  showStatus('ocrStatus','info','Lendo a foto de novo…');
-  rodarOCR(ultimaFotoUrl);
+  if (!ultimasFotos.length){ showStatus('ocrStatus','warn','Nenhuma foto carregada para ler de novo.'); return; }
+  showStatus('ocrStatus','info', ultimasFotos.length > 1 ? 'Lendo as fotos de novo, ao mesmo tempo…' : 'Lendo a foto de novo…');
+  rodarOCRLote(ultimasFotos);
 });
 
 function fileToDataUrl(file){
@@ -686,24 +682,27 @@ function nomeFotoOSSugerido(d){
 }
 
 
-// Um botao so: carrega a foto da O.S ou a da etiqueta, na ordem que
-// for. Quem decide o que e cada uma e o texto lido (detectarTipoFoto).
+// Um botao so: seleciona a foto da O.S e a da etiqueta de uma vez
+// (ou uma so, se preferir). As duas sao lidas ao mesmo tempo e quem
+// decide o que e cada uma e o texto lido (detectarTipoFoto).
 $('fileInput').addEventListener('change', function(){
-  var file = this.files && this.files[0];
-  if (!file) return;
-  showStatus('ocrStatus','info','Foto carregada. Reconhecendo se é a O.S ou a etiqueta…');
-  fileToDataUrl(file).then(function(url){
-    ultimaFotoUrl = url;
-    ultimaFotoNome = file.name;
-    ultimaFotoTipo = null;
-    setPreview(url, file.name);
-    rodarOCR(url);
+  var files = this.files ? Array.prototype.slice.call(this.files) : [];
+  if (!files.length) return;
+  showStatus('ocrStatus','info', files.length > 1
+    ? files.length + ' fotos carregadas. Reconhecendo a O.S e a etiqueta ao mesmo tempo…'
+    : 'Foto carregada. Reconhecendo se é a O.S ou a etiqueta…');
+  Promise.all(files.map(function(file){
+    return fileToDataUrl(file).then(function(url){ return {url:url, nome:file.name}; });
+  })).then(function(itens){
+    ultimasFotos = itens;
+    setPreview(itens[itens.length - 1].url, itens.map(function(i){ return i.nome; }).join(' + '));
+    rodarOCRLote(itens);
   }).catch(function(){ showStatus('ocrStatus','err','Não consegui abrir essa foto. Tente outra.'); });
 });
 
 var OS_CAMPOS = ['nome','contrato','numeroWO','idAtividade','codigoBase','tipoAtividade','statusAtividade','data','intervaloTempo','contadorLog','validacaoBaixa','duracao','inicioFim'];
 
-function aplicarOS(texto){
+function aplicarOS(texto, silencioso){
   var os = parseOS(texto);
   dadosOS = os; // nome, contrato e o resto — vai para a aba "os2" no envio
   var preenchidos = {};
@@ -711,73 +710,150 @@ function aplicarOS(texto){
   if (os.contrato) preenchidos.contrato = os.contrato;
   setData(preenchidos); // so o que achou: nunca apaga o que ja estava na tela
   var extras = OS_CAMPOS.filter(function(k){ return k !== 'nome' && k !== 'contrato' && os[k]; }).length;
-  var resto = extras ? ' e mais <b>' + extras + (extras === 1 ? ' informação' : ' informações') + '</b> da O.S' + (os.numeroWO ? ' (WO ' + esc(os.numeroWO) + ')' : '') : '';
-  var proximo = fotoAtual
-    ? ' Confira os dados abaixo antes de enviar.'
-    : ' Agora carregue a foto da etiqueta pelo mesmo botão — ou toque em Enviar para mandar só a O.S.';
-  if (os.nome && os.contrato){
-    showStatus('ocrStatus','ok','O.S reconhecida: <b>nome e contrato</b> preenchidos' + resto + '. No envio, a O.S vai para a aba <b>os2</b> com a foto dela.' + proximo);
-  } else if (os.nome || os.contrato){
-    showStatus('ocrStatus','warn','O.S reconhecida, leitura parcial: achei só o <b>' + (os.nome ? 'nome' : 'contrato') + '</b>' + resto + '. Complete o outro à mão — o texto bruto lido está logo abaixo da foto. No envio, a O.S vai para a aba <b>os2</b> com a foto dela.' + proximo);
-  } else {
-    showStatus('ocrStatus','warn','O.S reconhecida' + (resto ? ', com' + resto.replace(/^ e mais/, '') : '') + ', mas sem nome nem contrato. Complete à mão — o texto bruto lido está logo abaixo da foto.' + proximo);
+  if (!silencioso){
+    var resto = extras ? ' e mais <b>' + extras + (extras === 1 ? ' informação' : ' informações') + '</b> da O.S' + (os.numeroWO ? ' (WO ' + esc(os.numeroWO) + ')' : '') : '';
+    var proximo = fotoAtual
+      ? ' Confira os dados abaixo antes de enviar.'
+      : ' Agora carregue a foto da etiqueta pelo mesmo botão — ou toque em Enviar para mandar só a O.S.';
+    if (os.nome && os.contrato){
+      showStatus('ocrStatus','ok','O.S reconhecida: <b>nome e contrato</b> preenchidos' + resto + '. No envio, a O.S vai para a aba <b>os2</b> com a foto dela.' + proximo);
+    } else if (os.nome || os.contrato){
+      showStatus('ocrStatus','warn','O.S reconhecida, leitura parcial: achei só o <b>' + (os.nome ? 'nome' : 'contrato') + '</b>' + resto + '. Complete o outro à mão — o texto bruto lido está logo abaixo da foto. No envio, a O.S vai para a aba <b>os2</b> com a foto dela.' + proximo);
+    } else {
+      showStatus('ocrStatus','warn','O.S reconhecida' + (resto ? ', com' + resto.replace(/^ e mais/, '') : '') + ', mas sem nome nem contrato. Complete à mão — o texto bruto lido está logo abaixo da foto.' + proximo);
+    }
   }
-  return os;
+  return {os:os, extras:extras};
 }
 
-function aplicarEtiqueta(texto){
+function aplicarEtiqueta(texto, silencioso){
   var d = parseConfig(texto);
   var achados = 0;
   FIELDS.forEach(function(f){ if (d[f.key]) achados++; });
   setData(d); // nao traz nome/contrato: os da O.S ficam como estao
-  var junto = dadosOS ? ' A O.S já está guardada e vai junto no envio.' : ' Se quiser, carregue a foto da O.S pelo mesmo botão.';
   var faltando = cruciaisFaltando();
-  if (faltando.length){
-    showStatus('ocrStatus','err','<b>ATENÇÃO — falta campo crucial:</b> ' + faltando.join(', ') + '. Sem isso não dá para configurar o EMTA/ONT. Toque em “Ler a foto de novo” ou complete à mão — o envio da Configuração fica bloqueado até preencher.' + (dadosOS ? ' A O.S guardada pode ser enviada mesmo assim.' : ''));
-  } else if (achados >= FIELDS.length){
-    showStatus('ocrStatus','ok','Etiqueta reconhecida: <b>' + achados + ' de ' + FIELDS.length + ' campos</b> encontrados, com usuário e senha do painel e do Wi-Fi. Confira os dados abaixo antes de enviar.' + junto);
-  } else if (achados > 0){
-    showStatus('ocrStatus','warn','Etiqueta reconhecida, leitura parcial: só ' + achados + ' de ' + FIELDS.length + ' campos encontrados. Complete à mão — o texto bruto lido está logo abaixo da foto.' + junto);
-  } else {
-    showStatus('ocrStatus','err','O OCR não reconheceu modelo nem CM MAC nessa foto. Tente uma foto mais reta e nítida, ou preencha à mão.');
+  if (!silencioso){
+    var junto = dadosOS ? ' A O.S já está guardada e vai junto no envio.' : ' Se quiser, carregue a foto da O.S pelo mesmo botão.';
+    if (faltando.length){
+      showStatus('ocrStatus','err','<b>ATENÇÃO — falta campo crucial:</b> ' + faltando.join(', ') + '. Sem isso não dá para configurar o EMTA/ONT. Toque em “Ler as fotos de novo” ou complete à mão — o envio da Configuração fica bloqueado até preencher.' + (dadosOS ? ' A O.S guardada pode ser enviada mesmo assim.' : ''));
+    } else if (achados >= FIELDS.length){
+      showStatus('ocrStatus','ok','Etiqueta reconhecida: <b>' + achados + ' de ' + FIELDS.length + ' campos</b> encontrados, com usuário e senha do painel e do Wi-Fi. Confira os dados abaixo antes de enviar.' + junto);
+    } else if (achados > 0){
+      showStatus('ocrStatus','warn','Etiqueta reconhecida, leitura parcial: só ' + achados + ' de ' + FIELDS.length + ' campos encontrados. Complete à mão — o texto bruto lido está logo abaixo da foto.' + junto);
+    } else {
+      showStatus('ocrStatus','err','O OCR não reconheceu modelo nem CM MAC nessa foto. Tente uma foto mais reta e nítida, ou preencha à mão.');
+    }
   }
-  return achados;
+  return {achados:achados, faltando:faltando};
 }
 
-function rodarOCR(dataUrl){
+// Resumo quando as duas fotos sao lidas juntas: uma linha por foto,
+// na ordem em que foram selecionadas.
+function resumoLote(itens){
+  var linhas = [], problema = false, reconhecidas = 0;
+  var tipos = itens.map(function(i){ return i.tipo; });
+  itens.forEach(function(item, idx){
+    var prefixo = '<b>Foto ' + (idx + 1) + ':</b> ';
+    if (item.erro){ problema = true; linhas.push(prefixo + 'a leitura falhou.'); return; }
+    if (item.tipo === 'os'){
+      reconhecidas++;
+      var os = item.resultado.os;
+      var base = (os.nome && os.contrato) ? '<b>O.S reconhecida</b> — nome e contrato preenchidos'
+        : (os.nome || os.contrato) ? '<b>O.S reconhecida</b> — achei só o ' + (os.nome ? 'nome' : 'contrato') + ', complete o outro à mão'
+        : '<b>O.S reconhecida</b>, mas sem nome nem contrato — complete à mão';
+      if (!(os.nome && os.contrato)) problema = true;
+      linhas.push(prefixo + base + (item.resultado.extras ? ' e mais ' + item.resultado.extras + (item.resultado.extras === 1 ? ' informação' : ' informações') + (os.numeroWO ? ' (WO ' + esc(os.numeroWO) + ')' : '') : '') + '. Vai para a aba <b>os2</b> no envio.');
+    } else if (item.tipo === 'etiqueta'){
+      reconhecidas++;
+      if (item.resultado.faltando.length){
+        problema = true;
+        linhas.push(prefixo + '<b>etiqueta reconhecida</b>, mas <b>falta campo crucial:</b> ' + item.resultado.faltando.join(', ') + '. Toque em “Ler as fotos de novo” ou complete à mão.');
+      } else {
+        linhas.push(prefixo + '<b>etiqueta reconhecida</b> — ' + item.resultado.achados + ' de ' + FIELDS.length + ' campos, com usuário e senha do painel e do Wi-Fi.');
+      }
+    } else {
+      problema = true;
+      linhas.push(prefixo + 'não reconheci — não parece a O.S nem a etiqueta. Essa foto não foi guardada para o envio.');
+    }
+  });
+  if (tipos.filter(function(t){ return t === 'os'; }).length > 1) linhas.push('As duas fotos são da O.S — ficou a última lida. Carregue a foto da etiqueta para completar.');
+  if (tipos.filter(function(t){ return t === 'etiqueta'; }).length > 1) linhas.push('As duas fotos são da etiqueta — ficou a última lida. Carregue a foto da O.S para completar.');
+  if (tipos.indexOf('os') >= 0 && tipos.indexOf('etiqueta') >= 0 && !problema){
+    linhas.push('Confira os dados abaixo e toque em <b>Enviar</b> — vão as duas, cada uma para sua aba.');
+  }
+  showStatus('ocrStatus', !reconhecidas ? 'err' : (problema ? 'warn' : 'ok'), linhas.join('<br>'));
+}
+
+// Le 1 ou 2 fotos ao mesmo tempo: cada leitura comeca junto, os
+// campos preenchem conforme cada uma termina e o resumo sai no fim.
+function rodarOCRLote(itens){
   if (typeof Tesseract === 'undefined'){
-    showStatus('ocrStatus','warn','A biblioteca de OCR não carregou (sem internet?). Preencha os campos à mão — a foto não foi guardada, porque sem ler não dá para saber se é a O.S ou a etiqueta.');
+    showStatus('ocrStatus','warn','A biblioteca de OCR não carregou (sem internet?). Preencha os campos à mão — as fotos não foram guardadas, porque sem ler não dá para saber qual é a O.S e qual é a etiqueta.');
     return;
   }
   var prog = $('ocrProgress'); prog.classList.add('show'); prog.value = 0;
-  showStatus('ocrStatus','info','Lendo a foto… pode levar de 10 a 40 segundos no celular.');
-  Tesseract.recognize(dataUrl, 'por', {
-    logger: function(m){ if (m.status === 'recognizing text') prog.value = m.progress; }
-  }).then(function(result){
+  var progressos = itens.map(function(){ return 0; });
+  showStatus('ocrStatus','info', itens.length > 1
+    ? 'Lendo as ' + itens.length + ' fotos ao mesmo tempo… pode levar de 10 a 40 segundos no celular.'
+    : 'Lendo a foto… pode levar de 10 a 40 segundos no celular.');
+  var leituras = itens.map(function(item, idx){
+    return Tesseract.recognize(item.url, 'por', {
+      logger: function(m){
+        if (m.status === 'recognizing text'){
+          progressos[idx] = m.progress;
+          prog.value = progressos.reduce(function(a, b){ return a + b; }, 0) / itens.length;
+        }
+      }
+    }).then(function(result){
+      item.texto = (result && result.data && result.data.text) || '';
+      item.tipo = detectarTipoFoto(item.texto);
+      item.erro = false;
+      var silencioso = itens.length > 1;
+      if (item.tipo === 'os'){
+        guardarFotoOS(item.url, item.nome);
+        item.resultado = aplicarOS(item.texto, silencioso);
+      } else if (item.tipo === 'etiqueta'){
+        guardarFoto(item.url, item.nome);
+        capturarGPS(); // localizacao do equipamento, ao reconhecer a etiqueta
+        item.resultado = aplicarEtiqueta(item.texto, silencioso);
+      } else {
+        item.resultado = null;
+        if (!silencioso) showStatus('ocrStatus','err','Não reconheci essa foto: não parece a O.S nem a etiqueta. Tente uma foto ou print mais reto e nítido, ou preencha à mão. Essa foto não foi guardada para o envio.');
+      }
+      return item;
+    }).catch(function(){
+      item.texto = ''; item.tipo = null; item.erro = true; item.resultado = null;
+      if (itens.length === 1) showStatus('ocrStatus','err','A leitura falhou. Preencha os campos à mão e tente carregar a foto de novo.');
+      return item;
+    });
+  });
+  Promise.all(leituras).then(function(lidos){
     prog.classList.remove('show');
-    var texto = (result && result.data && result.data.text) || '';
-    $('rawText').value = texto;
-    var tipo = detectarTipoFoto(texto);
-    ultimaFotoTipo = tipo;
-    if (tipo === 'os'){
-      guardarFotoOS(dataUrl, ultimaFotoNome);
-      aplicarOS(texto);
-    } else if (tipo === 'etiqueta'){
-      guardarFoto(dataUrl, ultimaFotoNome);
-      capturarGPS(); // localizacao do equipamento, ao reconhecer a etiqueta
-      aplicarEtiqueta(texto);
-    } else {
-      showStatus('ocrStatus','err','Não reconheci essa foto: não parece a O.S nem a etiqueta. Tente uma foto ou print mais reto e nítido, ou preencha à mão. Essa foto não foi guardada para o envio.');
-    }
-  }).catch(function(){
-    prog.classList.remove('show');
-    showStatus('ocrStatus','err','A leitura falhou. Preencha os campos à mão e tente carregar a foto de novo.');
+    $('rawText').value = lidos.map(function(item, idx){
+      if (lidos.length === 1) return item.texto;
+      var rotulo = item.tipo === 'os' ? 'O.S' : (item.tipo === 'etiqueta' ? 'etiqueta' : 'não reconhecida');
+      return '--- Foto ' + (idx + 1) + ' (' + rotulo + ') ---\n' + item.texto;
+    }).join('\n\n');
+    if (lidos.length > 1) resumoLote(lidos);
   });
 }
 
 $('btnReparse').addEventListener('click', function(){
   var texto = $('rawText').value;
   if (!texto.trim()){ showStatus('ocrStatus','warn','O campo de texto bruto está vazio.'); return; }
+  // Texto das duas fotos juntas: reaproveita cada parte no seu lugar.
+  var partes = texto.split(/^--- Foto \d+ \([^)]*\) ---$/m).map(function(p){ return p.trim(); }).filter(Boolean);
+  if (partes.length > 1){
+    var itens = partes.map(function(parte){
+      var tipo = detectarTipoFoto(parte);
+      var item = {texto:parte, tipo:tipo, erro:false, resultado:null};
+      if (tipo === 'os') item.resultado = aplicarOS(parte, true);
+      else if (tipo === 'etiqueta') item.resultado = aplicarEtiqueta(parte, true);
+      return item;
+    });
+    resumoLote(itens);
+    return;
+  }
   var tipo = detectarTipoFoto(texto);
   if (tipo === 'os') aplicarOS(texto);
   else if (tipo === 'etiqueta') aplicarEtiqueta(texto);
