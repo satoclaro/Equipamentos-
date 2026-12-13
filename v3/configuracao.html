@@ -101,7 +101,7 @@
 
 <section class="card" id="sec-foto">
   <label class="photo-btn">
-    📷 Tirar foto ou escolher da galeria
+    📷 Foto da O.S ou da etiqueta
     <input type="file" id="fileInput" accept="image/*" />
   </label>
   <button type="button" class="btn primary big" id="btnEnviarTopo" style="margin-top:10px">⬆ Enviar dados + foto</button>
@@ -112,7 +112,7 @@
   </div>
 
   <div class="preview" id="previewBox">
-    <img id="previewImg" alt="Foto da atividade selecionada" />
+    <img id="previewImg" alt="Foto selecionada" />
     <div class="fname" id="previewName"></div>
   </div>
 
@@ -194,7 +194,7 @@
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 2.9 - 12/12/2026 23:43
+  Criado por: Fernando Sato - Versão 3.1 - 13/12/2026 00:18
 </footer>
 
 </div>
@@ -569,6 +569,8 @@ function setData(d){
 }
 function clearForm(){
   FIELDS.forEach(function(f){ $('f_' + f.key).value = ''; });
+  dadosOS = null; // a O.S guardada sai junto, para nao ir com outro cliente
+  fotoOS = null;
   setClienteWifi({});
   gerarQR();
 }
@@ -588,8 +590,22 @@ function hideStatus(id){ var el = $(id); if (el){ el.className = 'status'; el.in
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 /* ---------- Foto + OCR ---------- */
-var fotoAtual = null; // {base64, nome, tipo, dataUrl}
+// Um botao so para as duas fotos: a pagina reconhece pelo texto lido
+// se e a O.S ou a etiqueta. Cada uma fica guardada no seu lugar, em
+// qualquer ordem: fotoAtual/dados da etiqueta vao para a aba
+// "Configuracao" e fotoOS/dadosOS (nome, contrato e o resto da O.S)
+// vao para a aba "os2", as duas fotos para a mesma pasta do Drive.
+var fotoAtual = null; // foto da etiqueta {base64, nome, tipo, dataUrl}
+var fotoOS = null;    // foto da O.S, idem
+var dadosOS = null;   // campos lidos da O.S (fora da tela, vao para a os2)
 var ultimaFotoUrl = null;
+var ultimaFotoNome = '';
+var ultimaFotoTipo = null; // 'os' ou 'etiqueta', depois de reconhecer
+// Chave do que ja foi enviado: tocar em Enviar de novo sem mudar nada
+// nao duplica linha na planilha; se uma parte falhar, o proximo envio
+// manda so a parte que faltou.
+var chaveConfigEnviada = '';
+var chaveOSEnviada = '';
 
 function setPreview(dataUrl, nome){
   $('previewImg').src = dataUrl;
@@ -598,14 +614,22 @@ function setPreview(dataUrl, nome){
 }
 function clearPhoto(){
   fotoAtual = null;
+  fotoOS = null;
+  dadosOS = null;
+  ultimaFotoUrl = null;
+  ultimaFotoNome = '';
+  ultimaFotoTipo = null;
   $('previewImg').removeAttribute('src');
   $('previewBox').classList.remove('show');
   $('fileInput').value = '';
 }
-$('btnLimparFoto').addEventListener('click', function(){ clearPhoto(); hideStatus('ocrStatus'); });
+$('btnLimparFoto').addEventListener('click', function(){
+  clearPhoto();
+  showStatus('ocrStatus','info','Fotos limpas (O.S e etiqueta). Os campos preenchidos continuam na tela.');
+});
 $('btnReocr').addEventListener('click', function(){
   if (!ultimaFotoUrl){ showStatus('ocrStatus','warn','Nenhuma foto carregada para ler de novo.'); return; }
-  showStatus('ocrStatus','info','Lendo a foto de novo, com foco nos campos de acesso…');
+  showStatus('ocrStatus','info','Lendo a foto de novo…');
   rodarOCR(ultimaFotoUrl);
 });
 
@@ -636,11 +660,17 @@ function comprimir(dataUrl, maxPx){
 }
 
 function guardarFoto(dataUrl, nome){
-  var comprimidaPromise = comprimir(dataUrl, 1280);
-  return comprimidaPromise.then(function(comp){
+  return comprimir(dataUrl, 1280).then(function(comp){
     var base64 = comp.split(',')[1] || '';
     fotoAtual = { base64: base64, nome: nome, tipo: 'image/jpeg', dataUrl: dataUrl };
-    setPreview(dataUrl, nome);
+    setPreview(dataUrl, 'Etiqueta — ' + nome);
+  });
+}
+function guardarFotoOS(dataUrl, nome){
+  return comprimir(dataUrl, 1280).then(function(comp){
+    var base64 = comp.split(',')[1] || '';
+    fotoOS = { base64: base64, nome: nome, tipo: 'image/jpeg', dataUrl: dataUrl };
+    setPreview(dataUrl, 'O.S — ' + nome);
   });
 }
 
@@ -649,22 +679,74 @@ function nomeFotoSugerido(d){
   var c = (d.cmMac || '').replace(/[^\w-]+/g,'');
   return 'CFG_' + m + (c ? '_' + c : '') + '.jpg';
 }
+function nomeFotoOSSugerido(d){
+  var c = (d.contrato || 'sem-contrato').replace(/[^\w-]+/g,'');
+  var dt = (d.data || '').replace(/\//g,'-');
+  return 'WO_' + c + (dt ? '_' + dt : '') + '.jpg';
+}
 
 
+// Um botao so: carrega a foto da O.S ou a da etiqueta, na ordem que
+// for. Quem decide o que e cada uma e o texto lido (detectarTipoFoto).
 $('fileInput').addEventListener('change', function(){
   var file = this.files && this.files[0];
   if (!file) return;
-  capturarGPS(); // localizacao automatica ao carregar a foto, sem apertar o botao
-  showStatus('ocrStatus','info','Foto carregada. Lendo com OCR…');
+  showStatus('ocrStatus','info','Foto carregada. Reconhecendo se é a O.S ou a etiqueta…');
   fileToDataUrl(file).then(function(url){
     ultimaFotoUrl = url;
-    return guardarFoto(url, file.name).then(function(){ rodarOCR(url); });
+    ultimaFotoNome = file.name;
+    ultimaFotoTipo = null;
+    setPreview(url, file.name);
+    rodarOCR(url);
   }).catch(function(){ showStatus('ocrStatus','err','Não consegui abrir essa foto. Tente outra.'); });
 });
 
+var OS_CAMPOS = ['nome','contrato','numeroWO','idAtividade','codigoBase','tipoAtividade','statusAtividade','data','intervaloTempo','contadorLog','validacaoBaixa','duracao','inicioFim'];
+
+function aplicarOS(texto){
+  var os = parseOS(texto);
+  dadosOS = os; // nome, contrato e o resto — vai para a aba "os2" no envio
+  var preenchidos = {};
+  if (os.nome) preenchidos.nome = os.nome;
+  if (os.contrato) preenchidos.contrato = os.contrato;
+  setData(preenchidos); // so o que achou: nunca apaga o que ja estava na tela
+  var extras = OS_CAMPOS.filter(function(k){ return k !== 'nome' && k !== 'contrato' && os[k]; }).length;
+  var resto = extras ? ' e mais <b>' + extras + (extras === 1 ? ' informação' : ' informações') + '</b> da O.S' + (os.numeroWO ? ' (WO ' + esc(os.numeroWO) + ')' : '') : '';
+  var proximo = fotoAtual
+    ? ' Confira os dados abaixo antes de enviar.'
+    : ' Agora carregue a foto da etiqueta pelo mesmo botão — ou toque em Enviar para mandar só a O.S.';
+  if (os.nome && os.contrato){
+    showStatus('ocrStatus','ok','O.S reconhecida: <b>nome e contrato</b> preenchidos' + resto + '. No envio, a O.S vai para a aba <b>os2</b> com a foto dela.' + proximo);
+  } else if (os.nome || os.contrato){
+    showStatus('ocrStatus','warn','O.S reconhecida, leitura parcial: achei só o <b>' + (os.nome ? 'nome' : 'contrato') + '</b>' + resto + '. Complete o outro à mão — o texto bruto lido está logo abaixo da foto. No envio, a O.S vai para a aba <b>os2</b> com a foto dela.' + proximo);
+  } else {
+    showStatus('ocrStatus','warn','O.S reconhecida' + (resto ? ', com' + resto.replace(/^ e mais/, '') : '') + ', mas sem nome nem contrato. Complete à mão — o texto bruto lido está logo abaixo da foto.' + proximo);
+  }
+  return os;
+}
+
+function aplicarEtiqueta(texto){
+  var d = parseConfig(texto);
+  var achados = 0;
+  FIELDS.forEach(function(f){ if (d[f.key]) achados++; });
+  setData(d); // nao traz nome/contrato: os da O.S ficam como estao
+  var junto = dadosOS ? ' A O.S já está guardada e vai junto no envio.' : ' Se quiser, carregue a foto da O.S pelo mesmo botão.';
+  var faltando = cruciaisFaltando();
+  if (faltando.length){
+    showStatus('ocrStatus','err','<b>ATENÇÃO — falta campo crucial:</b> ' + faltando.join(', ') + '. Sem isso não dá para configurar o EMTA/ONT. Toque em “Ler a foto de novo” ou complete à mão — o envio da Configuração fica bloqueado até preencher.' + (dadosOS ? ' A O.S guardada pode ser enviada mesmo assim.' : ''));
+  } else if (achados >= FIELDS.length){
+    showStatus('ocrStatus','ok','Etiqueta reconhecida: <b>' + achados + ' de ' + FIELDS.length + ' campos</b> encontrados, com usuário e senha do painel e do Wi-Fi. Confira os dados abaixo antes de enviar.' + junto);
+  } else if (achados > 0){
+    showStatus('ocrStatus','warn','Etiqueta reconhecida, leitura parcial: só ' + achados + ' de ' + FIELDS.length + ' campos encontrados. Complete à mão — o texto bruto lido está logo abaixo da foto.' + junto);
+  } else {
+    showStatus('ocrStatus','err','O OCR não reconheceu modelo nem CM MAC nessa foto. Tente uma foto mais reta e nítida, ou preencha à mão.');
+  }
+  return achados;
+}
+
 function rodarOCR(dataUrl){
   if (typeof Tesseract === 'undefined'){
-    showStatus('ocrStatus','warn','A biblioteca de OCR não carregou (sem internet?). A foto ficou guardada para o envio — preencha os campos à mão.');
+    showStatus('ocrStatus','warn','A biblioteca de OCR não carregou (sem internet?). Preencha os campos à mão — a foto não foi guardada, porque sem ler não dá para saber se é a O.S ou a etiqueta.');
     return;
   }
   var prog = $('ocrProgress'); prog.classList.add('show'); prog.value = 0;
@@ -675,32 +757,31 @@ function rodarOCR(dataUrl){
     prog.classList.remove('show');
     var texto = (result && result.data && result.data.text) || '';
     $('rawText').value = texto;
-    var d = parseConfig(texto);
-    var achados = 0;
-    FIELDS.forEach(function(f){ if (d[f.key]) achados++; });
-    setData(d);
-    var faltando = cruciaisFaltando();
-    if (faltando.length){
-      showStatus('ocrStatus','err','<b>ATENÇÃO — falta campo crucial:</b> ' + faltando.join(', ') + '. Sem isso não dá para configurar o EMTA/ONT. Toque em “Ler a foto de novo” ou complete à mão — o envio fica bloqueado até preencher.');
-    } else if (achados >= FIELDS.length){
-      showStatus('ocrStatus','ok','Leitura concluída: <b>' + achados + ' de ' + FIELDS.length + ' campos</b> encontrados, com usuário e senha do painel e do Wi-Fi. Confira os dados abaixo antes de enviar.');
-    } else if (achados > 0){
-      showStatus('ocrStatus','warn','Leitura parcial: só ' + achados + ' de ' + FIELDS.length + ' campos encontrados. Complete à mão — o texto bruto lido está logo abaixo da foto.');
+    var tipo = detectarTipoFoto(texto);
+    ultimaFotoTipo = tipo;
+    if (tipo === 'os'){
+      guardarFotoOS(dataUrl, ultimaFotoNome);
+      aplicarOS(texto);
+    } else if (tipo === 'etiqueta'){
+      guardarFoto(dataUrl, ultimaFotoNome);
+      capturarGPS(); // localizacao do equipamento, ao reconhecer a etiqueta
+      aplicarEtiqueta(texto);
     } else {
-      showStatus('ocrStatus','err','O OCR não reconheceu modelo nem CM MAC nessa foto. Tente uma foto mais reta e nítida, ou preencha à mão.');
+      showStatus('ocrStatus','err','Não reconheci essa foto: não parece a O.S nem a etiqueta. Tente uma foto ou print mais reto e nítido, ou preencha à mão. Essa foto não foi guardada para o envio.');
     }
   }).catch(function(){
     prog.classList.remove('show');
-    showStatus('ocrStatus','err','A leitura falhou. A foto ficou guardada para o envio — preencha os campos à mão.');
+    showStatus('ocrStatus','err','A leitura falhou. Preencha os campos à mão e tente carregar a foto de novo.');
   });
 }
 
 $('btnReparse').addEventListener('click', function(){
   var texto = $('rawText').value;
   if (!texto.trim()){ showStatus('ocrStatus','warn','O campo de texto bruto está vazio.'); return; }
-  var d = parseConfig(texto);
-  setData(d);
-  showStatus('ocrStatus','ok','Campos reaproveitados do texto. Confira abaixo antes de enviar.');
+  var tipo = detectarTipoFoto(texto);
+  if (tipo === 'os') aplicarOS(texto);
+  else if (tipo === 'etiqueta') aplicarEtiqueta(texto);
+  else showStatus('ocrStatus','err','Não reconheci esse texto: não parece a O.S nem a etiqueta. Confira o texto bruto e tente de novo.');
 });
 
 /* ---------- Leitura dos campos (parser) ---------- */
@@ -709,6 +790,103 @@ function norm(s){
 }
 function cleanUnderscore(s){ return String(s||'').replace(/_\s+/g,'_').replace(/\s+_/g,'_'); }
 function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
+
+/* ---------- Leitura da O.S (nome, contrato e o resto) ---------- */
+// Mesma leitura da secao O.S (index.html): o nome do cliente vem sem o
+// rotulo "Nome" — e a linha logo acima do "Contrato" ("Nome:" explicito
+// continua valendo) — e o contrato fica so com os numeros. O resto da
+// tela da atividade (WO, ID, tipo, status, data etc.) tambem e lido e
+// vai para a aba "os2" no envio, com a foto da O.S.
+var LABELS_OS = [
+  {key:'nome', match:['nome']},
+  {key:'contrato', match:['contrato']},
+  {key:'numeroWO', match:['numero da wo','numero wo','n da wo','wo']},
+  {key:'idAtividade', match:['id da atividade']},
+  {key:'codigoBase', match:['codigo da base','codigo base']},
+  {key:'tipoAtividade', match:['tipo de atividade']},
+  {key:'statusAtividade', match:['status da atividade','status']},
+  {key:'data', match:['data']},
+  {key:'intervaloTempo', match:['intervalo de tempo','intervalo']},
+  {key:'contadorLog', match:['contador de log','contador']},
+  {key:'validacaoBaixa', match:['validacao baixa','validacao']},
+  {key:'duracao', match:['duracao']},
+  {key:'inicioFim', match:['inicio - fim','inicio fim','inicio -fim','inicio']}
+];
+function labelKeyOS(linha){
+  var n = norm(linha).replace(/[:.]$/,'');
+  for (var i=0;i<LABELS_OS.length;i++){
+    for (var j=0;j<LABELS_OS[i].match.length;j++){
+      if (n === LABELS_OS[i].match[j]) return LABELS_OS[i].key;
+    }
+  }
+  return null;
+}
+function parseOS(texto){
+  var linhas = String(texto||'').split(/\r?\n/).map(function(l){ return l.trim(); });
+  var out = {}, atual = null;
+  for (var ic = 0; ic < linhas.length; ic++){
+    var lc = linhas[ic];
+    if (!lc) continue;
+    var mc = lc.match(/^([^:]{3,30}):/);
+    var ehContrato = labelKeyOS(lc) === 'contrato' || (mc && labelKeyOS(mc[1]) === 'contrato');
+    if (!ehContrato) continue;
+    for (var ia = ic - 1; ia >= 0; ia--){
+      if (!linhas[ia]) continue;
+      var acima = linhas[ia];
+      var ma = acima.match(/^([^:]{3,30}):/);
+      // Se a linha acima for um rotulo (ex.: "Nome: ..."), o laco
+      // principal ja cuida dela; so pegamos texto livre como nome.
+      if (!labelKeyOS(acima) && !(ma && labelKeyOS(ma[1]))){
+        out.nome = acima;
+        linhas[ia] = '';
+      }
+      break;
+    }
+    break;
+  }
+  linhas.forEach(function(linha){
+    var k = labelKeyOS(linha);
+    if (k){ atual = k; if (out[atual] == null) out[atual] = ''; return; }
+    // rotulo e valor na mesma linha: "Nome: VALOR"
+    var m = linha.match(/^([^:]{3,30}):\s*(.+)$/);
+    if (m){
+      var kk = labelKeyOS(m[1]);
+      if (kk){ out[kk] = m[2].trim(); atual = null; return; }
+    }
+    if (atual && linha){
+      out[atual] = out[atual] ? (out[atual] + ' ' + linha) : linha;
+      if (atual !== 'validacaoBaixa') atual = null; // validacao pode ter varias linhas
+    }
+  });
+  // limpezas pontuais, iguais as da secao O.S
+  if (out.contrato) out.contrato = out.contrato.replace(/[^\d]/g,'');
+  if (out.idAtividade) out.idAtividade = out.idAtividade.replace(/[^\d]/g,'');
+  if (out.contadorLog) { var cl = out.contadorLog.match(/\d+/); out.contadorLog = cl ? cl[0] : out.contadorLog; }
+  if (out.numeroWO) out.numeroWO = out.numeroWO.replace(/\s+/g,'');
+  if (out.data) { var dm = out.data.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/); if (dm) out.data = dm[0]; }
+  Object.keys(out).forEach(function(k){ out[k] = String(out[k]).replace(/\s+/g,' ').trim(); if (!out[k]) delete out[k]; });
+  return out;
+}
+
+// Decide se o texto lido e da O.S ou da etiqueta, pelas marcas de cada
+// uma. Etiqueta nunca tem "Contrato"/"WO"; O.S nunca tem CM MAC/DOCSIS.
+function detectarTipoFoto(texto){
+  var n = ' ' + norm(texto) + ' ';
+  var marcasEtiqueta = ['cm mac','emta','docsis','ssid','192.168','192168','s/n','serial','wifi 2g','wifi 5g','network name'];
+  var marcasOS = ['contrato','numero da wo','id da atividade','tipo de atividade','status da atividade','codigo da base','contador de log','validacao baixa','intervalo de tempo'];
+  var etq = marcasEtiqueta.filter(function(m){ return n.indexOf(m) >= 0; }).length;
+  var os = marcasOS.filter(function(m){ return n.indexOf(m) >= 0; }).length;
+  if (etq >= 2 && etq >= os) return 'etiqueta';
+  if (os >= 1 && os > etq) return 'os';
+  if (etq >= 1) return 'etiqueta';
+  if (os >= 1) return 'os';
+  // sem marca clara: vale o que cada leitura conseguiu aproveitar
+  var cfg = parseConfig(texto);
+  if (cfg.cmMac || cfg.modelo || cfg.usuarioPainel || cfg.ssid24) return 'etiqueta';
+  var lidoOS = parseOS(texto);
+  if (lidoOS.contrato || lidoOS.numeroWO || lidoOS.nome) return 'os';
+  return null;
+}
 function hex12(v){ return String(v||'').toUpperCase().replace(/O/g,'0').replace(/[^0-9A-F]/g,'').slice(0,12); }
 // Confusao tipica do OCR: 6/8/5/B e 0/O se trocam. Se o valor lido e o
 // valor de referencia (derivado do CM MAC) tem o mesmo tamanho e so
@@ -1637,6 +1815,8 @@ function renderHist(){
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Carregar';
     btn.addEventListener('click', function(){
+      dadosOS = null; // registro do historico nao tem O.S guardada
+      fotoOS = null;
       setData(rec.dados);
       setClienteWifi(rec.dados);
       gerarQR();
@@ -1826,27 +2006,12 @@ carregarHistoricoPlanilha(true);
 
 $('btnEnviarTopo').addEventListener('click', enviarDados);
 
-function enviarDados(){
-  var d = getData();
-  var faltandoEnvio = cruciaisFaltando();
-  if (faltandoEnvio.length){
-    showStatus('sendStatus','err','<b>Envio bloqueado:</b> falta ' + faltandoEnvio.join(', ') + '. Sem usuário e senha do painel 192.168.0.1 e da rede Wi-Fi não dá para configurar o equipamento — complete os campos de acesso antes de enviar.');
-    $('sec-dados').scrollIntoView({behavior:'smooth', block:'start'});
-    return;
-  }
-  if (!d.nome && !d.contrato){
-    showStatus('sendStatus','warn','O formulário está vazio. Envie uma foto da etiqueta e leia com OCR, ou preencha nome e contrato.');
-    return;
-  }
-  var url = webAppUrl();
-  var btn = $('btnEnviarTopo'); btn.disabled = true; btn.textContent = 'Enviando…';
+function payloadConfig(d){
   var payload = {tipo:'configuracao'};
   FIELDS.forEach(function(f){ payload[f.key] = d[f.key]; });
   // Wi-Fi do cliente vai para as colunas novas da aba Configuracao (Code.gs v2.3).
   payload.clienteSsid24 = d.clienteSsid24; payload.clienteSenha24 = d.clienteSenha24;
   payload.clienteSsid5 = d.clienteSsid5; payload.clienteSenha5 = d.clienteSenha5;
-  // Planilha: ID fixo da "os2" (PLANILHA_ID_FIXO), que o script abre
-  // direto — sem procurar por nome. Pasta: ID fixo da pasta das fotos.
   payload.planilhaId = PLANILHA_ID_FIXO;
   payload.pastaId = PASTA_ID_FIXO;
   if (fotoAtual){
@@ -1854,41 +2019,122 @@ function enviarDados(){
     payload.fotoNome = nomeFotoSugerido(d);
     payload.fotoTipo = 'image/jpeg';
   }
-  function fim(){ btn.disabled = false; btn.textContent = '⬆ Enviar dados + foto'; }
-
-  fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
+  return payload;
+}
+function payloadOS(d){
+  if (!dadosOS) return null;
+  var payload = {tipo:'os'};
+  OS_CAMPOS.forEach(function(k){ payload[k] = dadosOS[k] || ''; });
+  // Nome/contrato corrigidos na tela vencem os lidos da foto.
+  if (d.nome) payload.nome = d.nome;
+  if (d.contrato) payload.contrato = d.contrato;
+  payload.planilhaId = PLANILHA_ID_FIXO;
+  payload.pastaId = PASTA_ID_FIXO;
+  if (fotoOS){
+    payload.fotoBase64 = fotoOS.base64;
+    payload.fotoNome = nomeFotoOSSugerido(payload);
+    payload.fotoTipo = 'image/jpeg';
+  }
+  return payload;
+}
+// Identifica o que ja foi enviado, sem guardar a foto inteira na chave.
+function chavePayload(p){
+  if (!p) return '';
+  var copia = {};
+  Object.keys(p).forEach(function(k){ if (k !== 'fotoBase64') copia[k] = p[k]; });
+  copia.fotoTam = p.fotoBase64 ? p.fotoBase64.length : 0;
+  copia.fotoIni = p.fotoBase64 ? p.fotoBase64.slice(0, 64) : '';
+  return JSON.stringify(copia);
+}
+function postar(payload){
+  return fetch(webAppUrl(), { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
   .then(function(r){ return r.text(); })
   .then(function(t){
     var resp = null;
     try { resp = JSON.parse(t); } catch(e) {}
-    if (resp && resp.ok){
-      fim();
-      var msg = '<b>Enviado!</b> A linha entrou na aba “Configuracao”, a foto foi para a pasta do Drive (junto com as da O.S) e o registro ficou no <b>Histórico</b> aqui embaixo.';
-      if (resp.fotoUrl) msg += '<br><a href="' + esc(resp.fotoUrl) + '" target="_blank" rel="noopener">Ver foto no Drive</a>';
-      if (resp.planilhaUrl) msg += ' &nbsp;·&nbsp; <a href="' + esc(resp.planilhaUrl + (resp.planilhaUrl.indexOf('#gid=') < 0 ? '#gid=1951246731' : '')) + '" target="_blank" rel="noopener">Abrir planilha (aba Configuracao)</a>';
-      showStatus('sendStatus','ok', msg);
-      addHist(d, resp.fotoUrl || '', resp.planilhaUrl || '');
-    } else if (resp && resp.erro){
-      fim();
-      showStatus('sendStatus','err','O script respondeu com erro: ' + esc(resp.erro));
-    } else {
-      fim();
-      showStatus('sendStatus','warn','Enviei, mas não consegui ler a confirmação do Google. Confira a aba “Configuracao” — se a linha estiver lá, deu certo.');
-      addHist(d, '', '');
-    }
+    return resp;
   })
   .catch(function(){
     // Leitura bloqueada pelo navegador: tenta envio sem leitura de resposta.
-    fetch(url, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
-    .then(function(){
-      fim();
-      showStatus('sendStatus','warn','Envio feito sem confirmação de leitura (o navegador bloqueou a resposta do Google). Confira a aba “Configuracao” e a pasta indicada no Drive.');
-      addHist(d, '', '');
-    })
-    .catch(function(){
-      fim();
-      showStatus('sendStatus','err','O envio falhou — sem conexão. Confira a internet e tente de novo.');
+    return fetch(webAppUrl(), { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) })
+    .then(function(){ return {semConfirmacao:true}; });
+  });
+}
+
+function enviarDados(){
+  var d = getData();
+  var faltandoEnvio = cruciaisFaltando();
+  var pCfg = payloadConfig(d);
+  var pOS = payloadOS(d);
+  var motivoConfig = '';
+  if (faltandoEnvio.length) motivoConfig = 'falta ' + faltandoEnvio.join(', ');
+  else if (!d.nome && !d.contrato) motivoConfig = 'o formulário está sem nome e sem contrato';
+  var cfgPendente = !motivoConfig && chavePayload(pCfg) !== chaveConfigEnviada;
+  var osPendente = !!pOS && chavePayload(pOS) !== chaveOSEnviada;
+
+  if (!cfgPendente && !osPendente){
+    if (motivoConfig && !pOS){
+      if (faltandoEnvio.length){
+        showStatus('sendStatus','err','<b>Envio bloqueado:</b> falta ' + faltandoEnvio.join(', ') + '. Sem usuário e senha do painel 192.168.0.1 e da rede Wi-Fi não dá para configurar o equipamento — complete os campos de acesso antes de enviar.');
+        $('sec-dados').scrollIntoView({behavior:'smooth', block:'start'});
+      } else {
+        showStatus('sendStatus','warn','O formulário está vazio. Carregue a foto da O.S ou da etiqueta, ou preencha nome e contrato.');
+      }
+    } else {
+      showStatus('sendStatus','info','<b>Já enviado.</b> Sem mudar nada, não mando de novo para não duplicar linha na planilha. Carregue outra foto ou altere um campo para enviar de novo.');
+    }
+    return;
+  }
+
+  var btn = $('btnEnviarTopo'); btn.disabled = true; btn.textContent = 'Enviando…';
+  function fim(){ btn.disabled = false; btn.textContent = '⬆ Enviar dados + foto'; }
+  var resultados = []; // {parte, resp}
+
+  var sequencia = Promise.resolve();
+  if (cfgPendente){
+    sequencia = sequencia.then(function(){ return postar(pCfg); }).then(function(resp){
+      resultados.push({parte:'Configuração', aba:'Configuracao', gid:'1951246731', resp:resp});
+      if (!resp || resp.ok || resp.semConfirmacao){
+        chaveConfigEnviada = chavePayload(pCfg);
+        addHist(d, (resp && resp.fotoUrl) || '', (resp && resp.planilhaUrl) || '');
+      }
     });
+  }
+  if (osPendente){
+    sequencia = sequencia.then(function(){ return postar(pOS); }).then(function(resp){
+      resultados.push({parte:'O.S', aba:'os2', gid:'1563002584', resp:resp});
+      if (!resp || resp.ok || resp.semConfirmacao) chaveOSEnviada = chavePayload(pOS);
+    });
+  }
+
+  sequencia.then(function(){
+    fim();
+    var linhas = [], houveErro = false, semConf = false;
+    resultados.forEach(function(r){
+      if (r.resp && r.resp.ok){
+        var linha = '<b>' + r.parte + ' enviada</b> para a aba “' + r.aba + '”, com a foto no Drive.';
+        if (r.resp.planilhaUrl) linha += ' <a href="' + esc(r.resp.planilhaUrl + (r.resp.planilhaUrl.indexOf('#gid=') < 0 ? '#gid=' + r.gid : '')) + '" target="_blank" rel="noopener">Abrir planilha (aba ' + r.aba + ')</a>';
+        linhas.push(linha);
+      } else if (r.resp && r.resp.erro){
+        houveErro = true;
+        linhas.push('<b>' + r.parte + ' não foi:</b> o script respondeu com erro: ' + esc(r.resp.erro) + '. Toque em Enviar de novo — mando só a parte que faltou, sem duplicar a que já foi.');
+      } else {
+        semConf = true;
+        linhas.push('<b>' + r.parte + ' enviada sem confirmação de leitura.</b> Confira a aba “' + r.aba + '” — se a linha estiver lá, deu certo.');
+      }
+    });
+    if (motivoConfig && osPendente && !cfgPendente){
+      linhas.push('<b>Configuração não enviada:</b> ' + motivoConfig + '. Complete os campos e toque em Enviar — a O.S não vai de novo.');
+      $('sec-dados').scrollIntoView({behavior:'smooth', block:'start'});
+    }
+    showStatus('sendStatus', houveErro ? (resultados.length > 1 ? 'warn' : 'err') : (semConf || motivoConfig ? 'warn' : 'ok'), linhas.join('<br>'));
+  }).catch(function(){
+    fim();
+    if (resultados.length){
+      showStatus('sendStatus','warn','Uma parte foi enviada e a outra falhou — sem conexão. Toque em Enviar de novo quando a internet voltar: mando só a parte que faltou, sem duplicar a que já foi.');
+    } else {
+      showStatus('sendStatus','err','O envio falhou — sem conexão. Confira a internet e tente de novo.');
+    }
   });
 }
 })();
