@@ -194,7 +194,7 @@
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 3.2 - 13/12/2026 00:25
+  Criado por: Fernando Sato - Versão 3.3 - 13/12/2026 00:31
 </footer>
 
 </div>
@@ -2189,7 +2189,8 @@ function enviarDados(){
     resultados.forEach(function(r){
       if (r.resp && r.resp.ok){
         var linha = '<b>' + r.parte + ' enviada</b> para a aba “' + r.aba + '”, com a foto no Drive.';
-        if (r.resp.planilhaUrl) linha += ' <a href="' + esc(r.resp.planilhaUrl + (r.resp.planilhaUrl.indexOf('#gid=') < 0 ? '#gid=' + r.gid : '')) + '" target="_blank" rel="noopener">Abrir planilha (aba ' + r.aba + ')</a>';
+        if (r.resp.fotoUrl) linha += ' <a href="' + esc(r.resp.fotoUrl) + '" target="_blank" rel="noopener">Abrir foto</a>';
+        if (r.resp.planilhaUrl) linha += (r.resp.fotoUrl ? ' · ' : ' ') + '<a href="' + esc(r.resp.planilhaUrl + (r.resp.planilhaUrl.indexOf('#gid=') < 0 ? '#gid=' + r.gid : '')) + '" target="_blank" rel="noopener">Abrir planilha (aba ' + r.aba + ')</a>';
         linhas.push(linha);
       } else if (r.resp && r.resp.erro){
         houveErro = true;
