@@ -2,7 +2,7 @@
 
 Montado em 12/12/2026 para evitar ativar o script errado.
 Atualizado em 12/12/2026 à tarde com a Configuração v2.1 e o
-Code.gs v2.3 (Wi-Fi do cliente na planilha) e a Configuração v2.4, O.S v1.5 e Galeria v1.1, com a URL fixada na implantação nova AKfycbzSc1... que ele criou em 12/12/2026 (conferida respondendo; a antiga AKfycbw9Zw... ficou para trás — atualização futura é nova versão na implantação nova, sem criar outra).
+Code.gs v2.4 (Wi-Fi do cliente na planilha + link abre na aba gravada) e a Configuração v2.9 especial (GPS automático, tela limpa, Wi-Fi em campo único), O.S v1.6 e Galeria v1.1, com a URL fixada na implantação nova AKfycbzSc1... que ele criou em 12/12/2026 (conferida respondendo; a antiga AKfycbw9Zw... ficou para trás — atualização futura é nova versão na implantação nova, sem criar outra).
 
 ## Por que este pacote existe
 O `Code.gs` **v2.3** é o script único: O.S + Configuração +
@@ -16,14 +16,14 @@ Galeria e este).
 - `Code.gs` — v2.3 (o único script a ativar)
 - `os-index.html` — O.S v1.4, só Nome e Contrato (subir como o
   index.html novo na pasta v1)
-- `configuracao.html` — Configuração v2.4 (subir ao lado do
+- `configuracao.html` — Configuração v2.9 (subir ao lado do
   index.html da O.S, substituindo o atual)
 - `galeria.html` — Galeria v1.0 (opcional: a versão com servidor
   no chat já lê a pasta Equipamentos; esta é a versão pelo script)
 
 ## Ordem sugerida
 1. **Testar antes de ativar**
-   - Configuração v2.4 com a foto da Kaon de hoje (a do texto bruto
+   - Configuração v2.9 com a foto da Kaon de hoje (a do texto bruto
      com os valores partidos por espaço): tem que preencher 14 de 15
      campos da etiqueta — modelo CG3000, DOCSIS 3.1, CM MAC com 12
      dígitos, usuário e senha do painel presentes e Wi-Fi 2.4/5GHz

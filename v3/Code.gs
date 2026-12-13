@@ -1,5 +1,5 @@
 /**
- * Projeto Claro — Apps Script (Code.gs) — v2.3
+ * Projeto Claro — Apps Script (Code.gs) — v2.4
  * Serve DUAS secoes do mesmo projeto, na mesma planilha "os2" e na
  * mesma pasta do Drive das fotos:
  *
@@ -9,6 +9,8 @@
  * A pagina de cada secao manda um campo "tipo": "os" ou "configuracao".
  * NOVO NA v2.2: acao "galeria" no doGet — lista as fotos da pasta
  * Equipamentos e devolve JSON para a Galeria Equipamentos (galeria.html).
+ * NOVO NA v2.4: o link "Abrir planilha" da resposta abre direto na aba
+ * gravada (#gid= da aba), nao na primeira aba "os" (vazia).
  * NOVO NA v2.3: Wi-Fi do cliente na aba "Configuracao" — 4 colunas novas
  * no fim (SSID/Senha Cliente 2.4GHz e 5GHz), com o nome e a senha que o
  * tecnico configurou para o cliente (nao os de fabrica da etiqueta).
@@ -195,8 +197,10 @@ function doPost(e) {
       linkFoto = arquivo.getUrl();
     }
 
+    var abaUsada;
     if (d.tipo === 'configuracao') {
       var abaCfg = obterAba(ss, ABA_CONFIG, CABECALHOS_CONFIG);
+      abaUsada = abaCfg;
       abaCfg.appendRow([
         new Date(),
         d.nome || '', d.contrato || '', d.fabricante || '', d.modelo || '', d.docsis || '',
@@ -211,6 +215,7 @@ function doPost(e) {
     } else {
       // O.S — exatamente como antes, aba "os2".
       var abaOs = obterAba(ss, ABA_OS, CABECALHOS_OS);
+      abaUsada = abaOs;
       abaOs.appendRow([
         new Date(),
         d.nome || '', d.contrato || '', d.numeroWO || '', d.idAtividade || '',
@@ -222,7 +227,7 @@ function doPost(e) {
     }
 
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, planilhaUrl: ss.getUrl(), pastaUrl: pasta.getUrl(), fotoUrl: linkFoto }))
+      .createTextOutput(JSON.stringify({ ok: true, planilhaUrl: ss.getUrl() + '#gid=' + abaUsada.getSheetId(), pastaUrl: pasta.getUrl(), fotoUrl: linkFoto }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService

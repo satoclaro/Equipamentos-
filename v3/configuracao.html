@@ -131,6 +131,7 @@
 <section class="card" id="sec-dados">
   <div class="status" id="copyStatus" role="status"></div>
   <div class="grid" id="formGrid"><!-- campos gerados pelo script --></div>
+  <button type="button" class="btn primary big" id="btnPainel" style="width:100%;margin-top:12px">🌐 Abrir painel 192.168.0.1</button>
   <div class="row-btns">
     <button type="button" class="btn" id="btnGps">📍 Capturar GPS</button>
     <button type="button" class="btn" id="btnLimparForm">Limpar formulário</button>
@@ -161,7 +162,6 @@
     <div class="qr-item"><div id="qr24"></div><div class="qr-legenda" id="qr24Legenda"></div></div>
     <div class="qr-item"><div id="qr5"></div><div class="qr-legenda" id="qr5Legenda"></div></div>
   </div>
-  <p class="hist-empty" id="qrVazio">Preencha a rede e a senha do cliente para gerar o QR.</p>
   <div class="row-btns">
     <button type="button" class="btn" id="btnQrBaixar">Baixar QR (PNG)</button>
     <button type="button" class="btn green" id="btnQrWhats">Enviar Wi-Fi no WhatsApp</button>
@@ -171,22 +171,11 @@
 
 <section class="card" id="sec-mapa">
   <h2>Mapa dos equipamentos</h2>
-  <p class="sub">Cada equipamento com GPS aparece aqui, com modelo, contrato e rede Wi-Fi. Toque em um marcador para ver os dados.</p>
   <div class="row-btns" style="margin-top:0">
     <button type="button" class="btn green" id="btnMapa">Carregar mapa dos equipamentos</button>
   </div>
   <div id="map" style="margin-top:12px;display:none"></div>
   <div class="status" id="mapaStatus" role="status"></div>
-</section>
-
-<section class="card" id="sec-envio">
-  <h2>Enviar para o Google</h2>
-  <p class="sub">Vai para a aba “Configuracao” da planilha “os2” (com latitude/longitude, quando houver GPS) e a foto vai para a mesma pasta do Drive da O.S.</p>
-  <button type="button" class="btn primary big" id="btnEnviar">⬆ Enviar dados + foto</button>
-  <div class="row-btns">
-    <button type="button" class="btn" id="btnCsvLinha">Baixar esta linha em CSV</button>
-  </div>
-  <div class="status" id="sendStatus" role="status"></div>
 </section>
 
 <section class="card" id="sec-historico">
@@ -197,6 +186,7 @@
     <button type="button" class="btn" id="btnExpJson">Exportar JSON</button>
     <button type="button" class="btn" id="btnExpCsv">Exportar CSV</button>
     <button type="button" class="btn" id="btnExpPdf">Exportar PDF</button>
+    <button type="button" class="btn" id="btnCsvLinha">Baixar esta linha em CSV</button>
   </div>
   <div class="status" id="histStatus" role="status"></div>
   <p class="hist-empty" id="histEmpty">Nenhum registro ainda. Os registros enviados aparecem aqui, ficam salvos neste aparelho e a página busca os arquivados na planilha ao abrir.</p>
@@ -204,7 +194,7 @@
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 2.7 - 12/12/2026 23:17
+  Criado por: Fernando Sato - Versão 2.9 - 12/12/2026 23:43
 </footer>
 
 </div>
@@ -461,10 +451,10 @@ var FIELDS = [
   {key:'senhaFixa', label:'Senha fixa', crucial:false, copy:true, fixed:'Claro_123456789'},
   {key:'usuarioPainel', label:'Usuário do painel 192.168.0.1', crucial:true, copy:true},
   {key:'senhaPainel', label:'Senha do painel 192.168.0.1', crucial:true, copy:true},
-  {key:'ssid24', label:'Rede Wi-Fi 2.4GHz (SSID)', crucial:true, copy:true},
-  {key:'senhaWifi24', label:'Senha do Wi-Fi 2.4GHz', crucial:true, copy:true},
-  {key:'ssid5', label:'Rede Wi-Fi 5GHz (SSID)', crucial:true, copy:true},
-  {key:'senhaWifi5', label:'Senha do Wi-Fi 5GHz', crucial:true, copy:true},
+  {key:'ssid24', label:'Rede Wi-Fi', crucial:true, copy:true},
+  {key:'senhaWifi24', label:'Senha do Wi-Fi', crucial:true, copy:true},
+  {key:'ssid5', label:'Rede Wi-Fi 5GHz (SSID)', crucial:true, copy:true, oculto:true},
+  {key:'senhaWifi5', label:'Senha do Wi-Fi 5GHz', crucial:true, copy:true, oculto:true},
   {key:'fabricante', label:'Fabricante', oculto:true},
   {key:'modelo', label:'Modelo', oculto:true},
   {key:'docsis', label:'DOCSIS', oculto:true},
@@ -475,16 +465,16 @@ var FIELDS = [
   {key:'wifi5gMac', label:'WiFi 5G MAC', oculto:true},
   {key:'fabricacao', label:'Fabricação', oculto:true},
   {key:'alimentacao', label:'Alimentação', oculto:true},
-  {key:'latitude', label:'Latitude'},
-  {key:'longitude', label:'Longitude'},
-  {key:'precisaoGps', label:'Precisão GPS (m)'},
-  {key:'gpsManual', label:'GPS manual (sim/não)'}
+  {key:'latitude', label:'Latitude', oculto:true},
+  {key:'longitude', label:'Longitude', oculto:true},
+  {key:'precisaoGps', label:'Precisão GPS (m)', oculto:true},
+  {key:'gpsManual', label:'GPS manual (sim/não)', oculto:true}
 ];
 var CRUCIAIS = [
   {key:'usuarioPainel', label:'Usuário do painel'},
   {key:'senhaPainel', label:'Senha do painel'},
-  {key:'ssid24', label:'Rede Wi-Fi 2.4GHz'},
-  {key:'senhaWifi24', label:'Senha do Wi-Fi 2.4GHz'}
+  {key:'ssid24', label:'Rede Wi-Fi'},
+  {key:'senhaWifi24', label:'Senha do Wi-Fi'}
 ];
 function cruciaisFaltando(){
   var d = getData();
@@ -497,20 +487,6 @@ function cruciaisFaltando(){
 
 var grid = $('formGrid');
 FIELDS.forEach(function(f){
-  if (f.key === 'usuarioPainel'){
-    // Acesso rapido, acima do usuario do painel: IP e senha fixa.
-    var quick = document.createElement('div');
-    quick.className = 'field full';
-    var qspan = document.createElement('span'); qspan.textContent = 'Acesso rápido — toque para copiar';
-    quick.appendChild(qspan);
-    var btnIp = document.createElement('button');
-    btnIp.type = 'button'; btnIp.className = 'btn primary big'; btnIp.style.width = '100%';
-    btnIp.textContent = '🌐 Abrir painel 192.168.0.1';
-    btnIp.addEventListener('click', function(){ window.open('http://192.168.0.1', '_blank', 'noopener'); });
-    quick.appendChild(btnIp);
-
-    grid.appendChild(quick);
-  }
   var lab = document.createElement('label');
   lab.className = 'field' + (f.full ? ' full' : '') + (f.crucial ? ' crucial' : '');
   if (f.oculto) lab.style.display = 'none'; // versao especial: fora da tela, mas o OCR le e o envio leva
@@ -598,16 +574,17 @@ function clearForm(){
 }
 
 $('btnLimparForm').addEventListener('click', function(){ clearForm(); });
+$('btnPainel').addEventListener('click', function(){ window.open('http://192.168.0.1', '_blank', 'noopener'); });
 
 /* ---------- Status helpers ---------- */
 function showStatus(id, kind, html){
-  var el = $(id); el.className = 'status show ' + kind; el.innerHTML = html;
+  var el = $(id); if (el){ el.className = 'status show ' + kind; el.innerHTML = html; }
   if (id === 'sendStatus'){
     var topo = $('sendStatusTop');
     if (topo){ topo.className = 'status show ' + kind; topo.innerHTML = html; }
   }
 }
-function hideStatus(id){ var el = $(id); el.className = 'status'; el.innerHTML=''; }
+function hideStatus(id){ var el = $(id); if (el){ el.className = 'status'; el.innerHTML=''; } }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 /* ---------- Foto + OCR ---------- */
@@ -1111,6 +1088,12 @@ function capturarGPS(){
   }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
 }
 $('btnGps').addEventListener('click', capturarGPS);
+// Campo unico de Wi-Fi na tela: editar mantem o 5GHz coerente por baixo.
+$('f_ssid24').addEventListener('input', function(){
+  var v = this.value;
+  $('f_ssid5').value = /2G/.test(v) ? v.replace('2G','5G') : v;
+});
+$('f_senhaWifi24').addEventListener('input', function(){ $('f_senhaWifi5').value = this.value; });
 // Se latitude/longitude forem digitadas a mao, marca GPS manual.
 ['f_latitude','f_longitude'].forEach(function(id){
   $(id).addEventListener('input', function(){ if (this.value.trim()) $('f_gpsManual').value = 'sim'; });
@@ -1422,7 +1405,6 @@ function gerarQR(){
       } else erro = true;
     }
   });
-  $('qrVazio').style.display = tem ? 'none' : '';
   if (erro) showStatus('qrStatus','err','Nome ou senha longos demais para o QR. Confira os valores do cliente.');
 }
 function baixarQR(){
@@ -1842,9 +1824,9 @@ $('importFile').addEventListener('change', function(){
 restaurarHistoricoLocal();
 carregarHistoricoPlanilha(true);
 
-$('btnEnviarTopo').addEventListener('click', function(){ $('btnEnviar').click(); });
+$('btnEnviarTopo').addEventListener('click', enviarDados);
 
-$('btnEnviar').addEventListener('click', function(){
+function enviarDados(){
   var d = getData();
   var faltandoEnvio = cruciaisFaltando();
   if (faltandoEnvio.length){
@@ -1857,7 +1839,7 @@ $('btnEnviar').addEventListener('click', function(){
     return;
   }
   var url = webAppUrl();
-  var btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
+  var btn = $('btnEnviarTopo'); btn.disabled = true; btn.textContent = 'Enviando…';
   var payload = {tipo:'configuracao'};
   FIELDS.forEach(function(f){ payload[f.key] = d[f.key]; });
   // Wi-Fi do cliente vai para as colunas novas da aba Configuracao (Code.gs v2.3).
@@ -1908,7 +1890,7 @@ $('btnEnviar').addEventListener('click', function(){
       showStatus('sendStatus','err','O envio falhou — sem conexão. Confira a internet e tente de novo.');
     });
   });
-});
+}
 })();
 </script>
 </body>
