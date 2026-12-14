@@ -100,6 +100,7 @@
   .hist-topo .btn{flex:0 0 auto;padding:5px 10px;font-size:13px;border-radius:8px}
   .hist-grade{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:5px;font-size:12.5px;line-height:1.4;color:var(--text);word-break:break-all}
   .hist-grade span{color:var(--muted)}
+  .hist-topo .btn.perigo{color:#ff5a5a;border-color:rgba(227,6,19,.55)}
   .hist-empty{font-size:14px;color:var(--muted)}
   footer{margin-top:22px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -220,7 +221,7 @@
 </section>
 
 <footer>
-  Fernando Sato - Versão 3.9 - 14/12/2026 19:29
+  Fernando Sato - Versão 4.0 - 14/12/2026 19:36
 </footer>
 
 </div>
@@ -2003,6 +2004,12 @@ function addHist(d, fotoUrl, planilhaUrl){
   salvarHistoricoLocal();
   renderHist();
 }
+var EXCL_KEY = 'claro-configuracao-historico-excluidos-v1';
+function excluidos(){ try { return JSON.parse(localStorage.getItem(EXCL_KEY) || '[]'); } catch(e){ return []; } }
+function marcarExcluido(ch){
+  var arr = excluidos(); if (arr.indexOf(ch) < 0) arr.push(ch);
+  try { localStorage.setItem(EXCL_KEY, JSON.stringify(arr.slice(-300))); } catch(e){}
+}
 function chaveRec(rec){
   var d = rec.dados || {};
   return [d.contrato || '', d.cmMac || '', d.modelo || '', d.nome || ''].join('|');
@@ -2039,6 +2046,7 @@ function carregarHistoricoPlanilha(automatico){
     }
     var chaves = {};
     historico.forEach(function(rec){ chaves[chaveRec(rec)] = true; });
+    excluidos().forEach(function(ch){ chaves[ch] = true; });
     var novos = 0;
     resp.registros.forEach(function(row){
       var rec = registroDePlanilha(row);
@@ -2080,7 +2088,7 @@ function renderHist(){
       '<div><span>Contrato</span> ' + esc(d.contrato || '—') + '</div>' +
       '<div><span>Data</span> ' + esc(rec.quando ? rec.quando.toLocaleString('pt-BR') : '—') + '</div>' +
       '<div><span>Login</span> ' + esc(d.usuarioPainel || '—') + '</div>' +
-      '<div><span>Senha painel</span> ' + esc(d.senhaPainel || '—') + '</div>' +
+      '<div><span>Senha IP</span> ' + esc(d.senhaPainel || '—') + '</div>' +
       '<div><span>Senha Wi-Fi</span> ' + esc(d.senhaWifi24 || '—') + '</div>' +
       '</div>';
     div.innerHTML = '<div class="hist-topo"><b>' + esc((d.nome || 'Sem nome').toUpperCase()) + '</b></div>' + html;
@@ -2098,7 +2106,19 @@ function renderHist(){
       $('sec-dados').scrollIntoView({behavior:'smooth', block:'start'});
     });
     row.appendChild(btn);
-    div.appendChild(row);
+    var btnEx = document.createElement('button');
+    btnEx.type = 'button'; btnEx.className = 'btn perigo'; btnEx.textContent = '🗑️';
+    btnEx.title = 'Excluir este registro do histórico';
+    btnEx.setAttribute('aria-label', 'Excluir este registro do histórico');
+    btnEx.addEventListener('click', function(){
+      if (!confirm('Excluir o registro de ' + (rec.dados.nome || 'sem nome') + ' do histórico?')) return;
+      marcarExcluido(chaveRec(rec));
+      historico = historico.filter(function(r){ return r !== rec; });
+      salvarHistoricoLocal();
+      renderHist();
+      showStatus('histStatus','ok','Registro excluído do histórico. Na planilha ele continua arquivado.');
+    });
+    row.appendChild(btnEx);
     box.appendChild(div);
   });
 }
