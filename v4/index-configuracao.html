@@ -12,14 +12,14 @@
 <style>
   :root{
     --bg:#eef1f4; --surface:#ffffff; --surface2:#f6f8fa; --ink:#17202a; --muted:#5d6d7e;
-    --line:#d5dbe1; --brand:#b5121b; --brand-ink:#ffffff; --ok:#1e7d32; --ok-bg:#e6f4ea;
+    --line:#d5dbe1; --brand:#b5121b; --brand-ink:#ffffff; --ok:#111111; --ok-bg:#ececec;
     --warn:#8a5a00; --warn-bg:#fdf3d7; --err:#b3261e; --err-bg:#fdecea; --info:#0b5394; --info-bg:#e8f1fb;
     --chip:#eef1f4; --radius:14px;
   }
   @media (prefers-color-scheme: dark){
     :root{
       --bg:#12161a; --surface:#1c2228; --surface2:#232b32; --ink:#eef2f5; --muted:#a7b3bd;
-      --line:#39434c; --brand:#e0343d; --ok:#7bc98a; --ok-bg:#1d3325; --warn:#f2c14e; --warn-bg:#3a2f14;
+      --line:#39434c; --brand:#e0343d; --ok:#f5f5f5; --ok-bg:#2a2a2a; --warn:#f2c14e; --warn-bg:#3a2f14;
       --err:#ff9d97; --err-bg:#3d2220; --info:#8fc1f5; --info-bg:#1d2f45; --chip:#232b32;
     }
   }
@@ -43,14 +43,23 @@
   .btn{appearance:none;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:15px}
   .btn:active{transform:translateY(1px)}
   .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
-  .btn.green{background:var(--ok);border-color:var(--ok);color:#fff}
-  @media (prefers-color-scheme: dark){.btn.green{color:#0e1a11}}
+  .btn.destaque{background:#111111;border-color:#111111;color:#ffffff;box-shadow:inset 0 -4px 0 #ffffff,inset 0 4px 0 #ffffff}
+  @media (prefers-color-scheme: dark){.btn.destaque{background:#f5f5f5;border-color:#f5f5f5;color:#111111;box-shadow:inset 0 -4px 0 #111111,inset 0 4px 0 #111111}}
   .btn.big{width:100%;min-height:56px;font-size:17px}
   .btn[disabled]{opacity:.55;cursor:wait}
   .preview{display:none;margin-top:12px}
   .preview.show{display:block}
   .preview img{display:block;max-width:100%;max-height:420px;margin:0 auto;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#000}
   .preview .fname{font-size:13px;color:var(--muted);text-align:center;margin-top:6px;word-break:break-all}
+  .preview img{cursor:zoom-in}
+  .preview-thumbs{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  .preview-thumbs figure{margin:0;text-align:center;cursor:zoom-in}
+  .preview-thumbs img{width:110px;height:82px;object-fit:cover;border-radius:8px;border:2px solid var(--ok);display:block}
+  .preview-thumbs figcaption{font-size:12px;color:var(--muted);margin-top:3px;font-weight:700}
+  .lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:9999;align-items:center;justify-content:center;flex-direction:column;padding:14px}
+  .lightbox.show{display:flex}
+  .lightbox img{max-width:100%;max-height:88vh;object-fit:contain;border-radius:8px}
+  .lightbox .fechar{margin-top:12px;background:#fff;color:#111;border:0;border-radius:10px;padding:10px 22px;font-weight:800;cursor:pointer}
   .status{border-radius:10px;padding:11px 13px;font-size:14px;line-height:1.5;margin-top:12px;display:none}
   .status.show{display:block}
   .status.ok{background:var(--ok-bg);color:var(--ink);border:1px solid var(--ok)}
@@ -89,10 +98,10 @@
   .hist-empty{font-size:14px;color:var(--muted)}
   footer{margin-top:22px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.equip-rec{display:none;gap:12px;align-items:center;margin-top:12px;padding:12px;border:2px solid #1a7f37;border-radius:14px;background:var(--surface2)}
+.equip-rec{display:none;gap:12px;align-items:center;margin-top:12px;padding:12px;border:2px solid var(--ok);border-radius:14px;background:var(--surface2)}
 .equip-rec.show{display:flex}
 .equip-rec img{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:10px;padding:4px;flex:0 0 auto}
-.equip-rec .tipo{display:inline-block;background:#1a7f37;color:#fff;font-weight:800;border-radius:999px;padding:3px 10px;margin:4px 0}
+.equip-rec .tipo{display:inline-block;background:#111111;color:#ffffff;box-shadow:inset 0 -3px 0 #ffffff,inset 0 3px 0 #ffffff;font-weight:800;border-radius:999px;padding:3px 10px;margin:4px 0}
 .equip-rec a{font-weight:700}
 </style>
 </head>
@@ -117,10 +126,12 @@
   </div>
 
   <div class="preview" id="previewBox">
-    <img id="previewImg" alt="Foto selecionada" />
+    <img id="previewImg" alt="Foto selecionada — toque para abrir" title="Toque para abrir a foto" />
     <div class="fname" id="previewName"></div>
+    <div class="preview-thumbs" id="previewThumbs"></div>
   </div>
 
+  <div class="lightbox" id="lightbox" role="dialog" aria-label="Foto aberta"><img id="lightboxImg" alt="Foto em tamanho grande" /><button type="button" class="fechar" id="lightboxFechar">Fechar ✕</button></div>
   <progress id="ocrProgress" max="1" value="0"></progress>
   <div class="status" id="ocrStatus" role="status"></div>
   <div class="equip-rec" id="equipReconhecido" role="status"></div>
@@ -148,14 +159,14 @@
 <section class="card" id="sec-wifi">
   <h2>Wi-Fi do cliente</h2>
   <div class="row-btns" style="margin-top:0">
-    <button type="button" class="btn green" id="btnModoInteligente">Wi-Fi inteligente</button>
+    <button type="button" class="btn destaque" id="btnModoInteligente">Wi-Fi inteligente</button>
     <button type="button" class="btn" id="btnModoSeparado">2.4 e 5 separados</button>
   </div>
-  <div class="grid" id="clienteUnico">
-    <label class="field"><span>Rede do cliente (nome único)</span><input type="text" id="c_ssidUnico" autocomplete="off"></label>
+  <div class="grid" id="clienteUnico" style="margin-top:20px">
+    <label class="field"><span>Rede do cliente</span><input type="text" id="c_ssidUnico" autocomplete="off"></label>
     <label class="field"><span>Senha do cliente</span><input type="text" id="c_senhaUnica" autocomplete="off"></label>
   </div>
-  <div class="grid" id="clienteSeparado" style="display:none">
+  <div class="grid" id="clienteSeparado" style="display:none;margin-top:20px">
     <label class="field"><span>Rede do cliente 2.4GHz</span><input type="text" id="c_ssid24" autocomplete="off"></label>
     <label class="field"><span>Senha do cliente 2.4GHz</span><input type="text" id="c_senha24" autocomplete="off"></label>
     <label class="field"><span>Rede do cliente 5GHz</span><input type="text" id="c_ssid5" autocomplete="off"></label>
@@ -170,7 +181,7 @@
   </div>
   <div class="row-btns">
     <button type="button" class="btn" id="btnQrBaixar">Baixar QR (PNG)</button>
-    <button type="button" class="btn green" id="btnQrWhats">Enviar Wi-Fi no WhatsApp</button>
+    <button type="button" class="btn destaque" id="btnQrWhats">Enviar Wi-Fi no WhatsApp</button>
   </div>
   <div class="status" id="qrStatus" role="status"></div>
 </section>
@@ -178,7 +189,7 @@
 <section class="card" id="sec-mapa">
   <h2>Mapa dos equipamentos</h2>
   <div class="row-btns" style="margin-top:0">
-    <button type="button" class="btn green" id="btnMapa">Carregar mapa dos equipamentos</button>
+    <button type="button" class="btn destaque" id="btnMapa">Carregar mapa dos equipamentos</button>
   </div>
   <div id="map" style="margin-top:12px;display:none"></div>
   <div class="status" id="mapaStatus" role="status"></div>
@@ -187,7 +198,7 @@
 <section class="card" id="sec-historico">
   <h2>Histórico geral</h2>
   <div class="row-btns" style="margin-top:0">
-    <button type="button" class="btn green" id="btnHistPlanilha">Carregar histórico da planilha</button>
+    <button type="button" class="btn destaque" id="btnHistPlanilha">Carregar histórico da planilha</button>
     <label class="btn" style="cursor:pointer">Importar<input type="file" id="importFile" class="sr" accept=".json,.csv,application/json,text/csv" /></label>
     <button type="button" class="btn" id="btnExpJson">Exportar JSON</button>
     <button type="button" class="btn" id="btnExpCsv">Exportar CSV</button>
@@ -200,7 +211,7 @@
 </section>
 
 <footer>
-  Criado por: Fernando Sato - Versão 3.4 - 14/12/2026 18:05
+  Criado por: Fernando Sato - Versão 3.5 - 14/12/2026 18:31
 </footer>
 
 </div>
@@ -505,6 +516,11 @@ FIELDS.forEach(function(f){
   if (f.area){ input = document.createElement('textarea'); input.rows = 3; }
   else { input = document.createElement('input'); input.type = 'text'; }
   input.id = 'f_' + f.key; input.autocomplete = 'off';
+  if (f.key === 'nome'){
+    input.autocapitalize = 'characters';
+    input.style.textTransform = 'uppercase';
+    input.addEventListener('input', function(){ this.value = this.value.toUpperCase(); });
+  }
   if (f.fixed){ input.value = f.fixed; input.readOnly = true; }
   lab.appendChild(span);
   if (f.copy){
@@ -549,6 +565,7 @@ function copiarFallback(valor, ok){
 function getData(){
   var d = {};
   FIELDS.forEach(function(f){ if (f.key !== 'senhaFixa') d[f.key] = $('f_' + f.key).value.trim(); });
+  d.nome = (d.nome || '').toUpperCase();
   d.ip = '192.168.0.1'; // IP fixo do painel — sem campo na tela, mas vai para a planilha/CSV.
   // Wi-Fi do cliente: o que foi configurado para ele, nao o de fabrica.
   // Vai para as colunas novas da aba Configuracao (Code.gs v2.3).
@@ -572,7 +589,7 @@ function setClienteWifi(d){
 function setData(d){
   FIELDS.forEach(function(f){
     if (f.fixed){ $('f_' + f.key).value = f.fixed; return; }
-    if (d[f.key] != null) $('f_' + f.key).value = d[f.key];
+    if (d[f.key] != null) $('f_' + f.key).value = f.key === 'nome' ? String(d[f.key]).toUpperCase() : d[f.key];
   });
   // Guarda: usuario do painel vazio se vier a senha fixa por engano.
   if ($('f_usuarioPainel').value === 'Claro_123456789') $('f_usuarioPainel').value = '';
@@ -626,9 +643,31 @@ function clearPhoto(){
   fotoOS = null;
   dadosOS = null;
   ultimasFotos = [];
+  $('previewThumbs').innerHTML = '';
   $('previewImg').removeAttribute('src');
   $('previewBox').classList.remove('show');
   $('fileInput').value = '';
+}
+function abrirFoto(url){
+  if (!url) return;
+  $('lightboxImg').src = url;
+  $('lightbox').classList.add('show');
+}
+function fecharFoto(){ $('lightbox').classList.remove('show'); $('lightboxImg').removeAttribute('src'); }
+$('previewImg').addEventListener('click', function(){ abrirFoto(this.src); });
+$('lightbox').addEventListener('click', fecharFoto);
+$('lightboxFechar').addEventListener('click', fecharFoto);
+function mostrarMiniaturas(itens){
+  var box = $('previewThumbs'); box.innerHTML = '';
+  (itens || []).forEach(function(item, idx){
+    var fig = document.createElement('figure');
+    var img = document.createElement('img'); img.src = item.url; img.alt = 'Foto ' + (idx + 1);
+    var cap = document.createElement('figcaption');
+    cap.textContent = 'Foto ' + (idx + 1) + (item.tipo === 'os' ? ' — O.S' : item.tipo === 'etiqueta' ? ' — etiqueta' : '') + ' · toque p/ abrir';
+    fig.appendChild(img); fig.appendChild(cap);
+    fig.addEventListener('click', function(){ abrirFoto(item.url); });
+    box.appendChild(fig);
+  });
 }
 $('btnLimparFoto').addEventListener('click', function(){
   clearPhoto();
@@ -706,7 +745,8 @@ $('fileInput').addEventListener('change', function(){
     return fileToDataUrl(file).then(function(url){ return {url:url, nome:file.name}; });
   })).then(function(itens){
     ultimasFotos = itens;
-    setPreview(itens[itens.length - 1].url, itens.map(function(i){ return i.nome; }).join(' + '));
+    setPreview(itens[itens.length - 1].url, itens.map(function(i){ return i.nome; }).join(' + ') + ' — toque na foto para abrir');
+    mostrarMiniaturas(itens);
     rodarOCRLote(itens);
   }).catch(function(){ showStatus('ocrStatus','err','Não consegui abrir essa foto. Tente outra.'); });
 });
@@ -869,7 +909,7 @@ function resumoLote(itens){
   if (tipos.filter(function(t){ return t === 'os'; }).length > 1) linhas.push('As duas fotos são da O.S — ficou a última lida. Carregue a foto da etiqueta para completar.');
   if (tipos.filter(function(t){ return t === 'etiqueta'; }).length > 1) linhas.push('As duas fotos são da etiqueta — ficou a última lida. Carregue a foto da O.S para completar.');
   if (tipos.indexOf('os') >= 0 && tipos.indexOf('etiqueta') >= 0 && !problema){
-    linhas.push('Confira os dados abaixo e toque em <b>Enviar</b> — vão as duas, cada uma para sua aba.');
+    linhas.push('Arquivando automaticamente as duas, cada uma para sua aba…');
   }
   showStatus('ocrStatus', !reconhecidas ? 'err' : (problema ? 'warn' : 'ok'), linhas.join('<br>'));
 }
@@ -924,8 +964,31 @@ function rodarOCRLote(itens){
       var rotulo = item.tipo === 'os' ? 'O.S' : (item.tipo === 'etiqueta' ? 'etiqueta' : 'não reconhecida');
       return '--- Foto ' + (idx + 1) + ' (' + rotulo + ') ---\n' + item.texto;
     }).join('\n\n');
+    mostrarMiniaturas(lidos);
     if (lidos.length > 1) resumoLote(lidos);
+    arquivarAutomatico(lidos);
   });
+}
+
+// Depois de ler as fotos, arquiva sozinho: manda para a planilha
+// (O.S e/ou Configuracao) e grava no historico, sem tocar em Enviar.
+// So arquiva a Configuracao se nao faltar campo crucial e houver
+// nome ou contrato; espera o GPS terminar (ate 8s) para nao perder
+// a localizacao. Wi-Fi do cliente preenchido depois: tocar em Enviar.
+function arquivarAutomatico(lidos){
+  var temOS = lidos.some(function(i){ return i.tipo === 'os' && !i.erro; });
+  var et = null;
+  lidos.forEach(function(i){ if (i.tipo === 'etiqueta' && !i.erro) et = i; });
+  var d = getData();
+  var cfgOk = et && et.resultado && !et.resultado.faltando.length && (d.nome || d.contrato);
+  if (!temOS && !cfgOk) return;
+  var espera = 0;
+  (function aguardarGPS(){
+    if (typeof gpsCapturando !== 'undefined' && gpsCapturando && espera < 8000){
+      espera += 400; setTimeout(aguardarGPS, 400); return;
+    }
+    enviarDados();
+  })();
 }
 
 $('btnReparse').addEventListener('click', function(){
@@ -1700,8 +1763,8 @@ function setClienteModo(modo){
   $('clienteUnico').style.display = modo === 'inteligente' ? '' : 'none';
   $('clienteSeparado').style.display = modo === 'separado' ? '' : 'none';
   $('rowClienteIgual').style.display = modo === 'separado' ? '' : 'none';
-  $('btnModoInteligente').className = 'btn' + (modo === 'inteligente' ? ' green' : '');
-  $('btnModoSeparado').className = 'btn' + (modo === 'separado' ? ' green' : '');
+  $('btnModoInteligente').className = 'btn' + (modo === 'inteligente' ? ' destaque' : '');
+  $('btnModoSeparado').className = 'btn' + (modo === 'separado' ? ' destaque' : '');
   gerarQR();
 }
 function sincronizarUnico(){
@@ -1973,9 +2036,10 @@ function renderHist(){
     var d = rec.dados;
     var hora = d.inicioFim || d.intervaloTempo || '';
     var div = document.createElement('div'); div.className = 'hist-item';
-    var html = '<b>' + esc(d.modelo || d.nome || 'Sem modelo') + '</b><br>' +
-      '<span class="meta">CM MAC ' + esc(d.cmMac || '—') + ' · Contrato ' + esc(d.contrato || '—') + ' · ' + esc(d.nome || '') + '<br>' +
-      esc(d.fabricante || '') + (d.tipoEquipamento ? ' · ' + esc(d.tipoEquipamento) : '') + ' ' + esc(d.ssid24 || '') + (rec.quando ? '<br>Arquivado em ' + esc(rec.quando.toLocaleString('pt-BR')) : '') + '</span>';
+    var html = '<b>' + esc((d.nome || 'Sem nome').toUpperCase()) + '</b><br>' +
+      '<span class="meta">Contrato ' + esc(d.contrato || '—') +
+      (rec.quando ? '<br>' + esc(rec.quando.toLocaleString('pt-BR')) : '') +
+      '<br>Login ' + esc(d.usuarioPainel || '—') + '</span>';
     div.innerHTML = html;
     var row = document.createElement('div'); row.className = 'row-btns';
     var btn = document.createElement('button');
