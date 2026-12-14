@@ -94,11 +94,12 @@
   details.cfg p{font-size:13.5px;color:var(--muted);line-height:1.5}
   details.cfg code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:12.5px;word-break:break-all}
   .hist{margin-top:6px}
-  .hist-item{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;background:var(--surface2);font-size:14px;line-height:1.5}
-  .hist-item .hist-dados{flex:1;min-width:0}
-  .hist-item .hist-acao{flex:0 0 auto;margin-left:auto}
-  .hist-item b{font-size:15px}
-  .hist-item .meta{color:var(--muted);font-size:13px}
+  .hist-item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;background:var(--surface2)}
+  .hist-topo{display:flex;align-items:center;gap:8px}
+  .hist-topo b{flex:1;min-width:0;font-size:14px;line-height:1.25}
+  .hist-topo .btn{flex:0 0 auto;padding:5px 10px;font-size:13px;border-radius:8px}
+  .hist-grade{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:5px;font-size:12.5px;line-height:1.4;color:var(--text);word-break:break-all}
+  .hist-grade span{color:var(--muted)}
   .hist-empty{font-size:14px;color:var(--muted)}
   footer{margin-top:22px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -219,7 +220,7 @@
 </section>
 
 <footer>
-  Fernando Sato - Versão 3.8 - 14/12/2026 19:17
+  Fernando Sato - Versão 3.9 - 14/12/2026 19:29
 </footer>
 
 </div>
@@ -677,6 +678,11 @@ function abrirFoto(url){
     $('lightbox').classList.add('show');
   }
 }
+function abrirPopupFoto(url){
+  if (!url) return;
+  $('lightboxImg').src = url;
+  $('lightbox').classList.add('show');
+}
 function fecharFoto(){ $('lightbox').classList.remove('show'); $('lightboxImg').removeAttribute('src'); }
 $('previewImg').addEventListener('click', function(){ abrirFoto(this.src); });
 $('lightbox').addEventListener('click', fecharFoto);
@@ -876,7 +882,7 @@ function mostrarEquipamento(rec){
     (rec.noCatalogo ? '' : '<br>Modelo fora do catálogo de fabricantes — tipo pelos sinais da etiqueta.') +
     '</div>';
   var ef = $('equipFoto');
-  if (ef) ef.addEventListener('click', function(){ abrirFoto(rec.foto); });
+  if (ef) ef.addEventListener('click', function(){ abrirPopupFoto(rec.foto); });
 }
 
 function aplicarEtiqueta(texto, silencioso){
@@ -2070,14 +2076,15 @@ function renderHist(){
     var d = rec.dados;
     var hora = d.inicioFim || d.intervaloTempo || '';
     var div = document.createElement('div'); div.className = 'hist-item';
-    var html = '<b>' + esc((d.nome || 'Sem nome').toUpperCase()) + '</b><br>' +
-      '<span class="meta">Contrato ' + esc(d.contrato || '—') +
-      (rec.quando ? '<br>' + esc(rec.quando.toLocaleString('pt-BR')) : '') +
-      '<br>Login ' + esc(d.usuarioPainel || '—') +
-      '<br>Senha painel ' + esc(d.senhaPainel || '—') +
-      '<br>Senha Wi-Fi ' + esc(d.senhaWifi24 || '—') + '</span>';
-    div.innerHTML = '<div class="hist-dados">' + html + '</div>';
-    var row = document.createElement('div'); row.className = 'hist-acao';
+    var html = '<div class="hist-grade">' +
+      '<div><span>Contrato</span> ' + esc(d.contrato || '—') + '</div>' +
+      '<div><span>Data</span> ' + esc(rec.quando ? rec.quando.toLocaleString('pt-BR') : '—') + '</div>' +
+      '<div><span>Login</span> ' + esc(d.usuarioPainel || '—') + '</div>' +
+      '<div><span>Senha painel</span> ' + esc(d.senhaPainel || '—') + '</div>' +
+      '<div><span>Senha Wi-Fi</span> ' + esc(d.senhaWifi24 || '—') + '</div>' +
+      '</div>';
+    div.innerHTML = '<div class="hist-topo"><b>' + esc((d.nome || 'Sem nome').toUpperCase()) + '</b></div>' + html;
+    var row = div.querySelector('.hist-topo');
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'btn'; btn.textContent = '📂 Carregar';
     btn.addEventListener('click', function(){
