@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Endereço no Mapa</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --fundo: #101012;
+    --cartao: #1b1b1f;
+    --cartao2: #232329;
+    --borda: #3a3a42;
+    --texto: #f5f5f7;
+    --fraco: #b9b9c2;
+    --vermelho: #e30613;
+    --vermelho-escuro: #b0050f;
+  }
+  html { background: var(--fundo); }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 14px 10px; }
+  h1 { font-size: 1.55rem; margin: 2px 0 14px; letter-spacing: .2px; }
+  h1 .pin { filter: drop-shadow(0 2px 6px rgba(227,6,19,.55)); }
+  .botao-foto {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; min-height: 60px; padding: 14px 16px;
+    background: var(--vermelho); color: #fff; border: 0; border-radius: 14px;
+    font-size: 1.12rem; font-weight: 700; cursor: pointer; text-align: center;
+    box-shadow: 0 6px 18px rgba(227,6,19,.35);
+  }
+  .botao-foto:active { background: var(--vermelho-escuro); }
+  input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  #previa-caixa { display: none; margin-top: 14px; }
+  #previa {
+    width: 100%; max-height: 340px; object-fit: contain; display: block;
+    background: #000; border: 2px solid var(--borda); border-radius: 14px; cursor: zoom-in;
+  }
+  .linha-botoes { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .linha-botoes > * { flex: 1 1 150px; }
+  button, a.botao {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 52px; padding: 12px 14px; border-radius: 12px;
+    border: 2px solid var(--borda); background: var(--cartao2); color: var(--texto);
+    font-size: 1rem; font-weight: 650; cursor: pointer; text-decoration: none; text-align: center;
+    font-family: inherit;
+  }
+  button:active, a.botao:active { border-color: var(--vermelho); }
+  button:disabled { opacity: .55; cursor: wait; }
+  a.botao.principal { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+  #status {
+    display: none; margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+    background: var(--cartao); border: 1.5px solid var(--borda);
+    font-size: .98rem; line-height: 1.45;
+  }
+  #status.erro { border-color: var(--vermelho); }
+  #progresso-caixa { display: none; margin-top: 10px; }
+  #progresso-trilho { height: 14px; border-radius: 999px; background: var(--cartao2); overflow: hidden; border: 1px solid var(--borda); }
+  #progresso { height: 100%; width: 0%; background: var(--vermelho); border-radius: 999px; transition: width .25s ease; }
+  #progresso-texto { margin-top: 6px; color: var(--fraco); font-size: .92rem; text-align: center; }
+  .cartao {
+    margin-top: 16px; padding: 14px; border-radius: 16px;
+    background: var(--cartao); border: 1.5px solid var(--borda);
+  }
+  label.rotulo { display: block; font-weight: 700; margin: 0 0 8px; font-size: 1rem; }
+  textarea, input[type="text"] {
+    width: 100%; background: #0c0c0e; color: var(--texto);
+    border: 2px solid var(--borda); border-radius: 12px;
+    padding: 12px; font-size: 1.08rem; font-family: inherit; line-height: 1.45;
+  }
+  textarea { min-height: 104px; resize: vertical; text-transform: uppercase; }
+  textarea:focus, input[type="text"]:focus { outline: none; border-color: var(--vermelho); }
+  .dois-campos { display: flex; gap: 12px; margin-top: 14px; }
+  .dois-campos > div { flex: 1 1 0; min-width: 0; }
+  .dois-campos > div:first-child { flex-grow: .72; }
+  .dois-campos > div:last-child { flex-grow: 1.55; }
+  .dois-campos input { font-size: .95rem; padding: 12px 10px; }
+  #mapa-caixa { margin-top: 16px; }
+  #mapa {
+    width: 100%; height: 400px; border: 2px solid var(--borda);
+    border-radius: 16px; display: block; background: var(--cartao2);
+  }
+  #mapa-aviso {
+    height: 400px; border: 2px dashed var(--borda); border-radius: 16px;
+    background: var(--cartao2); color: var(--fraco);
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; font-size: 1.08rem; line-height: 1.5;
+  }
+  @media (min-width: 700px) { #mapa, #mapa-aviso { height: 480px; } }
+  #mapa-fonte { color: var(--fraco); font-size: .9rem; margin: 8px 2px 0; line-height: 1.4; }
+  .acoes { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  @media (min-width: 620px) { .acoes { flex-direction: row; } .acoes > * { flex: 1 1 0; } }
+  details { margin-top: 16px; background: var(--cartao); border: 1.5px solid var(--borda); border-radius: 14px; padding: 4px 14px; }
+  summary { min-height: 48px; display: flex; align-items: center; font-weight: 650; cursor: pointer; }
+  #texto-lido {
+    white-space: pre-wrap; word-break: break-word; color: var(--fraco);
+    font-size: .92rem; line-height: 1.5; margin: 0 0 14px; max-height: 320px; overflow: auto;
+  }
+  footer { text-align: center; color: var(--fraco); font-size: .85rem; padding: 20px 10px 14px; }
+  #foto-cheia {
+    display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.94);
+    align-items: center; justify-content: center; padding: 14px;
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #foto-cheia.aberta { display: flex; }
+  #foto-cheia img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; }
+  #fechar-foto {
+    position: absolute; top: 14px; right: 14px; min-width: 52px; min-height: 52px;
+    border-radius: 999px; font-size: 1.25rem; background: var(--vermelho); border-color: var(--vermelho); color: #fff;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="pin">📍</span> Endereço no Mapa</h1>
+
+  <label class="botao-foto" for="foto">🖼️ Carregar foto da galeria</label>
+  <input type="file" id="foto" accept="image/*">
+
+  <div id="previa-caixa">
+    <img id="previa" alt="Foto carregada da galeria. Toque para abrir em tela cheia.">
+    <div class="linha-botoes">
+      <button type="button" id="ler-de-novo">🔁 Ler de novo</button>
+      <button type="button" id="abrir-foto">🔍 Abrir foto</button>
+    </div>
+  </div>
+
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="progresso-caixa">
+    <div id="progresso-trilho"><div id="progresso"></div></div>
+    <div id="progresso-texto">Lendo a foto… 0%</div>
+  </div>
+
+  <section class="cartao" aria-label="Dados reconhecidos">
+    <label class="rotulo" for="endereco">🏠 Endereço reconhecido</label>
+    <textarea id="endereco" rows="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Carregue a foto ou digite o endereço aqui"></textarea>
+
+    <div class="dois-campos">
+      <div>
+        <label class="rotulo" for="node">📡 Node</label>
+        <input type="text" id="node" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </div>
+      <div>
+        <label class="rotulo" for="coordenadas">🧭 Coordenadas</label>
+        <input type="text" id="coordenadas" autocomplete="off" inputmode="decimal" spellcheck="false">
+      </div>
+    </div>
+  </section>
+
+  <section id="mapa-caixa" aria-label="Mapa">
+    <div id="mapa-aviso">🗺️ Carregue a foto ou digite o endereço<br>para ver o mapa aqui.</div>
+    <iframe id="mapa" title="Mapa do Google Maps no endereço" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen style="display:none"></iframe>
+    <p id="mapa-fonte">🗺️ Carregue a foto ou digite o endereço para ver o mapa aqui.</p>
+  </section>
+
+  <nav class="acoes" aria-label="Ações do endereço">
+    <a class="botao principal" id="como-chegar" target="_blank" rel="noopener"
+       href="#">🧭 Como chegar (Google Maps)</a>
+    <a class="botao" id="waze" target="_blank" rel="noopener"
+       href="#">🚗 Abrir no Waze</a>
+    <button type="button" id="copiar">📋 Copiar endereço</button>
+  </nav>
+
+  <details id="detalhes-texto">
+    <summary>🔎 Ver texto lido da foto</summary>
+    <pre id="texto-lido">Nenhuma foto lida ainda nesta abertura da página. Carregue uma foto da galeria para ver aqui o texto reconhecido.</pre>
+  </details>
+
+  <footer>Endereço no Mapa • Versão 1.1 — 15/12/2026 09:47</footer>
+</main>
+
+<div id="foto-cheia" role="dialog" aria-label="Foto em tela cheia">
+  <img id="foto-cheia-img" alt="Foto carregada em tela cheia">
+  <button type="button" id="fechar-foto" aria-label="Fechar foto">✕</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var entradaFoto = document.getElementById("foto");
+  var previaCaixa = document.getElementById("previa-caixa");
+  var previa = document.getElementById("previa");
+  var statusCaixa = document.getElementById("status");
+  var progressoCaixa = document.getElementById("progresso-caixa");
+  var progresso = document.getElementById("progresso");
+  var progressoTexto = document.getElementById("progresso-texto");
+  var campoEndereco = document.getElementById("endereco");
+  var campoNode = document.getElementById("node");
+  var campoCoordenadas = document.getElementById("coordenadas");
+  var mapa = document.getElementById("mapa");
+  var mapaAviso = document.getElementById("mapa-aviso");
+  var mapaFonte = document.getElementById("mapa-fonte");
+  var linkChegar = document.getElementById("como-chegar");
+  var linkWaze = document.getElementById("waze");
+  var botaoCopiar = document.getElementById("copiar");
+  var botaoLerDeNovo = document.getElementById("ler-de-novo");
+  var botaoAbrirFoto = document.getElementById("abrir-foto");
+  var textoLido = document.getElementById("texto-lido");
+  var fotoCheia = document.getElementById("foto-cheia");
+  var fotoCheiaImg = document.getElementById("foto-cheia-img");
+
+  var arquivoAtual = null;
+  var urlAtual = null;
+  var lendo = false;
+  // "coordenadas" = pino exato da foto; "endereco" = busca pelo texto do campo.
+  var modoMapa = "endereco";
+  var temporizadorMapa = null;
+
+  /* ---------- utilidades ---------- */
+
+  function mostrarStatus(mensagem, ehErro) {
+    statusCaixa.textContent = mensagem;
+    statusCaixa.className = ehErro ? "erro" : "";
+    statusCaixa.style.display = mensagem ? "block" : "none";
+  }
+
+  function mostrarProgresso(percentual, rotulo) {
+    progressoCaixa.style.display = "block";
+    var p = Math.max(0, Math.min(100, Math.round(percentual || 0)));
+    progresso.style.width = p + "%";
+    progressoTexto.textContent = (rotulo || "Lendo a foto…") + " " + p + "%";
+  }
+
+  function esconderProgresso() {
+    progressoCaixa.style.display = "none";
+    progresso.style.width = "0%";
+  }
+
+  function enderecoTexto() {
+    return campoEndereco.value.replace(/\s+/g, " ").trim().toUpperCase();
+  }
+
+  // Aceita "latitude, longitude" com ponto ou vírgula decimal.
+  function analisarCoordenadasDigitadas(texto) {
+    if (!texto) return null;
+    var achados = String(texto).match(/-?\d{1,3}[.,]\d+/g);
+    if (!achados || achados.length < 2) return null;
+    var lat = parseFloat(achados[0].replace(",", "."));
+    var lng = parseFloat(achados[1].replace(",", "."));
+    if (isNaN(lat) || isNaN(lng)) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { lat: lat, lng: lng };
+  }
+
+  function destinoAtual() {
+    var coords = analisarCoordenadasDigitadas(campoCoordenadas.value);
+    if (modoMapa === "coordenadas" && coords) {
+      return { tipo: "coordenadas", valor: coords.lat + "," + coords.lng, coords: coords };
+    }
+    var endereco = enderecoTexto();
+    if (endereco) return { tipo: "endereco", valor: endereco, coords: coords };
+    if (coords) return { tipo: "coordenadas", valor: coords.lat + "," + coords.lng, coords: coords };
+    return null;
+  }
+
+  function atualizarMapaELinks() {
+    var destino = destinoAtual();
+    if (!destino) {
+      mapa.style.display = "none";
+      mapa.removeAttribute("src");
+      mapaAviso.style.display = "flex";
+      mapaFonte.textContent = "🗺️ Carregue a foto ou digite o endereço para ver o mapa aqui.";
+      linkChegar.href = "#";
+      linkWaze.href = "#";
+      return;
+    }
+    mapaAviso.style.display = "none";
+    mapa.style.display = "block";
+    var q = destino.tipo === "coordenadas" ? destino.valor : encodeURIComponent(destino.valor);
+    var novoSrc = "https://www.google.com/maps?q=" + q + "&z=17&output=embed";
+    if (mapa.getAttribute("src") !== novoSrc) mapa.setAttribute("src", novoSrc);
+
+    if (destino.tipo === "coordenadas") {
+      mapaFonte.textContent = "📍 Mapa usando as coordenadas (pino exato): " + destino.valor.replace(",", ", ") + ".";
+    } else {
+      mapaFonte.textContent = "🏠 Mapa usando o endereço digitado: " + destino.valor + ".";
+    }
+
+    linkChegar.href = "https://www.google.com/maps/dir/?api=1&destination=" +
+      (destino.tipo === "coordenadas" ? destino.valor : encodeURIComponent(destino.valor));
+
+    if (destino.coords && (modoMapa === "coordenadas" || !enderecoTexto())) {
+      linkWaze.href = "https://waze.com/ul?ll=" + destino.coords.lat + "," + destino.coords.lng + "&navigate=yes";
+    } else {
+      linkWaze.href = "https://waze.com/ul?q=" + encodeURIComponent(enderecoTexto()) + "&navigate=yes";
+    }
+  }
+
+  function agendarAtualizacaoMapa() {
+    clearTimeout(temporizadorMapa);
+    temporizadorMapa = setTimeout(atualizarMapaELinks, 700);
+  }
+
+  /* ---------- parser do texto do OCR ---------- */
+  // PARSER-INICIO
+  function semAcentos(texto) {
+    return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function limparLinha(linha) {
+    return String(linha || "").replace(/\s+/g, " ").trim();
+  }
+
+  function formatarCep(texto) {
+    return String(texto || "").replace(/\b(\d{5})[-\s]?(\d{3})\b/g, "$1-$2");
+  }
+
+  function ehRotuloDeParada(linhaNorm) {
+    return /^(node|coordenada|referencias|cliente nao informou|endereco)\b/.test(linhaNorm);
+  }
+
+  function montarEndereco(linhasBrutas) {
+    var linhas = [];
+    linhasBrutas.forEach(function (linha) {
+      var limpa = formatarCep(limparLinha(linha)).toUpperCase();
+      if (!limpa) return;
+      if (limpa === "BR" || limpa === "BRASIL") return;
+      linhas.push(limpa);
+    });
+    // Tira linhas repetidas seguidas (OCR às vezes duplica).
+    linhas = linhas.filter(function (linha, i) { return i === 0 || linha !== linhas[i - 1]; });
+    if (!linhas.length) return "";
+    var texto = linhas.join("\n");
+    if (!/[A-Z]/.test(texto)) return "";
+    return texto;
+  }
+
+  function extrairEndereco(linhas) {
+    var normas = linhas.map(function (l) { return semAcentos(l).toLowerCase(); });
+
+    // 1) Bloco após o último rótulo "Endereço" sozinho na linha.
+    var indiceRotulo = -1;
+    normas.forEach(function (norma, i) {
+      if (/^endereco[:.]?$/.test(norma)) indiceRotulo = i;
+    });
+    if (indiceRotulo >= 0) {
+      var bloco = [];
+      for (var i = indiceRotulo + 1; i < linhas.length && bloco.length < 5; i++) {
+        var norma = normas[i];
+        if (ehRotuloDeParada(norma)) break;
+        if (/^cliente\b/.test(norma)) break;
+        bloco.push(linhas[i]);
+        if (/\b\d{5}[-\s]?\d{3}\b/.test(linhas[i])) break; // para no CEP
+      }
+      var doBloco = montarEndereco(bloco);
+      if (doBloco && /\d/.test(doBloco)) return doBloco;
+    }
+
+    // 2) Reserva: linhas em volta do CEP (até 2 antes + o CEP).
+    for (var j = 0; j < linhas.length; j++) {
+      if (/\b\d{5}[-\s]?\d{3}\b/.test(linhas[j]) && !/coordenada/.test(normas[j])) {
+        var volta = [];
+        for (var k = Math.max(0, j - 2); k <= j; k++) {
+          if (ehRotuloDeParada(normas[k])) continue;
+          if (/^cliente\b/.test(normas[k])) continue;
+          volta.push(linhas[k]);
+        }
+        var doCep = montarEndereco(volta);
+        if (doCep && /[A-Z]/.test(doCep)) return doCep;
+      }
+    }
+
+    // 3) Última reserva: linha com ", número -" (rua, número - bairro).
+    for (var m = 0; m < linhas.length; m++) {
+      if (/,\s*\d+\s*-/.test(linhas[m]) && /[A-Za-z]/.test(linhas[m])) {
+        var trecho = [linhas[m]];
+        for (var n = m + 1; n < Math.min(linhas.length, m + 3); n++) {
+          if (ehRotuloDeParada(normas[n])) break;
+          trecho.push(linhas[n]);
+          if (/\b\d{5}[-\s]?\d{3}\b/.test(linhas[n])) break;
+        }
+        var daLinha = montarEndereco(trecho);
+        if (daLinha) return daLinha;
+      }
+    }
+    return "";
+  }
+
+  function extrairNode(linhas) {
+    for (var i = 0; i < linhas.length; i++) {
+      var norma = semAcentos(linhas[i]).toLowerCase();
+      var pos = norma.indexOf("node");
+      if (pos < 0) continue;
+      var resto = limparLinha(linhas[i].slice(pos + 4)).replace(/^[:\-]\s*/, "");
+      var achado = resto.match(/[A-Za-z0-9]{3,}/);
+      if (achado) return achado[0].toUpperCase();
+      // Valor na linha seguinte.
+      for (var j = i + 1; j < Math.min(linhas.length, i + 3); j++) {
+        var candidato = limparLinha(linhas[j]).match(/^[A-Za-z0-9]{3,}$/);
+        if (candidato) return candidato[0].toUpperCase();
+      }
+    }
+    return "";
+  }
+
+  function numeroDecimal(texto) {
+    var achado = String(texto || "").match(/-?\d{1,3}[.,]\d{3,}/);
+    if (!achado) return null;
+    var valor = parseFloat(achado[0].replace(",", "."));
+    return isNaN(valor) ? null : valor;
+  }
+
+  function extrairCoordenadas(linhas, textoBruto) {
+    var lat = null, lng = null;
+    linhas.forEach(function (linha, i) {
+      var norma = semAcentos(linha).toLowerCase();
+      var ehX = /coordenada\s*x/.test(norma);
+      var ehY = /coordenada\s*y/.test(norma);
+      if (!ehX && !ehY) return;
+      var valor = numeroDecimal(linha);
+      if (valor === null && linhas[i + 1]) valor = numeroDecimal(linhas[i + 1]);
+      if (valor === null) return;
+      if (ehX) lng = valor; // Coordenada X = longitude
+      if (ehY) lat = valor; // Coordenada Y = latitude
+    });
+    if (lat !== null && lng !== null) return { lat: lat, lng: lng };
+
+    // Reserva: dois decimais negativos soltos (lat ~-23, lng ~-46).
+    var todos = String(textoBruto || "").match(/-?\d{1,3}[.,]\d{3,}/g) || [];
+    var valores = todos.map(function (t) { return parseFloat(t.replace(",", ".")); })
+      .filter(function (v) { return !isNaN(v); });
+    if (lat === null) {
+      var latCandidata = valores.filter(function (v) { return v >= -35 && v <= 6; })[0];
+      if (latCandidata !== undefined) lat = latCandidata;
+    }
+    if (lng === null) {
+      var lngCandidata = valores.filter(function (v) { return v >= -74 && v < -35; })[0];
+      if (lngCandidata !== undefined) lng = lngCandidata;
+    }
+    if (lat !== null && lng !== null) return { lat: lat, lng: lng };
+    return null;
+  }
+
+  function analisarTextoOcr(textoBruto) {
+    var linhas = String(textoBruto || "").split(/\r?\n/).map(limparLinha).filter(Boolean);
+    return {
+      endereco: extrairEndereco(linhas),
+      node: extrairNode(linhas),
+      coordenadas: extrairCoordenadas(linhas, textoBruto)
+    };
+  }
+  // PARSER-FIM
+
+  /* ---------- preparo da foto + OCR ---------- */
+
+  function prepararFoto(arquivo) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(arquivo);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var larguraAlvo = 1600;
+          var escala = larguraAlvo / img.naturalWidth;
+          if (escala > 3) escala = 3;                 // não esticar demais foto pequena
+          if (img.naturalWidth > 2200) escala = 2200 / img.naturalWidth; // foto enorme: reduz p/ não travar
+          var largura = Math.max(1, Math.round(img.naturalWidth * escala));
+          var altura = Math.max(1, Math.round(img.naturalHeight * escala));
+          var canvas = document.createElement("canvas");
+          canvas.width = largura;
+          canvas.height = altura;
+          var ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, largura, altura);
+          // Tons de cinza + contraste: ajuda o OCR no print da tela.
+          var dados = ctx.getImageData(0, 0, largura, altura);
+          var pixels = dados.data;
+          for (var i = 0; i < pixels.length; i += 4) {
+            var cinza = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+            var contraste = (cinza - 128) * 1.35 + 128;
+            if (contraste < 0) contraste = 0;
+            if (contraste > 255) contraste = 255;
+            pixels[i] = pixels[i + 1] = pixels[i + 2] = contraste;
+          }
+          ctx.putImageData(dados, 0, 0);
+          URL.revokeObjectURL(url);
+          resolve(canvas);
+        } catch (erro) {
+          URL.revokeObjectURL(url);
+          reject(erro);
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("Não consegui abrir essa foto."));
+      };
+      img.src = url;
+    });
+  }
+
+  var rotulosOcr = {
+    "loading tesseract core": "Carregando o leitor de foto…",
+    "initializing tesseract": "Preparando o leitor…",
+    "loading language traineddata": "Baixando o idioma português…",
+    "initializing api": "Preparando a leitura…",
+    "recognizing text": "Lendo a foto…"
+  };
+
+  function aplicarResultado(resultado) {
+    var achouAlgo = false;
+
+    if (resultado.endereco) {
+      campoEndereco.value = resultado.endereco;
+      achouAlgo = true;
+      if (!resultado.coordenadas) {
+        // Endereço novo sem coordenadas: limpa as antigas p/ o pino não ficar no lugar errado.
+        campoCoordenadas.value = "";
+        campoNode.value = resultado.node || "";
+        modoMapa = "endereco";
+      }
+    }
+    if (resultado.node && resultado.coordenadas) campoNode.value = resultado.node;
+    if (resultado.coordenadas) {
+      campoCoordenadas.value = resultado.coordenadas.lat + ", " + resultado.coordenadas.lng;
+      modoMapa = "coordenadas";
+      achouAlgo = true;
+    }
+    atualizarMapaELinks();
+    return achouAlgo;
+  }
+
+  function lerFoto(arquivo) {
+    if (lendo || !arquivo) return;
+    if (typeof Tesseract === "undefined") {
+      mostrarStatus("⚠️ O leitor de foto não carregou (pode ser falta de internet). Confira a conexão e toque em “🔁 Ler de novo”, ou digite o endereço no campo abaixo — o mapa acompanha o que você digitar.", true);
+      return;
+    }
+    lendo = true;
+    botaoLerDeNovo.disabled = true;
+    mostrarStatus("🔎 Lendo a foto…", false);
+    mostrarProgresso(2, "Preparando a foto…");
+
+    prepararFoto(arquivo).then(function (canvas) {
+      return Tesseract.recognize(canvas, "por", {
+        logger: function (m) {
+          var rotulo = rotulosOcr[m.status] || "Lendo a foto…";
+          mostrarProgresso((m.progress || 0) * 100, rotulo);
+        }
+      });
+    }).then(function (resultadoOcr) {
+      var texto = (resultadoOcr && resultadoOcr.data && resultadoOcr.data.text) || "";
+      textoLido.textContent = texto.trim() || "(nenhum texto foi reconhecido nesta foto)";
+      var dados = analisarTextoOcr(texto);
+      var achou = aplicarResultado(dados);
+      if (dados.endereco && dados.coordenadas) {
+        mostrarStatus("✅ Endereço e coordenadas reconhecidos! Confira os campos e o mapa abaixo.", false);
+      } else if (dados.endereco) {
+        mostrarStatus("✅ Endereço reconhecido! Não achei as coordenadas na foto, então o mapa está usando o endereço.", false);
+      } else if (dados.coordenadas) {
+        mostrarStatus("📍 Achei as coordenadas da foto e o mapa já está no pino. Não reconheci o endereço — confira em “Ver texto lido da foto” ou digite no campo.", false);
+      } else if (!achou) {
+        mostrarStatus("⚠️ Não consegui reconhecer o endereço nesta foto. Mantive o que já estava nos campos — veja o “texto lido da foto” abaixo ou digite o endereço manualmente; o mapa acompanha a digitação.", true);
+        document.getElementById("detalhes-texto").open = true;
+      }
+    }).catch(function () {
+      mostrarStatus("⚠️ A leitura da foto falhou (pode ser falta de internet para baixar o leitor). Mantive o que já estava nos campos — tente “🔁 Ler de novo” ou digite o endereço manualmente.", true);
+    }).then(function () {
+      lendo = false;
+      botaoLerDeNovo.disabled = false;
+      esconderProgresso();
+    });
+  }
+
+  /* ---------- eventos ---------- */
+
+  entradaFoto.addEventListener("change", function () {
+    var arquivo = entradaFoto.files && entradaFoto.files[0];
+    entradaFoto.value = ""; // permite escolher a mesma foto de novo depois
+    if (!arquivo) return;
+    arquivoAtual = arquivo;
+    if (urlAtual) URL.revokeObjectURL(urlAtual);
+    urlAtual = URL.createObjectURL(arquivo);
+    previa.src = urlAtual;
+    fotoCheiaImg.src = urlAtual;
+    previaCaixa.style.display = "block";
+    lerFoto(arquivo);
+  });
+
+  botaoLerDeNovo.addEventListener("click", function () { lerFoto(arquivoAtual); });
+
+  function abrirFotoCheia() { if (urlAtual) fotoCheia.classList.add("aberta"); }
+  botaoAbrirFoto.addEventListener("click", abrirFotoCheia);
+  previa.addEventListener("click", abrirFotoCheia);
+  fotoCheia.addEventListener("click", function () { fotoCheia.classList.remove("aberta"); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") fotoCheia.classList.remove("aberta");
+  });
+
+  campoEndereco.addEventListener("input", function () {
+    var inicio = campoEndereco.selectionStart;
+    var fim = campoEndereco.selectionEnd;
+    campoEndereco.value = campoEndereco.value.toUpperCase();
+    try { campoEndereco.setSelectionRange(inicio, fim); } catch (e) {}
+    modoMapa = "endereco"; // editou o endereço: mapa segue o endereço
+    agendarAtualizacaoMapa();
+  });
+
+  campoCoordenadas.addEventListener("input", function () {
+    if (analisarCoordenadasDigitadas(campoCoordenadas.value)) modoMapa = "coordenadas";
+    agendarAtualizacaoMapa();
+  });
+
+  campoNode.addEventListener("input", function () {
+    campoNode.value = campoNode.value.toUpperCase();
+  });
+
+  function avisarSemDestino(evento) {
+    if (destinoAtual()) return;
+    evento.preventDefault();
+    mostrarStatus("⚠️ Ainda não há endereço nem coordenadas. Carregue a foto da galeria ou digite o endereço no campo acima primeiro.", true);
+  }
+  linkChegar.addEventListener("click", avisarSemDestino);
+  linkWaze.addEventListener("click", avisarSemDestino);
+
+  botaoCopiar.addEventListener("click", function () {
+    var texto = campoEndereco.value.trim().toUpperCase();
+    if (!texto) {
+      mostrarStatus("⚠️ O campo de endereço está vazio — nada para copiar.", true);
+      return;
+    }
+    function feito() {
+      var original = botaoCopiar.textContent;
+      botaoCopiar.textContent = "✅ Endereço copiado!";
+      mostrarStatus("📋 Endereço copiado: " + texto.replace(/\s+/g, " "), false);
+      setTimeout(function () { botaoCopiar.textContent = original; }, 2200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(feito).catch(function () { copiarReserva(texto, feito); });
+    } else {
+      copiarReserva(texto, feito);
+    }
+  });
+
+  function copiarReserva(texto, feito) {
+    var temporario = document.createElement("textarea");
+    temporario.value = texto;
+    temporario.style.position = "fixed";
+    temporario.style.opacity = "0";
+    document.body.appendChild(temporario);
+    temporario.select();
+    try {
+      document.execCommand("copy");
+      feito();
+    } catch (e) {
+      mostrarStatus("⚠️ Não consegui copiar automaticamente. Segure o dedo no campo de endereço e toque em Copiar.", true);
+    }
+    document.body.removeChild(temporario);
+  }
+
+  atualizarMapaELinks();
+})();
+</script>
+</body>
+</html>
