@@ -38,7 +38,7 @@
     box-shadow: 0 6px 18px rgba(227,6,19,.35);
   }
   .botao-foto:active { background: var(--vermelho-escuro); }
-  input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  input[type="file"] { display: none; }
   #previa-caixa { display: none; margin-top: 14px; }
   #previa {
     width: 100%; max-height: 340px; object-fit: contain; display: block;
@@ -83,6 +83,10 @@
   .dois-campos > div:first-child { flex-grow: .72; }
   .dois-campos > div:last-child { flex-grow: 1.55; }
   .dois-campos input { font-size: .95rem; padding: 12px 10px; }
+  #salvar-drive { margin-top: 14px; font-family: inherit; }
+  #salvar-drive:disabled { opacity: .6; cursor: wait; }
+  #links-drive { display: none; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  #links-drive a.botao { flex: 1 1 30%; min-height: 46px; padding: 10px 8px; font-size: .95rem; }
   #mapa-caixa { margin-top: 16px; }
   #mapa {
     width: 100%; height: 400px; border: 2px solid var(--borda);
@@ -103,6 +107,48 @@
   #texto-lido {
     white-space: pre-wrap; word-break: break-word; color: var(--fraco);
     font-size: .92rem; line-height: 1.5; margin: 0 0 14px; max-height: 320px; overflow: auto;
+  }
+  #historico { margin-top: 16px; }
+  #historico h2 { font-size: 1.25rem; margin: 2px 0 12px; }
+  .grade-exportar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .grade-exportar > * { flex: 1 1 30%; min-height: 50px; padding: 10px 8px; font-size: .97rem; }
+  .grade-exportar > #atualizar-historico { flex-grow: 2.1; }
+  #busca-historico { margin-top: 12px; }
+  #historico-aviso { display: none; margin-top: 10px; color: var(--fraco); font-size: .93rem; line-height: 1.45; }
+  #historico-aviso.erro { color: #ff8a91; }
+  #lista-historico { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .cartao-historico { background: var(--cartao); border: 1.5px solid var(--borda); border-radius: 14px; padding: 12px 14px; }
+  .cartao-historico .hist-endereco { font-weight: 700; line-height: 1.4; word-break: break-word; }
+  .cartao-historico .hist-meta { color: var(--fraco); font-size: .92rem; line-height: 1.55; margin-top: 4px; word-break: break-word; }
+  .cartao-historico .hist-botoes { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .cartao-historico .hist-botoes > * { flex: 1 1 30%; min-height: 46px; padding: 9px 8px; font-size: .95rem; }
+  .cartao-historico .hist-botoes > .hist-excluir { flex: 0 1 64px; }
+  .historico-vazio { color: var(--fraco); text-align: center; padding: 18px 12px; line-height: 1.5;
+    border: 1.5px dashed var(--borda); border-radius: 14px; background: var(--cartao); }
+  #confirmar-exclusao {
+    display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.82);
+    align-items: center; justify-content: center; padding: 18px;
+    padding-bottom: max(18px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #confirmar-exclusao.aberto { display: flex; }
+  #confirmar-exclusao .caixa { background: var(--cartao); border: 1.5px solid var(--borda); border-radius: 16px;
+    padding: 18px; max-width: 430px; width: 100%; }
+  #confirmar-exclusao p { margin: 0 0 16px; line-height: 1.55; font-size: 1.02rem; }
+  #confirmar-exclusao .linha-botoes { margin-top: 0; }
+  #excluir-confirmado { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+  #area-impressao { display: none; }
+  #area-impressao.mostrar { display: block; margin: 16px 14px; background: #fff; color: #111;
+    border-radius: 14px; padding: 16px; overflow-x: auto; }
+  #area-impressao.mostrar h1 { font-size: 1.15rem; margin: 0 0 12px; }
+  #area-impressao.mostrar table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  #area-impressao.mostrar th, #area-impressao.mostrar td { border: 1px solid #bbb; padding: 5px; text-align: left; vertical-align: top; word-break: break-word; }
+  #fechar-impressao { margin-top: 14px; width: 100%; background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+  @media print {
+    main, #foto-cheia, #confirmar-exclusao, #fechar-impressao { display: none !important; }
+    #area-impressao { display: block; color: #000; background: #fff; font-family: Arial, sans-serif; padding: 12px; }
+    #area-impressao h1 { font-size: 18px; }
+    #area-impressao table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    #area-impressao th, #area-impressao td { border: 1px solid #999; padding: 5px; text-align: left; vertical-align: top; word-break: break-word; }
   }
   footer { text-align: center; color: var(--fraco); font-size: .85rem; padding: 20px 10px 14px; }
   #foto-cheia {
@@ -155,6 +201,13 @@
     </div>
   </section>
 
+  <button type="button" class="botao-foto" id="salvar-drive">💾 Salvar no Drive</button>
+  <div id="links-drive">
+    <a class="botao" id="link-foto-drive" target="_blank" rel="noopener" href="#" style="display:none">📷 Abrir foto</a>
+    <a class="botao" id="link-planilha-drive" target="_blank" rel="noopener" href="#" style="display:none">📊 Abrir planilha</a>
+    <a class="botao" id="link-pasta-drive" target="_blank" rel="noopener" href="#" style="display:none">📁 Abrir pasta</a>
+  </div>
+
   <section id="mapa-caixa" aria-label="Mapa">
     <div id="mapa-aviso">🗺️ Carregue a foto ou digite o endereço<br>para ver o mapa aqui.</div>
     <iframe id="mapa" title="Mapa do Google Maps no endereço" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen style="display:none"></iframe>
@@ -174,8 +227,35 @@
     <pre id="texto-lido">Nenhuma foto lida ainda nesta abertura da página. Carregue uma foto da galeria para ver aqui o texto reconhecido.</pre>
   </details>
 
-  <footer>Endereço no Mapa • Versão 1.1 — 15/12/2026 09:47</footer>
+  <section id="historico" aria-label="Histórico de endereços salvos">
+    <h2 id="historico-titulo">🗂️ Histórico (0)</h2>
+    <div class="grade-exportar">
+      <button type="button" id="exportar-pdf">📄 PDF</button>
+      <button type="button" id="exportar-xls">📊 XLS</button>
+      <button type="button" id="exportar-json">🗄️ JSON</button>
+      <button type="button" id="importar-historico">📥 Importar</button>
+      <button type="button" id="atualizar-historico">🔄 Atualizar histórico</button>
+    </div>
+    <input type="file" id="arquivo-importar" accept=".json,.csv,application/json,text/csv">
+    <input type="text" id="busca-historico" autocomplete="off" spellcheck="false" placeholder="🔎 Buscar no histórico (endereço, Node ou CEP)">
+    <div id="historico-aviso" role="status" aria-live="polite"></div>
+    <div id="lista-historico"></div>
+  </section>
+
+  <footer>Endereço no Mapa • Versão 1.2 — 15/12/2026 09:53</footer>
 </main>
+
+<div id="confirmar-exclusao" role="dialog" aria-label="Confirmar exclusão do histórico">
+  <div class="caixa">
+    <p>Excluir do histórico desta página? Na planilha e na pasta do Drive continua arquivado.</p>
+    <div class="linha-botoes">
+      <button type="button" id="excluir-cancelar">Cancelar</button>
+      <button type="button" id="excluir-confirmado">🗑️ Excluir</button>
+    </div>
+  </div>
+</div>
+
+<div id="area-impressao"></div>
 
 <div id="foto-cheia" role="dialog" aria-label="Foto em tela cheia">
   <img id="foto-cheia-img" alt="Foto carregada em tela cheia">
@@ -207,6 +287,18 @@
   var textoLido = document.getElementById("texto-lido");
   var fotoCheia = document.getElementById("foto-cheia");
   var fotoCheiaImg = document.getElementById("foto-cheia-img");
+  var botaoSalvar = document.getElementById("salvar-drive");
+  var linksDrive = document.getElementById("links-drive");
+  var linkFotoDrive = document.getElementById("link-foto-drive");
+  var linkPlanilhaDrive = document.getElementById("link-planilha-drive");
+  var linkPastaDrive = document.getElementById("link-pasta-drive");
+  var historicoTitulo = document.getElementById("historico-titulo");
+  var historicoAviso = document.getElementById("historico-aviso");
+  var listaHistorico = document.getElementById("lista-historico");
+  var buscaHistorico = document.getElementById("busca-historico");
+  var botaoAtualizarHistorico = document.getElementById("atualizar-historico");
+  var arquivoImportar = document.getElementById("arquivo-importar");
+  var confirmarExclusao = document.getElementById("confirmar-exclusao");
 
   var arquivoAtual = null;
   var urlAtual = null;
@@ -214,6 +306,11 @@
   // "coordenadas" = pino exato da foto; "endereco" = busca pelo texto do campo.
   var modoMapa = "endereco";
   var temporizadorMapa = null;
+  // Apps Script do Projeto Claro (mesma implantação das outras páginas).
+  var ENDPOINT_DRIVE = "https://script.google.com/macros/s/AKfycbzSc1Z3R8AcOT25m2CYxnXIKXbflvNzvJwm6Ta8wwLUGNsmExaSrQGT41kG_-OtJcG2/exec";
+  var salvando = false;
+  var scriptConfirmado = false; // true depois que o endereco-status responde endereco:true
+  var ultimaChaveSalva = "";    // evita arquivar a mesma foto duas vezes sozinho
 
   /* ---------- utilidades ---------- */
 
@@ -561,6 +658,9 @@
         mostrarStatus("⚠️ Não consegui reconhecer o endereço nesta foto. Mantive o que já estava nos campos — veja o “texto lido da foto” abaixo ou digite o endereço manualmente; o mapa acompanha a digitação.", true);
         document.getElementById("detalhes-texto").open = true;
       }
+      // Arquivamento automático: reconheceu o endereço, salva no Drive
+      // sozinho (uma vez por foto), sem pedir confirmação.
+      if (dados.endereco) salvarNoDrive(true);
     }).catch(function () {
       mostrarStatus("⚠️ A leitura da foto falhou (pode ser falta de internet para baixar o leitor). Mantive o que já estava nos campos — tente “🔁 Ler de novo” ou digite o endereço manualmente.", true);
     }).then(function () {
@@ -568,6 +668,647 @@
       botaoLerDeNovo.disabled = false;
       esconderProgresso();
     });
+  }
+
+  /* ---------- salvar no Drive (Apps Script v2.6) ---------- */
+
+  function atualizarLinksDrive(dados) {
+    if (!dados) return;
+    if (dados.fotoUrl) { linkFotoDrive.href = dados.fotoUrl; linkFotoDrive.style.display = ""; }
+    if (dados.planilhaUrl) { linkPlanilhaDrive.href = dados.planilhaUrl; linkPlanilhaDrive.style.display = ""; }
+    if (dados.pastaUrl) { linkPastaDrive.href = dados.pastaUrl; linkPastaDrive.style.display = ""; }
+    var algum = linkFotoDrive.style.display !== "none" ||
+      linkPlanilhaDrive.style.display !== "none" || linkPastaDrive.style.display !== "none";
+    linksDrive.style.display = algum ? "flex" : "none";
+  }
+
+  function fetchComTempo(url, opcoes, milissegundos) {
+    if (typeof AbortController === "undefined") return fetch(url, opcoes);
+    var controlador = new AbortController();
+    var relogio = setTimeout(function () { controlador.abort(); }, milissegundos || 60000);
+    var op = opcoes || {};
+    op.signal = controlador.signal;
+    return fetch(url, op).then(function (resposta) {
+      clearTimeout(relogio);
+      return resposta;
+    }, function (erro) {
+      clearTimeout(relogio);
+      throw erro;
+    });
+  }
+
+  // Trava de versão: o script velho (v2.5) não conhece "endereco" e
+  // trataria o envio como O.S. Só envia depois do endereco-status
+  // responder endereco:true. Resultado positivo fica guardado na sessão;
+  // negativo/rede pode tentar de novo pelo botão (ex.: logo após ativar).
+  function verificarScript() {
+    if (scriptConfirmado) return Promise.resolve("ok");
+    return fetchComTempo(ENDPOINT_DRIVE + "?acao=endereco-status", {}, 30000)
+      .then(function (resposta) { return resposta.json(); })
+      .then(function (dados) {
+        if (dados && dados.endereco === true) {
+          scriptConfirmado = true;
+          atualizarLinksDrive(dados);
+          return "ok";
+        }
+        return "velho";
+      })
+      .catch(function () { return "rede"; });
+  }
+
+  // Foto original, no máximo 1600px no maior lado, JPEG 0.85 (leve no 4G).
+  function fotoParaBase64(arquivo) {
+    if (!arquivo) return Promise.resolve("");
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(arquivo);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var maiorLado = Math.max(img.naturalWidth, img.naturalHeight);
+          var escala = maiorLado > 1600 ? 1600 / maiorLado : 1;
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+          var ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL("image/jpeg", 0.85).split(",")[1] || "");
+        } catch (erro) {
+          URL.revokeObjectURL(url);
+          reject(erro);
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("foto"));
+      };
+      img.src = url;
+    });
+  }
+
+  function doisDigitos(n) { return (n < 10 ? "0" : "") + n; }
+
+  function chaveCalculada(endereco, latitude, longitude) {
+    var base = String(endereco || "").replace(/\s+/g, " ").trim().toUpperCase();
+    var coords = (latitude && longitude) ? latitude + "," + longitude : "";
+    return base + "|" + coords;
+  }
+
+  function salvarNoDrive(automatico) {
+    if (salvando) return;
+    var endereco = campoEndereco.value.trim().toUpperCase();
+    var coords = analisarCoordenadasDigitadas(campoCoordenadas.value);
+    if (!endereco && !coords) {
+      if (!automatico) {
+        mostrarStatus("⚠️ Ainda não há endereço nem coordenadas para salvar. Carregue a foto da galeria ou digite o endereço no campo acima primeiro.", true);
+      }
+      return;
+    }
+    var latitude = coords ? String(coords.lat) : "";
+    var longitude = coords ? String(coords.lng) : "";
+    var chave = chaveCalculada(endereco, latitude, longitude);
+    if (automatico && chave === ultimaChaveSalva) return; // mesma foto já arquivada
+
+    var node = campoNode.value.trim().toUpperCase();
+    var cepAchado = endereco.match(/\d{5}-\d{3}/) || endereco.match(/\b(\d{5})\s?(\d{3})\b/);
+    var cep = !cepAchado ? "" : (cepAchado[0].indexOf("-") >= 0 ? cepAchado[0] : cepAchado[1] + "-" + cepAchado[2]);
+    var enderecoLinha = endereco.replace(/\s+/g, " ").trim();
+    var linkMapa = "https://www.google.com/maps?q=" +
+      (coords ? latitude + "," + longitude : encodeURIComponent(enderecoLinha));
+    var agora = new Date();
+    var fotoNome = "END_" + agora.getFullYear() + "-" + doisDigitos(agora.getMonth() + 1) + "-" +
+      doisDigitos(agora.getDate()) + "_" + doisDigitos(agora.getHours()) + doisDigitos(agora.getMinutes()) +
+      "_" + (node.replace(/[^A-Z0-9]/g, "") || "sem-node") + ".jpg";
+    var fotoEnviada = false;
+
+    salvando = true;
+    botaoSalvar.disabled = true;
+    mostrarStatus("💾 Salvando no Drive…", false);
+
+    verificarScript().then(function (resultado) {
+      if (resultado === "velho") {
+        mostrarStatus("⚠️ Falta ativar o salvamento: cole o Code.gs v2.6 no Apps Script, rode configurar e implante nova versão na mesma implantação. Nada foi enviado.", true);
+        throw { avisoMostrado: true };
+      }
+      if (resultado === "rede") {
+        mostrarStatus("⚠️ Não consegui falar com o Drive agora (pode ser a internet). Nada foi enviado — toque em “💾 Salvar no Drive” para tentar de novo.", true);
+        throw { avisoMostrado: true };
+      }
+      return fotoParaBase64(arquivoAtual);
+    }).then(function (fotoBase64) {
+      fotoEnviada = !!fotoBase64;
+      var pacote = {
+        tipo: "endereco",
+        endereco: endereco,
+        cep: cep,
+        node: node,
+        latitude: latitude,
+        longitude: longitude,
+        linkMapa: linkMapa,
+        fotoBase64: fotoBase64,
+        fotoTipo: "image/jpeg",
+        fotoNome: fotoEnviada ? fotoNome : "",
+        chave: chave
+      };
+      return fetchComTempo(ENDPOINT_DRIVE, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(pacote)
+      }, 90000);
+    }).then(function (resposta) { return resposta.json(); })
+    .then(function (dados) {
+      if (!dados || dados.ok !== true) throw new Error("resposta");
+      ultimaChaveSalva = chave;
+      atualizarLinksDrive(dados);
+      adicionarAoHistorico({
+        dataEnvio: new Date().toISOString(),
+        endereco: endereco, cep: cep, node: node,
+        latitude: latitude, longitude: longitude,
+        linkMapa: linkMapa,
+        arquivoFoto: fotoEnviada ? fotoNome : "",
+        linkFoto: dados.fotoUrl || "",
+        chave: chave
+      });
+      var temFoto = fotoEnviada || !!dados.fotoUrl;
+      if (dados.atualizado) {
+        mostrarStatus(temFoto
+          ? "✅ Atualizado no Drive — foto na pasta Endereços e linha na planilha Endereços."
+          : "✅ Atualizado no Drive — linha na planilha Endereços (sem foto).", false);
+      } else {
+        mostrarStatus(temFoto
+          ? "✅ Salvo no Drive — foto na pasta Endereços e linha na planilha Endereços."
+          : "✅ Salvo no Drive — linha na planilha Endereços (sem foto).", false);
+      }
+    }).catch(function (erro) {
+      if (erro && erro.avisoMostrado) return;
+      mostrarStatus("⚠️ Não consegui salvar no Drive agora (pode ser a internet). Toque em “💾 Salvar no Drive” para tentar de novo.", true);
+    }).then(function () {
+      salvando = false;
+      botaoSalvar.disabled = false;
+    });
+  }
+
+  /* ---------- histórico (aparelho + planilha) ---------- */
+
+  var CHAVE_HISTORICO = "endereco_mapa_historico_v1";
+  var CHAVE_EXCLUIDOS = "endereco_mapa_excluidos_v1";
+  var LIMITE_HISTORICO = 200;
+  var buscandoHistorico = false;
+  var chaveParaExcluir = "";
+
+  function carregarLocal(chave) {
+    try {
+      var bruto = localStorage.getItem(chave);
+      var dados = bruto ? JSON.parse(bruto) : [];
+      return Array.isArray(dados) ? dados : [];
+    } catch (e) { return []; }
+  }
+
+  var registrosHistorico = carregarLocal(CHAVE_HISTORICO);
+  var chavesExcluidas = carregarLocal(CHAVE_EXCLUIDOS);
+
+  function normalizarChave(chave) {
+    return String(chave || "").replace(/\s+/g, " ").trim().toUpperCase();
+  }
+
+  function garantirRegistro(registro) {
+    var r = registro || {};
+    var limpo = {
+      dataEnvio: String(r.dataEnvio || ""),
+      endereco: String(r.endereco || "").trim().toUpperCase(),
+      cep: String(r.cep || "").trim(),
+      node: String(r.node || "").trim().toUpperCase(),
+      latitude: r.latitude == null ? "" : String(r.latitude).trim(),
+      longitude: r.longitude == null ? "" : String(r.longitude).trim(),
+      linkMapa: String(r.linkMapa || "").trim(),
+      arquivoFoto: String(r.arquivoFoto || "").trim(),
+      linkFoto: String(r.linkFoto || "").trim(),
+      chave: normalizarChave(r.chave)
+    };
+    if (!limpo.chave) limpo.chave = chaveCalculada(limpo.endereco, limpo.latitude, limpo.longitude);
+    return limpo;
+  }
+
+  function ordenarEPersistirHistorico() {
+    registrosHistorico.sort(function (a, b) {
+      return (Date.parse(b.dataEnvio) || 0) - (Date.parse(a.dataEnvio) || 0);
+    });
+    registrosHistorico = registrosHistorico.slice(0, LIMITE_HISTORICO);
+    try {
+      localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(registrosHistorico));
+      localStorage.setItem(CHAVE_EXCLUIDOS, JSON.stringify(chavesExcluidas));
+    } catch (e) { /* sem espaço/permissão: histórico segue na tela */ }
+  }
+
+  // Mescla sem duplicar (pela chave). Devolve quantos entraram / já existiam.
+  function mesclarRegistros(novos, opcoes) {
+    opcoes = opcoes || {};
+    var contagem = { novos: 0, existentes: 0, ignorados: 0 };
+    (novos || []).forEach(function (bruto) {
+      var registro = garantirRegistro(bruto);
+      if (!registro.endereco && !(registro.latitude && registro.longitude)) {
+        contagem.ignorados++;
+        return;
+      }
+      if (opcoes.respeitarExcluidos && chavesExcluidas.indexOf(registro.chave) >= 0) {
+        contagem.ignorados++;
+        return;
+      }
+      if (opcoes.limparExcluidos) {
+        chavesExcluidas = chavesExcluidas.filter(function (c) { return c !== registro.chave; });
+      }
+      var existente = null;
+      registrosHistorico.forEach(function (r) {
+        if (garantirRegistro(r).chave === registro.chave) existente = r;
+      });
+      if (existente) {
+        Object.keys(registro).forEach(function (campo) {
+          if (campo === "dataEnvio") {
+            if ((Date.parse(registro.dataEnvio) || 0) > (Date.parse(existente.dataEnvio) || 0)) {
+              existente.dataEnvio = registro.dataEnvio;
+            }
+          } else if (registro[campo]) {
+            existente[campo] = registro[campo];
+          }
+        });
+        contagem.existentes++;
+      } else {
+        registrosHistorico.push(registro);
+        contagem.novos++;
+      }
+    });
+    ordenarEPersistirHistorico();
+    renderizarHistorico();
+    return contagem;
+  }
+
+  function adicionarAoHistorico(registro) {
+    mesclarRegistros([registro], { limparExcluidos: true });
+  }
+
+  function escaparHtml(texto) {
+    return String(texto || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function formatarDataHora(iso) {
+    var data = new Date(iso);
+    if (isNaN(data.getTime())) return String(iso || "");
+    return doisDigitos(data.getDate()) + "/" + doisDigitos(data.getMonth() + 1) + "/" + data.getFullYear() +
+      " " + doisDigitos(data.getHours()) + ":" + doisDigitos(data.getMinutes());
+  }
+
+  function avisoHistorico(mensagem, ehErro) {
+    historicoAviso.textContent = mensagem || "";
+    historicoAviso.className = ehErro ? "erro" : "";
+    historicoAviso.style.display = mensagem ? "block" : "none";
+  }
+
+  function registrosFiltrados() {
+    var busca = semAcentos(buscaHistorico.value || "").toLowerCase().trim();
+    if (!busca) return registrosHistorico.slice();
+    return registrosHistorico.filter(function (r) {
+      var texto = semAcentos([r.endereco, r.node, r.cep].join(" ")).toLowerCase();
+      return texto.indexOf(busca) >= 0;
+    });
+  }
+
+  function renderizarHistorico() {
+    historicoTitulo.textContent = "🗂️ Histórico (" + registrosHistorico.length + ")";
+    if (!registrosHistorico.length) {
+      listaHistorico.innerHTML = '<div class="historico-vazio">Nenhum endereço salvo ainda.<br>Carregue a foto da galeria: ao reconhecer o endereço, ele é salvo no Drive e aparece aqui.</div>';
+      return;
+    }
+    var filtrados = registrosFiltrados();
+    if (!filtrados.length) {
+      listaHistorico.innerHTML = '<div class="historico-vazio">Nenhum registro encontrado para essa busca.</div>';
+      return;
+    }
+    listaHistorico.innerHTML = filtrados.map(function (registro) {
+      var r = garantirRegistro(registro);
+      var indice = registrosHistorico.indexOf(registro);
+      var linhas = r.endereco.split("\n").filter(Boolean);
+      var meta = [];
+      if (linhas.length > 1) meta.push(escaparHtml(linhas.slice(1).join(" • ")));
+      var detalhes = [];
+      if (r.node) detalhes.push("Node " + escaparHtml(r.node));
+      if (r.cep) detalhes.push("CEP " + escaparHtml(r.cep));
+      if (r.latitude && r.longitude) detalhes.push(escaparHtml(r.latitude + ", " + r.longitude));
+      if (r.dataEnvio) detalhes.push(escaparHtml(formatarDataHora(r.dataEnvio)));
+      if (detalhes.length) meta.push(detalhes.join(" • "));
+      var botaoFoto = r.linkFoto
+        ? '<a class="botao" target="_blank" rel="noopener" href="' + escaparHtml(r.linkFoto) + '">📷 Foto</a>'
+        : "";
+      return '<article class="cartao-historico">' +
+        '<div class="hist-endereco">' + escaparHtml(linhas[0] || "(sem endereço)") + "</div>" +
+        (meta.length ? '<div class="hist-meta">' + meta.join("<br>") + "</div>" : "") +
+        '<div class="hist-botoes">' +
+          '<button type="button" data-acao="carregar" data-indice="' + indice + '">📂 Carregar</button>' +
+          botaoFoto +
+          '<button type="button" class="hist-excluir" data-acao="excluir" data-indice="' + indice + '" aria-label="Excluir do histórico">🗑️</button>' +
+        "</div></article>";
+    }).join("");
+  }
+
+  function carregarRegistroHistorico(registro) {
+    var r = garantirRegistro(registro);
+    campoEndereco.value = r.endereco;
+    campoNode.value = r.node;
+    campoCoordenadas.value = (r.latitude && r.longitude) ? r.latitude + ", " + r.longitude : "";
+    modoMapa = (r.latitude && r.longitude) ? "coordenadas" : "endereco";
+    // A foto carregada antes não é deste registro: limpa para não anexar errado num novo salvamento.
+    arquivoAtual = null;
+    if (urlAtual) { URL.revokeObjectURL(urlAtual); urlAtual = null; }
+    previaCaixa.style.display = "none";
+    linkFotoDrive.style.display = "none";
+    if (r.linkFoto) atualizarLinksDrive({ fotoUrl: r.linkFoto });
+    ultimaChaveSalva = r.chave;
+    atualizarMapaELinks();
+    mostrarStatus("📂 Endereço carregado do histórico. Confira os campos e o mapa.", false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function excluirRegistroHistorico(chave) {
+    registrosHistorico = registrosHistorico.filter(function (r) {
+      return garantirRegistro(r).chave !== chave;
+    });
+    if (chavesExcluidas.indexOf(chave) < 0) chavesExcluidas.push(chave);
+    ordenarEPersistirHistorico();
+    renderizarHistorico();
+    avisoHistorico("🗑️ Registro excluído do histórico desta página. Na planilha e na pasta do Drive continua arquivado.", false);
+  }
+
+  function buscarHistoricoPlanilha(manual) {
+    if (buscandoHistorico) return;
+    buscandoHistorico = true;
+    botaoAtualizarHistorico.disabled = true;
+    fetchComTempo(ENDPOINT_DRIVE + "?acao=historico&tipo=endereco", {}, 30000)
+      .then(function (resposta) { return resposta.json(); })
+      .then(function (dados) {
+        if (!dados || dados.ok !== true || !Array.isArray(dados.registros)) throw new Error("resposta");
+        // Script velho ignora tipo=endereco e devolve a O.S: só aceita
+        // registro com cara de endereço (tem a coluna "Endereço").
+        var daPlanilha = dados.registros.filter(function (r) {
+          return r && Object.prototype.hasOwnProperty.call(r, "Endereço");
+        });
+        if (dados.registros.length && !daPlanilha.length) throw new Error("script-velho");
+        var contagem = mesclarRegistros(daPlanilha.map(function (r) {
+          return {
+            dataEnvio: r["Data do Envio"], endereco: r["Endereço"], cep: r["CEP"],
+            node: r["Node"], latitude: r["Latitude"], longitude: r["Longitude"],
+            linkMapa: r["Link do Mapa"], arquivoFoto: r["Arquivo da Foto"],
+            linkFoto: r["Link da Foto no Drive"], chave: r["Chave"]
+          };
+        }), { respeitarExcluidos: true });
+        if (manual) {
+          avisoHistorico("✅ Histórico atualizado: " + registrosHistorico.length +
+            " registros (" + contagem.novos + " novos vindos da planilha).", false);
+        } else {
+          avisoHistorico("", false);
+        }
+      })
+      .catch(function () {
+        avisoHistorico("Mostrando só os registros deste aparelho — não consegui buscar o histórico na planilha agora." +
+          (manual ? " Confira a internet e toque em “🔄 Atualizar histórico” de novo." : ""), false);
+      })
+      .then(function () {
+        buscandoHistorico = false;
+        botaoAtualizarHistorico.disabled = false;
+      });
+  }
+
+  /* ---------- exportar / importar ---------- */
+
+  function dataArquivo() {
+    var hoje = new Date();
+    return hoje.getFullYear() + "-" + doisDigitos(hoje.getMonth() + 1) + "-" + doisDigitos(hoje.getDate());
+  }
+
+  function baixarArquivo(nome, conteudo, tipo) {
+    var blob = new Blob([conteudo], { type: tipo });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = nome;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  // Busca ativa exporta o filtrado; busca vazia, o histórico inteiro.
+  function registrosParaExportar() {
+    var buscaAtiva = !!(buscaHistorico.value || "").trim();
+    var registros = (buscaAtiva ? registrosFiltrados() : registrosHistorico)
+      .map(garantirRegistro);
+    if (!registros.length) {
+      avisoHistorico(buscaAtiva
+        ? "⚠️ Nenhum registro nessa busca — nada para exportar. Limpe a busca para exportar o histórico inteiro."
+        : "⚠️ O histórico está vazio — nada para exportar ainda.", true);
+      return null;
+    }
+    return { registros: registros, filtrado: buscaAtiva };
+  }
+
+  function avisoExportado(formato, pacote) {
+    avisoHistorico("✅ " + formato + " gerado com " + pacote.registros.length + " registros" +
+      (pacote.filtrado ? " (os da busca atual)." : " (histórico inteiro)."), false);
+  }
+
+  function carregarScriptExterno(src) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  function linhasExportacao(registros) {
+    return registros.map(function (r) {
+      return [
+        formatarDataHora(r.dataEnvio),
+        r.endereco.replace(/\s+/g, " ").trim(),
+        r.cep,
+        r.node,
+        (r.latitude && r.longitude) ? r.latitude + ", " + r.longitude : "",
+        r.linkMapa
+      ];
+    });
+  }
+
+  function imprimirHistorico(pacote) {
+    var cabecalhos = ["Data", "Endereço", "CEP", "Node", "Coordenadas", "Link do Mapa"];
+    var html = "<h1>🗂️ Endereços salvos (" + pacote.registros.length + ")</h1><table><thead><tr>" +
+      cabecalhos.map(function (c) { return "<th>" + escaparHtml(c) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" +
+      linhasExportacao(pacote.registros).map(function (linha) {
+        return "<tr>" + linha.map(function (celula) {
+          return "<td>" + escaparHtml(celula) + "</td>";
+        }).join("") + "</tr>";
+      }).join("") + "</tbody></table>";
+    var area = document.getElementById("area-impressao");
+    area.innerHTML = html + '<button type="button" id="fechar-impressao">Fechar visão de impressão</button>';
+    area.classList.add("mostrar");
+    avisoHistorico("⚠️ Não consegui gerar o PDF aqui, então mostrei a visão de impressão do histórico abaixo — use o Imprimir do navegador e salve como PDF.", true);
+    area.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function exportarPdf() {
+    var pacote = registrosParaExportar();
+    if (!pacote) return;
+    avisoHistorico("📄 Gerando o PDF…", false);
+    var pronto = (window.jspdf && window.jspdf.jsPDF)
+      ? Promise.resolve()
+      : carregarScriptExterno("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js")
+          .then(function () {
+            return carregarScriptExterno("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js");
+          });
+    pronto.then(function () {
+      var doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      if (typeof doc.autoTable !== "function") throw new Error("sem-autotable");
+      doc.setFontSize(15);
+      doc.text("Enderecos salvos (" + pacote.registros.length + ")", 14, 15);
+      doc.autoTable({
+        startY: 20,
+        head: [["Data", "Endereco", "CEP", "Node", "Coordenadas", "Link do Mapa"]],
+        body: linhasExportacao(pacote.registros),
+        styles: { fontSize: 9, cellPadding: 2 },
+        headStyles: { fillColor: [227, 6, 19] }
+      });
+      doc.save("enderecos_" + dataArquivo() + ".pdf");
+      avisoExportado("PDF", pacote);
+    }).catch(function () { imprimirHistorico(pacote); });
+  }
+
+  function exportarXls() {
+    var pacote = registrosParaExportar();
+    if (!pacote) return;
+    var cabecalhos = ["Data do Envio", "Endereço", "CEP", "Node", "Latitude", "Longitude",
+      "Link do Mapa", "Arquivo da Foto", "Link da Foto no Drive", "Chave"];
+    function celula(valor) { return "<td>" + escaparHtml(valor) + "</td>"; }
+    function celulaLink(url) {
+      return url
+        ? '<td><a href="' + escaparHtml(url) + '">' + escaparHtml(url) + "</a></td>"
+        : "<td></td>";
+    }
+    var html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table><thead><tr>' +
+      cabecalhos.map(function (c) { return "<th>" + escaparHtml(c) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" +
+      pacote.registros.map(function (r) {
+        return "<tr>" + celula(formatarDataHora(r.dataEnvio)) +
+          celula(r.endereco.replace(/\s+/g, " ").trim()) + celula(r.cep) + celula(r.node) +
+          celula(r.latitude) + celula(r.longitude) + celulaLink(r.linkMapa) +
+          celula(r.arquivoFoto) + celulaLink(r.linkFoto) + celula(r.chave) + "</tr>";
+      }).join("") + "</tbody></table></body></html>";
+    baixarArquivo("enderecos_" + dataArquivo() + ".xls", "\ufeff" + html, "application/vnd.ms-excel;charset=utf-8");
+    avisoExportado("XLS", pacote);
+  }
+
+  function exportarJson() {
+    var pacote = registrosParaExportar();
+    if (!pacote) return;
+    baixarArquivo("enderecos_" + dataArquivo() + ".json",
+      JSON.stringify(pacote.registros, null, 2), "application/json;charset=utf-8");
+    avisoExportado("JSON", pacote);
+  }
+
+  function registroDeObjeto(item) {
+    if (!item || typeof item !== "object") return null;
+    if (Object.prototype.hasOwnProperty.call(item, "Endereço") ||
+        Object.prototype.hasOwnProperty.call(item, "Data do Envio")) {
+      return {
+        dataEnvio: item["Data do Envio"], endereco: item["Endereço"], cep: item["CEP"],
+        node: item["Node"], latitude: item["Latitude"], longitude: item["Longitude"],
+        linkMapa: item["Link do Mapa"], arquivoFoto: item["Arquivo da Foto"],
+        linkFoto: item["Link da Foto no Drive"], chave: item["Chave"]
+      };
+    }
+    return item;
+  }
+
+  function analisarCsv(texto) {
+    var primeiraLinha = String(texto || "").split(/\r?\n/)[0] || "";
+    var separador = (primeiraLinha.split(";").length > primeiraLinha.split(",").length) ? ";" : ",";
+    var linhas = [], linha = [], campo = "", entreAspas = false;
+    var fonte = String(texto || "").replace(/^\ufeff/, "");
+    for (var i = 0; i < fonte.length; i++) {
+      var c = fonte[i];
+      if (entreAspas) {
+        if (c === '"') {
+          if (fonte[i + 1] === '"') { campo += '"'; i++; } else { entreAspas = false; }
+        } else { campo += c; }
+      } else if (c === '"') { entreAspas = true; }
+      else if (c === separador) { linha.push(campo); campo = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && fonte[i + 1] === "\n") i++;
+        linha.push(campo); campo = "";
+        if (linha.some(function (v) { return v.trim(); })) linhas.push(linha);
+        linha = [];
+      } else { campo += c; }
+    }
+    linha.push(campo);
+    if (linha.some(function (v) { return v.trim(); })) linhas.push(linha);
+    if (linhas.length < 2) return [];
+
+    var mapa = {
+      "data do envio": "dataEnvio", "dataenvio": "dataEnvio", "data": "dataEnvio",
+      "endereco": "endereco", "cep": "cep", "node": "node",
+      "latitude": "latitude", "longitude": "longitude",
+      "link do mapa": "linkMapa", "linkmapa": "linkMapa",
+      "arquivo da foto": "arquivoFoto", "arquivofoto": "arquivoFoto",
+      "link da foto no drive": "linkFoto", "linkfoto": "linkFoto",
+      "chave": "chave"
+    };
+    var campos = linhas[0].map(function (cabecalho) {
+      return mapa[semAcentos(cabecalho).toLowerCase().trim()] || "";
+    });
+    return linhas.slice(1).map(function (valores) {
+      var registro = {};
+      campos.forEach(function (campoNome, indice) {
+        if (campoNome) registro[campoNome] = valores[indice] || "";
+      });
+      return registro;
+    });
+  }
+
+  function importarArquivo(arquivo) {
+    if (!arquivo) return;
+    var leitor = new FileReader();
+    leitor.onload = function () {
+      try {
+        var texto = String(leitor.result || "");
+        var itens;
+        if (/\.csv$/i.test(arquivo.name) || !/^\s*[\[{]/.test(texto)) {
+          itens = analisarCsv(texto);
+        } else {
+          var dados = JSON.parse(texto);
+          itens = (Array.isArray(dados) ? dados : (dados.registros || [])).map(registroDeObjeto);
+        }
+        var validos = itens.filter(function (item) {
+          var r = garantirRegistro(item || {});
+          return r.endereco || (r.latitude && r.longitude);
+        });
+        if (!validos.length) {
+          avisoHistorico("⚠️ Não achei registros válidos nesse arquivo. Importe o JSON ou CSV exportado daqui (ou com os mesmos cabeçalhos da planilha).", true);
+          return;
+        }
+        // Importação explícita traz de volta até quem foi excluído da página.
+        var contagem = mesclarRegistros(validos, { limparExcluidos: true });
+        avisoHistorico("✅ " + contagem.novos + " registros importados (" +
+          contagem.existentes + " já existiam).", false);
+      } catch (erro) {
+        avisoHistorico("⚠️ Não consegui ler esse arquivo. Confira se é o JSON ou CSV do histórico e tente de novo.", true);
+      }
+    };
+    leitor.onerror = function () {
+      avisoHistorico("⚠️ Não consegui ler esse arquivo. Tente de novo.", true);
+    };
+    leitor.readAsText(arquivo);
   }
 
   /* ---------- eventos ---------- */
@@ -582,6 +1323,7 @@
     previa.src = urlAtual;
     fotoCheiaImg.src = urlAtual;
     previaCaixa.style.display = "block";
+    linkFotoDrive.style.display = "none"; // foto nova: o link antigo não vale mais
     lerFoto(arquivo);
   });
 
@@ -656,7 +1398,58 @@
     document.body.removeChild(temporario);
   }
 
+  botaoSalvar.addEventListener("click", function () { salvarNoDrive(false); });
+
+  buscaHistorico.addEventListener("input", renderizarHistorico);
+  botaoAtualizarHistorico.addEventListener("click", function () { buscarHistoricoPlanilha(true); });
+  document.getElementById("exportar-pdf").addEventListener("click", exportarPdf);
+  document.getElementById("exportar-xls").addEventListener("click", exportarXls);
+  document.getElementById("exportar-json").addEventListener("click", exportarJson);
+  document.getElementById("importar-historico").addEventListener("click", function () {
+    arquivoImportar.click();
+  });
+  arquivoImportar.addEventListener("change", function () {
+    var arquivo = arquivoImportar.files && arquivoImportar.files[0];
+    arquivoImportar.value = "";
+    importarArquivo(arquivo);
+  });
+
+  listaHistorico.addEventListener("click", function (evento) {
+    var botao = evento.target.closest ? evento.target.closest("[data-acao]") : null;
+    if (!botao) return;
+    var registro = registrosHistorico[Number(botao.getAttribute("data-indice"))];
+    if (!registro) return;
+    if (botao.getAttribute("data-acao") === "carregar") {
+      carregarRegistroHistorico(registro);
+    } else if (botao.getAttribute("data-acao") === "excluir") {
+      chaveParaExcluir = garantirRegistro(registro).chave;
+      confirmarExclusao.classList.add("aberto");
+    }
+  });
+  document.getElementById("excluir-cancelar").addEventListener("click", function () {
+    confirmarExclusao.classList.remove("aberto");
+    chaveParaExcluir = "";
+  });
+  document.getElementById("excluir-confirmado").addEventListener("click", function () {
+    confirmarExclusao.classList.remove("aberto");
+    if (chaveParaExcluir) excluirRegistroHistorico(chaveParaExcluir);
+    chaveParaExcluir = "";
+  });
+  confirmarExclusao.addEventListener("click", function (evento) {
+    if (evento.target === confirmarExclusao) confirmarExclusao.classList.remove("aberto");
+  });
+  document.getElementById("area-impressao").addEventListener("click", function (evento) {
+    if (evento.target && evento.target.id === "fechar-impressao") {
+      document.getElementById("area-impressao").classList.remove("mostrar");
+    }
+  });
+
   atualizarMapaELinks();
+  registrosHistorico = registrosHistorico.map(garantirRegistro);
+  ordenarEPersistirHistorico();
+  renderizarHistorico();
+  verificarScript(); // silencioso: já traz os links da planilha/pasta se o v2.6 estiver ativo
+  buscarHistoricoPlanilha(false);
 })();
 </script>
 </body>
