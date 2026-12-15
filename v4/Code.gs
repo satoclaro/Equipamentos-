@@ -33,7 +33,7 @@
  *
  * COMO USAR (uma unica vez, para ativar a secao nova):
  * 1) script.google.com > abra o projeto que ja esta implantado (o da URL
- *    AKfycbzSc1...) > apague o Code.gs velho e cole este codigo > Salvar.
+ *    AKfycbzaUz...) > apague o Code.gs velho e cole este codigo > Salvar.
  *    Se voce ainda nao ativou as versoes anteriores, ative direto a
  *    v2.3 — e o mesmo passo, uma so implantacao, e ja entra
  *    O.S + Configuracao + Galeria + Wi-Fi do cliente.
@@ -43,7 +43,7 @@
  *    esta) e garante a aba "Enderecos" da planilha "Enderecos" e a
  *    pasta "Enderecos" do Drive.
  * 3) Implantar > Gerenciar implantacoes > lapis na implantacao da URL
- *    AKfycbzSc1... > em "Versao" escolha "Nova versao" > Implantar.
+ *    AKfycbzaUz... > em "Versao" escolha "Nova versao" > Implantar.
  *    ATENCAO: tem que ser NOVA VERSAO na MESMA implantacao. Criar uma
  *    implantacao nova gera outra URL e as paginas continuam chamando a
  *    velha — ai a Configuracao nao entra (foi o que aconteceu com a O.S).
