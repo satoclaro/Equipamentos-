@@ -1,12 +1,20 @@
 /**
- * Projeto Claro — Apps Script (Code.gs) — v2.5
- * Serve DUAS secoes do mesmo projeto, na mesma planilha "os2" e na
- * mesma pasta do Drive das fotos:
+ * Projeto Claro — Apps Script (Code.gs) — v2.6
+ * Serve as secoes do mesmo projeto:
  *
- *   1) O.S (a secao que ja existe) -> aba "os2"
- *   2) Configuracao (secao nova)  -> aba "Configuracao"
+ *   1) O.S          -> aba "os2" da planilha "os2"
+ *   2) Configuracao -> aba "Configuracao" da planilha "os2"
+ *   3) Endereco     -> planilha "Enderecos" (aba "Enderecos") + pasta
+ *                      "Enderecos" do Drive (foto do print da O.S)
  *
- * A pagina de cada secao manda um campo "tipo": "os" ou "configuracao".
+ * A pagina de cada secao manda um campo "tipo": "os", "configuracao"
+ * ou "endereco".
+ * NOVO NA v2.6: tipo "endereco" (pagina Endereco no Mapa) — salva a
+ * foto na pasta "Enderecos" do Drive (cria a pasta se nao existir) e
+ * endereco/CEP/Node/coordenadas/link do mapa na planilha "Enderecos".
+ * Reenviar o mesmo endereco+coordenadas atualiza a linha, nao duplica.
+ * A pagina confere antes com ?acao=endereco-status; script velho nao
+ * responde essa acao e a pagina bloqueia o envio (nada cai na O.S).
  * NOVO NA v2.2: acao "galeria" no doGet — lista as fotos da pasta
  * Equipamentos e devolve JSON para a Galeria Equipamentos (galeria.html).
  * NOVO NA v2.5: coluna "Tipo de Equipamento" no fim da aba Configuracao
@@ -31,7 +39,9 @@
  *    O.S + Configuracao + Galeria + Wi-Fi do cliente.
  * 2) Execute a funcao "configurar" uma vez e autorize: ela cria a aba
  *    "Configuracao" na planilha "os2" (ou acrescenta as colunas novas
- *    do Wi-Fi do cliente se a aba ja existe; a aba "os2" continua como esta).
+ *    do Wi-Fi do cliente se a aba ja existe; a aba "os2" continua como
+ *    esta) e garante a aba "Enderecos" da planilha "Enderecos" e a
+ *    pasta "Enderecos" do Drive.
  * 3) Implantar > Gerenciar implantacoes > lapis na implantacao da URL
  *    AKfycbzSc1... > em "Versao" escolha "Nova versao" > Implantar.
  *    ATENCAO: tem que ser NOVA VERSAO na MESMA implantacao. Criar uma
@@ -50,6 +60,14 @@ var PLANILHA_ID_PADRAO = '1K6A7RYI2KH46PuxPEYInhhi56GXwBVPM4LDaYVNgbhM';
 // e da O.S). A foto da etiqueta vai para a MESMA pasta, junto com as
 // fotos da O.S, com o nome CFG_modelo_cmMac.jpg.
 var PASTA_ID_PADRAO = '11vZh61d0DV-KzzYxwbyStyDgVkVWMiH4';
+// Endereco no Mapa: planilha "Enderecos" (criada em 15/12/2026) e
+// pasta "Enderecos" do Drive (o script cria na primeira vez, se faltar).
+var PLANILHA_ENDERECOS_ID = '1M3srukvdOhj1VMEdj2iAYhtJe9MqdzOg4xssFUxqBMo';
+var PASTA_ENDERECOS_NOME = 'Endereços';
+var ABA_ENDERECOS = 'Enderecos';
+
+var CABECALHOS_ENDERECOS = ['Data do Envio','Endereço','CEP','Node','Latitude','Longitude',
+  'Link do Mapa','Arquivo da Foto','Link da Foto no Drive','Chave'];
 
 var CABECALHOS_OS = ['Data do Envio','Nome','Contrato','Número da WO','ID da Atividade',
   'Código da Base','Tipo de Atividade','Status','Data da Atividade','Intervalo de Tempo',
@@ -103,14 +121,30 @@ function obterPasta(idOpcional) {
   return DriveApp.createFolder(NOME_PASTA);
 }
 
+function obterPlanilhaEnderecos() {
+  return SpreadsheetApp.openById(PLANILHA_ENDERECOS_ID);
+}
+
+function obterPastaEnderecos() {
+  var pastas = DriveApp.getFoldersByName(PASTA_ENDERECOS_NOME);
+  if (pastas.hasNext()) return pastas.next();
+  return DriveApp.createFolder(PASTA_ENDERECOS_NOME);
+}
+
 function configurar() {
   var ss = obterPlanilha('');
   obterAba(ss, ABA_OS, CABECALHOS_OS);
   obterAba(ss, ABA_CONFIG, CABECALHOS_CONFIG);
   var pasta = obterPasta('');
+  var ssEnd = obterPlanilhaEnderecos();
+  obterAba(ssEnd, ABA_ENDERECOS, CABECALHOS_ENDERECOS);
+  var pastaEnd = obterPastaEnderecos();
   Logger.log('Planilha: ' + ss.getUrl());
   Logger.log('Pasta: ' + pasta.getUrl());
-  return { planilha: ss.getUrl(), pasta: pasta.getUrl() };
+  Logger.log('Planilha Enderecos: ' + ssEnd.getUrl());
+  Logger.log('Pasta Enderecos: ' + pastaEnd.getUrl());
+  return { planilha: ss.getUrl(), pasta: pasta.getUrl(),
+           planilhaEnderecos: ssEnd.getUrl(), pastaEnderecos: pastaEnd.getUrl() };
 }
 
 function linhasDaAba(aba, cabecalhos) {
@@ -168,6 +202,13 @@ function doGet(e) {
   }
   if (acao === 'historico') {
     try {
+      if (tipo === 'endereco') {
+        var ssEnd = obterPlanilhaEnderecos();
+        var abaEnd = obterAba(ssEnd, ABA_ENDERECOS, CABECALHOS_ENDERECOS);
+        return ContentService
+          .createTextOutput(JSON.stringify({ ok: true, registros: linhasDaAba(abaEnd, CABECALHOS_ENDERECOS) }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
       var ss = obterPlanilha('');
       var ehConfig = (tipo === 'configuracao');
       var aba = obterAba(ss, ehConfig ? ABA_CONFIG : ABA_OS, ehConfig ? CABECALHOS_CONFIG : CABECALHOS_OS);
@@ -180,14 +221,77 @@ function doGet(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
   }
+  if (acao === 'endereco-status') {
+    try {
+      var ssEnd = obterPlanilhaEnderecos();
+      var abaEnd = obterAba(ssEnd, ABA_ENDERECOS, CABECALHOS_ENDERECOS);
+      var pastaEnd = obterPastaEnderecos();
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: true, endereco: true, versao: '2.6',
+          planilhaUrl: ssEnd.getUrl() + '#gid=' + abaEnd.getSheetId(), pastaUrl: pastaEnd.getUrl() }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   return ContentService
-    .createTextOutput(JSON.stringify({ ok: true, servico: 'Projeto Claro — O.S + Configuracao + Galeria' }))
+    .createTextOutput(JSON.stringify({ ok: true, servico: 'Projeto Claro — O.S + Configuracao + Galeria + Enderecos', versao: '2.6' }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function salvarEndereco(d) {
+  var ss = obterPlanilhaEnderecos();
+  var aba = obterAba(ss, ABA_ENDERECOS, CABECALHOS_ENDERECOS);
+  var pasta = obterPastaEnderecos();
+
+  var linkFoto = '', nomeFoto = '';
+  if (d.fotoBase64) {
+    nomeFoto = d.fotoNome || ('END_' + new Date().getTime() + '.jpg');
+    var bytes = Utilities.base64Decode(d.fotoBase64);
+    var blob = Utilities.newBlob(bytes, d.fotoTipo || 'image/jpeg', nomeFoto);
+    linkFoto = pasta.createFile(blob).getUrl();
+  }
+
+  var chave = String(d.chave || ((d.endereco || '') + '|' + (d.latitude || '') + ',' + (d.longitude || '')))
+    .toUpperCase().replace(/\s+/g, ' ').trim();
+  var linha = [new Date(), d.endereco || '', d.cep || '', d.node || '',
+    d.latitude || '', d.longitude || '', d.linkMapa || '', nomeFoto, linkFoto, chave];
+
+  // Mesmo endereco+coordenadas: atualiza a linha em vez de duplicar.
+  var atualizado = false;
+  var ultima = aba.getLastRow();
+  if (ultima > 1 && chave) {
+    var chaves = aba.getRange(2, CABECALHOS_ENDERECOS.length, ultima - 1, 1).getValues();
+    for (var i = 0; i < chaves.length; i++) {
+      if (String(chaves[i][0]).toUpperCase().replace(/\s+/g, ' ').trim() === chave) {
+        if (!nomeFoto) { // sem foto nova: mantem a foto que ja estava
+          var atual = aba.getRange(i + 2, 8, 1, 2).getValues()[0];
+          linha[7] = atual[0]; linha[8] = atual[1];
+          linkFoto = atual[1];
+        }
+        aba.getRange(i + 2, 1, 1, linha.length).setValues([linha]);
+        atualizado = true;
+        break;
+      }
+    }
+  }
+  if (!atualizado) aba.appendRow(linha);
+
+  return { ok: true, atualizado: atualizado,
+           planilhaUrl: ss.getUrl() + '#gid=' + aba.getSheetId(),
+           pastaUrl: pasta.getUrl(), fotoUrl: linkFoto };
 }
 
 function doPost(e) {
   try {
     var d = JSON.parse(e.postData.contents);
+    if (d.tipo === 'endereco') {
+      return ContentService
+        .createTextOutput(JSON.stringify(salvarEndereco(d)))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     var ss = obterPlanilha(d.planilhaId || '');
     var pasta = obterPasta(d.pastaId || '');
 
